@@ -6,25 +6,12 @@ import { NOTIFICATION_PORT } from "./domain/notification.port";
 import { PrismaRefreshTokenRepository } from "./infrastructure/prisma-refresh-token.repository";
 import { ResendNotificationAdapter } from "./infrastructure/resend-notification.adapter";
 
-// Mock Resend client for development/testing when API key is not available
-class MockResendClient {
-  emails = {
-    send: async () => ({ data: { id: "mock-email-id" }, error: null }),
-  };
-}
-
 @Module({
   providers: [
     { provide: REFRESH_TOKEN_REPOSITORY, useClass: PrismaRefreshTokenRepository },
     {
       provide: "RESEND_CLIENT",
-      useFactory: (config: ConfigService) => {
-        const apiKey = config.get("RESEND_API_KEY");
-        if (!apiKey) {
-          return new MockResendClient() as unknown as Resend;
-        }
-        return new Resend(apiKey);
-      },
+      useFactory: (config: ConfigService) => new Resend(config.get("RESEND_API_KEY") ?? ""),
       inject: [ConfigService],
     },
     {

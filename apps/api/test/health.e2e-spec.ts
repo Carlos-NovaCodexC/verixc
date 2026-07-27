@@ -3,11 +3,21 @@ import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { AppModule } from "../src/app.module";
 
+// Mock Resend client for e2e tests (testing module only)
+const mockResendClient = {
+  emails: {
+    send: async () => ({ data: { id: "mock-e2e-id" }, error: null }),
+  },
+};
+
 describe("GET /health", () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider("RESEND_CLIENT")
+      .useValue(mockResendClient)
+      .compile();
     app = moduleRef.createNestApplication();
     await app.init();
   });
