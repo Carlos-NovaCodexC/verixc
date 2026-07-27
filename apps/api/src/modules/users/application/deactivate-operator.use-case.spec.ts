@@ -1,3 +1,4 @@
+import { ForbiddenException } from "@nestjs/common";
 import { Role } from "@verixc/shared";
 import { RefreshTokenRepository } from "../../auth/domain/refresh-token.repository";
 import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
@@ -59,8 +60,6 @@ describe("DeactivateOperatorUseCase", () => {
     const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
 
     const useCase = new DeactivateOperatorUseCase(userRepository, refreshTokenRepository, recordAuditEvent);
-    await expect(useCase.execute("super-admin-2", "super-admin-1")).rejects.toThrow(
-      "el usuario objetivo no es un Operador",
-    );
+    await expect(useCase.execute("super-admin-2", "super-admin-1")).rejects.toThrow(ForbiddenException);
   });
 });
