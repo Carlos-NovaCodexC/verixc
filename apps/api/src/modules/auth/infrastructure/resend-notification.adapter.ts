@@ -1,0 +1,26 @@
+import { Inject, Injectable } from "@nestjs/common";
+import { Resend } from "resend";
+import { NotificationPort, SecurityAlertEvent } from "../domain/notification.port";
+
+const SUBJECTS: Record<SecurityAlertEvent["type"], string> = {
+  BACKUP_CODE_USED: "VERIXC: uso de código de respaldo 2FA",
+  REFRESH_TOKEN_REUSE_DETECTED: "VERIXC: reuso de sesión detectado (posible robo)",
+};
+
+@Injectable()
+export class ResendNotificationAdapter implements NotificationPort {
+  constructor(
+    @Inject("RESEND_CLIENT") private readonly client: Resend,
+    @Inject("NOTIFICATION_FROM_EMAIL") private readonly fromEmail: string,
+    @Inject("SUPER_ADMIN_ALERT_EMAIL") private readonly toEmail: string,
+  ) {}
+
+  async sendSecurityAlert(event: SecurityAlertEvent): Promise<void> {
+    await this.client.emails.send({
+      from: this.fromEmail,
+      to: this.toEmail,
+      subject: SUBJECTS[event.type],
+      text: `Cuenta: ${event.userEmail}\nEvento: ${event.type}\nMomento: ${event.occurredAt.toISOString()}`,
+    });
+  }
+}
