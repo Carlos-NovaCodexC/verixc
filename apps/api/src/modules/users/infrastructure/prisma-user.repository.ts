@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { Role } from "@verixc/shared";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { NewUser, UpdatableUserFields, User } from "../domain/user";
@@ -41,7 +42,7 @@ export class PrismaUserRepository implements UserRepository {
   }
 
   async update(id: string, patch: Partial<UpdatableUserFields>): Promise<User> {
-    const data: Record<string, unknown> = patch;
+    const data: Prisma.UserUpdateInput = patch;
     return this.prisma.user.update({ where: { id }, data }) as Promise<User>;
   }
 }
