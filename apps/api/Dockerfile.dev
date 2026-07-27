@@ -1,0 +1,11 @@
+FROM node:20-slim
+WORKDIR /workspace
+RUN corepack enable
+COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
+COPY apps/api/package.json apps/api/package.json
+COPY packages/shared/package.json packages/shared/package.json
+COPY packages/config/package.json packages/config/package.json
+RUN pnpm install --frozen-lockfile
+COPY . .
+WORKDIR /workspace/apps/api
+CMD ["pnpm", "dev"]
