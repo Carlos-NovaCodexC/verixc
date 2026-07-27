@@ -5,7 +5,7 @@ export interface NewAuditLogEntry {
   entityId: string | null;
   ip?: string | null;
   userAgent?: string | null;
-  metadata?: any;
+  metadata?: Record<string, unknown> | null;
 }
 
 export interface AuditLogEntry extends NewAuditLogEntry {

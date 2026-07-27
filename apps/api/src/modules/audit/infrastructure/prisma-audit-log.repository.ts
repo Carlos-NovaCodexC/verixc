@@ -1,4 +1,5 @@
 import { Inject, Injectable } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { AuditLogEntry, NewAuditLogEntry } from "../domain/audit-log-entry";
 import { AuditLogRepository } from "../domain/audit-log.repository";
@@ -16,12 +17,18 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
         entityId: entry.entityId,
         ip: entry.ip ?? null,
         userAgent: entry.userAgent ?? null,
-        metadata: entry.metadata,
+        metadata:
+          entry.metadata === null ? Prisma.JsonNull : (entry.metadata as Prisma.InputJsonValue),
       },
     });
   }
 
   async findByEntity(entityType: string, entityId: string): Promise<AuditLogEntry[]> {
-    return this.prisma.auditLog.findMany({ where: { entityType, entityId } });
+    const records = await this.prisma.auditLog.findMany({ where: { entityType, entityId } });
+    return records.map((record) => ({
+      ...record,
+      metadata:
+        record.metadata === null ? null : (record.metadata as Record<string, unknown> | null),
+    }));
   }
 }
