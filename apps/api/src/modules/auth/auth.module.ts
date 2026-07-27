@@ -8,6 +8,7 @@ import { PrismaRefreshTokenRepository } from "./infrastructure/prisma-refresh-to
 import { ResendNotificationAdapter } from "./infrastructure/resend-notification.adapter";
 import { AccessTokenService } from "./infrastructure/access-token.service";
 import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
+import { RolesGuard } from "./presentation/roles.guard";
 
 @Module({
   imports: [
@@ -39,7 +40,8 @@ import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
     { provide: NOTIFICATION_PORT, useClass: ResendNotificationAdapter },
     AccessTokenService,
     JwtAuthGuard,
+    RolesGuard,
   ],
-  exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, JwtAuthGuard],
+  exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}
