@@ -1,0 +1,46 @@
+import { Test } from "@nestjs/testing";
+import { INestApplication } from "@nestjs/common";
+import request from "supertest";
+import { AppModule } from "../../../app.module";
+import { AccessTokenService } from "../../auth/infrastructure/access-token.service";
+import { Role } from "@verixc/shared";
+
+describe("POST /users (e2e)", () => {
+  let app: INestApplication;
+  let accessTokenService: AccessTokenService;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    accessTokenService = moduleRef.get(AccessTokenService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("rechaza sin token (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/users").send({ email: "x@verixc.local" });
+    expect(res.status).toBe(401);
+  });
+
+  it("rechaza a un Operador (403)", async () => {
+    const token = accessTokenService.sign({ sub: "operator-1", role: Role.OPERATOR });
+    const res = await request(app.getHttpServer())
+      .post("/users")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ email: "otro@verixc.local" });
+    expect(res.status).toBe(403);
+  });
+
+  it("crea un Operador cuando lo pide un Super Admin (201)", async () => {
+    const token = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    const res = await request(app.getHttpServer())
+      .post("/users")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ email: `operador-e2e-${Date.now()}@verixc.local` });
+    expect(res.status).toBe(201);
+    expect(res.body.temporaryPassword).toBeDefined();
+  });
+});
