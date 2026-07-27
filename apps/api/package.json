@@ -49,6 +49,9 @@
     "testRegex": ".*\\.(spec|integration-spec)\\.ts$",
     "transform": {
       "^.+\\.(t|j)s$": "ts-jest"
+    },
+    "moduleNameMapper": {
+      "^@verixc/shared$": "<rootDir>/../../../packages/shared/src"
     }
   }
 }
