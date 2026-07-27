@@ -1,0 +1,10 @@
+node_modules
+**/node_modules
+.env
+.env.*
+!.env.example
+.git
+dist
+build
+coverage
+apps/web/dev-dist

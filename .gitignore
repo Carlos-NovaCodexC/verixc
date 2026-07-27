@@ -1,4 +1,13 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+coverage/
+.turbo/
 .worktrees/
 .superpowers/
-.DS_Store
-node_modules/
+apps/web/dev-dist/
