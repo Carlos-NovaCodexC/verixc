@@ -44,3 +44,32 @@ describe("POST /users (e2e)", () => {
     expect(res.body.temporaryPassword).toBeDefined();
   });
 });
+
+describe("PATCH /users/:id/deactivate (e2e)", () => {
+  let app: INestApplication;
+  let accessTokenService: AccessTokenService;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    accessTokenService = moduleRef.get(AccessTokenService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("desactiva a un Operador existente (200)", async () => {
+    const superAdminToken = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    const created = await request(app.getHttpServer())
+      .post("/users")
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ email: `desactivar-${Date.now()}@verixc.local` });
+
+    const res = await request(app.getHttpServer())
+      .patch(`/users/${created.body.operatorId}/deactivate`)
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect(res.status).toBe(200);
+  });
+});

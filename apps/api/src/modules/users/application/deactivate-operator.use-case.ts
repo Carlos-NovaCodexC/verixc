@@ -1,0 +1,29 @@
+import { Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { Role } from "@verixc/shared";
+import { REFRESH_TOKEN_REPOSITORY, RefreshTokenRepository } from "../../auth/domain/refresh-token.repository";
+import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
+import { USER_REPOSITORY, UserRepository } from "../domain/user.repository";
+
+@Injectable()
+export class DeactivateOperatorUseCase {
+  constructor(
+    @Inject(USER_REPOSITORY) private readonly userRepository: UserRepository,
+    @Inject(REFRESH_TOKEN_REPOSITORY) private readonly refreshTokenRepository: RefreshTokenRepository,
+    private readonly recordAuditEvent: RecordAuditEventUseCase,
+  ) {}
+
+  async execute(operatorId: string, actorUserId: string): Promise<void> {
+    const target = await this.userRepository.findById(operatorId);
+    if (!target) throw new NotFoundException("usuario no encontrado");
+    if (target.role !== Role.OPERATOR) throw new Error("el usuario objetivo no es un Operador");
+
+    await this.userRepository.update(operatorId, { isActive: false });
+    await this.refreshTokenRepository.revokeAllForUser(operatorId);
+    await this.recordAuditEvent.execute({
+      actorUserId,
+      action: "USER_DEACTIVATED",
+      entityType: "User",
+      entityId: operatorId,
+    });
+  }
+}
