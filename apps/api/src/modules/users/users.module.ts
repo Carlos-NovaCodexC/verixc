@@ -5,6 +5,7 @@ import { USER_REPOSITORY } from "./domain/user.repository";
 import { PrismaUserRepository } from "./infrastructure/prisma-user.repository";
 import { CreateOperatorUseCase } from "./application/create-operator.use-case";
 import { DeactivateOperatorUseCase } from "./application/deactivate-operator.use-case";
+import { ResetOperatorPasswordUseCase } from "./application/reset-operator-password.use-case";
 import { UsersController } from "./presentation/users.controller";
 
 @Module({
@@ -14,6 +15,7 @@ import { UsersController } from "./presentation/users.controller";
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     CreateOperatorUseCase,
     DeactivateOperatorUseCase,
+    ResetOperatorPasswordUseCase,
   ],
   exports: [USER_REPOSITORY],
 })

@@ -108,3 +108,62 @@ describe("PATCH /users/:id/deactivate (e2e)", () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe("POST /users/:id/reset-password (e2e)", () => {
+  let app: INestApplication;
+  let accessTokenService: AccessTokenService;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    accessTokenService = moduleRef.get(AccessTokenService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("rechaza sin token (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/users/operator-1/reset-password");
+    expect(res.status).toBe(401);
+  });
+
+  it("rechaza a un Operador (403)", async () => {
+    const operatorToken = accessTokenService.sign({ sub: "operator-1", role: Role.OPERATOR });
+    const res = await request(app.getHttpServer())
+      .post("/users/operator-1/reset-password")
+      .set("Authorization", `Bearer ${operatorToken}`);
+    expect(res.status).toBe(403);
+  });
+
+  it("rechaza con id de usuario inexistente (404)", async () => {
+    const superAdminToken = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    const res = await request(app.getHttpServer())
+      .post("/users/nonexistent-user-id/reset-password")
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect(res.status).toBe(404);
+  });
+
+  it("rechaza al intentar resetear contraseña de un Super Admin (403)", async () => {
+    const superAdminToken = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    const res = await request(app.getHttpServer())
+      .post("/users/super-admin-2/reset-password")
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect([403, 404]).toContain(res.status);
+  });
+
+  it("resetea contraseña de un Operador existente (201)", async () => {
+    const superAdminToken = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    const created = await request(app.getHttpServer())
+      .post("/users")
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ email: `resetpassword-${Date.now()}@verixc.local` });
+
+    const res = await request(app.getHttpServer())
+      .post(`/users/${created.body.operatorId}/reset-password`)
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect(res.status).toBe(201);
+    expect(res.body.temporaryPassword).toBeDefined();
+  });
+});

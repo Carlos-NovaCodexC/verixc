@@ -6,6 +6,7 @@ import { Roles } from "../../auth/presentation/roles.decorator";
 import { RolesGuard } from "../../auth/presentation/roles.guard";
 import { CreateOperatorUseCase } from "../application/create-operator.use-case";
 import { DeactivateOperatorUseCase } from "../application/deactivate-operator.use-case";
+import { ResetOperatorPasswordUseCase } from "../application/reset-operator-password.use-case";
 
 class CreateOperatorDto {
   email!: string;
@@ -17,6 +18,7 @@ export class UsersController {
   constructor(
     private readonly createOperator: CreateOperatorUseCase,
     private readonly deactivateOperator: DeactivateOperatorUseCase,
+    private readonly resetOperatorPassword: ResetOperatorPasswordUseCase,
   ) {}
 
   @Post()
@@ -29,5 +31,11 @@ export class UsersController {
   @Roles(Role.SUPER_ADMIN)
   deactivate(@Param("id") id: string, @CurrentUser() actor: AuthenticatedUser) {
     return this.deactivateOperator.execute(id, actor.id);
+  }
+
+  @Post(":id/reset-password")
+  @Roles(Role.SUPER_ADMIN)
+  resetPassword(@Param("id") id: string, @CurrentUser() actor: AuthenticatedUser) {
+    return this.resetOperatorPassword.execute(id, actor.id);
   }
 }
