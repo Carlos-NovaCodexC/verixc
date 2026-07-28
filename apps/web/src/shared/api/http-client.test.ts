@@ -1,0 +1,41 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { apiFetch, ApiError, setAccessToken } from "./http-client";
+
+describe("apiFetch", () => {
+  beforeEach(() => {
+    setAccessToken(null);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("incluye credentials y el header Authorization cuando hay accessToken", async () => {
+    setAccessToken("token-123");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ hello: "world" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const result = await apiFetch<{ hello: string }>("/ping");
+
+    expect(result).toEqual({ hello: "world" });
+    const [, options] = fetchMock.mock.calls[0];
+    expect(options.credentials).toBe("include");
+    expect(options.headers.get("Authorization")).toBe("Bearer token-123");
+  });
+
+  it("lanza ApiError con el status cuando la respuesta no es ok", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      statusText: "Unauthorized",
+      json: async () => ({ message: "credenciales inválidas" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiFetch("/auth/login")).rejects.toThrow(ApiError);
+  });
+});
