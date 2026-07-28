@@ -5,6 +5,10 @@ import { EnrollTotpScreen } from "../features/auth/screens/EnrollTotpScreen";
 import { VerifyTotpScreen } from "../features/auth/screens/VerifyTotpScreen";
 import { RequireRole } from "../features/users/RequireRole";
 import { UsersScreen } from "../features/users/UsersScreen";
+import { CampaignsListScreen } from "../features/campaigns/CampaignsListScreen";
+import { CampaignFormScreen } from "../features/campaigns/CampaignFormScreen";
+import { CampaignDetailScreen } from "../features/campaigns/CampaignDetailScreen";
+import { EventFormScreen } from "../features/campaigns/EventFormScreen";
 import { DashboardPlaceholderScreen } from "./DashboardPlaceholderScreen";
 import { Gate } from "./Gate";
 
@@ -23,6 +27,54 @@ export function AppRouter() {
             element={
               <RequireRole role="SUPER_ADMIN">
                 <UsersScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/campaigns"
+            element={
+              <RequireRole role="SUPER_ADMIN">
+                <CampaignsListScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/campaigns/new"
+            element={
+              <RequireRole role="SUPER_ADMIN">
+                <CampaignFormScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/campaigns/:id"
+            element={
+              <RequireRole role="SUPER_ADMIN">
+                <CampaignDetailScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/campaigns/:id/edit"
+            element={
+              <RequireRole role="SUPER_ADMIN">
+                <CampaignFormScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/campaigns/:campaignId/events/new"
+            element={
+              <RequireRole role="SUPER_ADMIN">
+                <EventFormScreen />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/campaigns/:campaignId/events/:eventId/edit"
+            element={
+              <RequireRole role="SUPER_ADMIN">
+                <EventFormScreen />
               </RequireRole>
             }
           />

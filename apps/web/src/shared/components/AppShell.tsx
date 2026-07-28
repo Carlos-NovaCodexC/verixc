@@ -20,9 +20,14 @@ export function AppShell({ children }: PropsWithChildren) {
         </Link>
         <div className="flex items-center gap-4">
           {role === "SUPER_ADMIN" && (
-            <Link to="/users" className="text-sm text-text-secondary hover:text-text-primary">
-              {copy.shell.usersLink}
-            </Link>
+            <>
+              <Link to="/campaigns" className="text-sm text-text-secondary hover:text-text-primary">
+                {copy.shell.campaignsLink}
+              </Link>
+              <Link to="/users" className="text-sm text-text-secondary hover:text-text-primary">
+                {copy.shell.usersLink}
+              </Link>
+            </>
           )}
           <button onClick={handleLogout} className="text-sm text-text-secondary hover:text-text-primary">
             {copy.shell.logout}
