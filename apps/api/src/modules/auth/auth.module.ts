@@ -2,6 +2,9 @@ import { Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { JwtModule } from "@nestjs/jwt";
 import { Resend } from "resend";
+import { AuditModule } from "../audit/audit.module";
+import { USER_REPOSITORY } from "../users/domain/user.repository";
+import { PrismaUserRepository } from "../users/infrastructure/prisma-user.repository";
 import { REFRESH_TOKEN_REPOSITORY } from "./domain/refresh-token.repository";
 import { NOTIFICATION_PORT } from "./domain/notification.port";
 import { PrismaRefreshTokenRepository } from "./infrastructure/prisma-refresh-token.repository";
@@ -10,9 +13,12 @@ import { AccessTokenService } from "./infrastructure/access-token.service";
 import { PendingAuthTokenService } from "./infrastructure/pending-auth-token.service";
 import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
 import { RolesGuard } from "./presentation/roles.guard";
+import { LoginUseCase } from "./application/login.use-case";
+import { AuthController } from "./presentation/auth.controller";
 
 @Module({
   imports: [
+    AuditModule,
     JwtModule.registerAsync({
       useFactory: (config: ConfigService) => ({
         secret: config.getOrThrow<string>("JWT_ACCESS_SECRET"),
@@ -21,8 +27,10 @@ import { RolesGuard } from "./presentation/roles.guard";
       inject: [ConfigService],
     }),
   ],
+  controllers: [AuthController],
   providers: [
     { provide: REFRESH_TOKEN_REPOSITORY, useClass: PrismaRefreshTokenRepository },
+    { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     {
       provide: "RESEND_CLIENT",
       useFactory: (config: ConfigService) => new Resend(config.get("RESEND_API_KEY") ?? ""),
@@ -47,6 +55,7 @@ import { RolesGuard } from "./presentation/roles.guard";
     },
     JwtAuthGuard,
     RolesGuard,
+    LoginUseCase,
   ],
   exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, PendingAuthTokenService, JwtAuthGuard, RolesGuard],
 })
