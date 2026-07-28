@@ -38,4 +38,23 @@ describe("apiFetch", () => {
 
     await expect(apiFetch("/auth/login")).rejects.toThrow(ApiError);
   });
+
+  it("no fuerza Content-Type: application/json cuando el body es FormData", async () => {
+    setAccessToken("token-123");
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => ({ imageUrl: "/uploads/campaigns/1/x.webp" }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const formData = new FormData();
+    formData.append("file", new Blob(["fake"]), "fake.png");
+    await apiFetch("/campaigns/1/image", { method: "POST", body: formData });
+
+    const [, options] = fetchMock.mock.calls[0];
+    expect(options.headers.has("Content-Type")).toBe(false);
+    expect(options.headers.get("Authorization")).toBe("Bearer token-123");
+    expect(options.body).toBe(formData);
+  });
 });

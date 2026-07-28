@@ -17,4 +17,18 @@ describe("copy", () => {
       "No se pudo generar el código de verificación. Vuelve a intentarlo desde el inicio de sesión.",
     );
   });
+
+  it("expone los textos de campañas y eventos", () => {
+    expect(copy.campaigns.listTitle).toBe("Campañas");
+    expect(copy.campaigns.savedImageFailed).toBe(
+      "La campaña se guardó correctamente, pero no se pudo subir la imagen.",
+    );
+    expect(copy.campaigns.eventCountLabel(1)).toBe("1 evento");
+    expect(copy.campaigns.eventCountLabel(3)).toBe("3 eventos");
+    expect(copy.events.listTitle).toBe("Eventos");
+  });
+
+  it("expone el link de navegación a Campañas en shell", () => {
+    expect(copy.shell.campaignsLink).toBe("Campañas");
+  });
 });
