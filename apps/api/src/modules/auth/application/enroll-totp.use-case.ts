@@ -20,13 +20,19 @@ export class EnrollTotpUseCase {
   async execute(input: EnrollTotpInput): Promise<{ secret: string; otpAuthUri: string }> {
     let userId: string;
     try {
-      userId = this.pendingAuthTokenService.verify(input.pendingAuthToken).userId;
+      const payload = this.pendingAuthTokenService.verify(input.pendingAuthToken);
+      if (payload.stage !== "ENROLL") throw new Error("stage inválido");
+      userId = payload.userId;
     } catch {
       throw new UnauthorizedException("pendingAuthToken inválido o expirado");
     }
 
     const user = await this.userRepository.findById(userId);
     if (!user) throw new NotFoundException("usuario no encontrado");
+
+    if (user.totpEnabled) {
+      throw new UnauthorizedException("el usuario ya tiene 2FA activo");
+    }
 
     const secret = this.totpService.generateSecret();
     await this.userRepository.update(userId, { totpSecret: this.secretCipher.encrypt(secret) });

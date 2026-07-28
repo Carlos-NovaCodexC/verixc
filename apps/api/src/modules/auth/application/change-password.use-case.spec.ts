@@ -35,7 +35,7 @@ describe("ChangePasswordUseCase", () => {
     } as unknown as jest.Mocked<UserRepository>;
     const passwordHasher = { hash: jest.fn().mockResolvedValue("new-hash"), verify: jest.fn() } as unknown as PasswordHasher;
     const pendingAuthTokenService = {
-      verify: jest.fn().mockReturnValue({ userId: "user-1" }),
+      verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "CHANGE_PASSWORD" }),
       sign: jest.fn().mockReturnValue("new-pending-token"),
     } as unknown as PendingAuthTokenService;
     const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;

@@ -29,7 +29,7 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
       findById: jest.fn().mockResolvedValue(user),
       update: jest.fn().mockResolvedValue({ ...user, totpEnabled: true }),
     } as unknown as jest.Mocked<UserRepository>;
-    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1" }) } as unknown as PendingAuthTokenService;
+    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "ENROLL" }) } as unknown as PendingAuthTokenService;
     const totpService = { verifyCode: jest.fn().mockReturnValue(true) } as unknown as TotpService;
     const secretCipher = { decrypt: jest.fn().mockReturnValue("PLAIN-SECRET") } as unknown as SecretCipher;
     const passwordHasher = { hash: jest.fn().mockResolvedValue("code-hash") } as unknown as PasswordHasher;
@@ -60,7 +60,7 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
 
   it("rechaza un código TOTP incorrecto", async () => {
     const userRepository = { findById: jest.fn().mockResolvedValue(user), update: jest.fn() } as unknown as jest.Mocked<UserRepository>;
-    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1" }) } as unknown as PendingAuthTokenService;
+    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "ENROLL" }) } as unknown as PendingAuthTokenService;
     const totpService = { verifyCode: jest.fn().mockReturnValue(false) } as unknown as TotpService;
     const secretCipher = { decrypt: jest.fn().mockReturnValue("PLAIN-SECRET") } as unknown as SecretCipher;
     const passwordHasher = { hash: jest.fn() } as unknown as PasswordHasher;

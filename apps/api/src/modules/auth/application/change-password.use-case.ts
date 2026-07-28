@@ -23,7 +23,9 @@ export class ChangePasswordUseCase {
   async execute(input: ChangePasswordInput): Promise<LoginResult> {
     let userId: string;
     try {
-      userId = this.pendingAuthTokenService.verify(input.pendingAuthToken).userId;
+      const payload = this.pendingAuthTokenService.verify(input.pendingAuthToken);
+      if (payload.stage !== "CHANGE_PASSWORD") throw new Error("stage inválido");
+      userId = payload.userId;
     } catch {
       throw new UnauthorizedException("pendingAuthToken inválido o expirado");
     }
@@ -45,7 +47,7 @@ export class ChangePasswordUseCase {
     const updatedUser = await this.userRepository.findById(userId);
     if (!updatedUser) throw new NotFoundException("usuario no encontrado después de actualizar contraseña");
 
-    const pendingAuthToken = this.pendingAuthTokenService.sign(userId);
+    const pendingAuthToken = this.pendingAuthTokenService.sign(userId, updatedUser.totpEnabled ? "VERIFY" : "ENROLL");
     return {
       status: updatedUser.totpEnabled ? "TOTP_VERIFICATION_REQUIRED" : "TOTP_ENROLLMENT_REQUIRED",
       pendingAuthToken,

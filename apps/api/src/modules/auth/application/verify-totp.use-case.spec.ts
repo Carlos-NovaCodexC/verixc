@@ -27,7 +27,7 @@ const user: User = {
 
 function buildDeps() {
   const userRepository = { findById: jest.fn().mockResolvedValue(user) } as unknown as jest.Mocked<UserRepository>;
-  const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1" }) } as unknown as PendingAuthTokenService;
+  const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "VERIFY" }) } as unknown as PendingAuthTokenService;
   const secretCipher = { decrypt: jest.fn().mockReturnValue("PLAIN-SECRET") } as unknown as SecretCipher;
   const totpService = { verifyCode: jest.fn() } as unknown as TotpService;
   const passwordHasher = { verify: jest.fn() } as unknown as PasswordHasher;

@@ -26,7 +26,7 @@ describe("EnrollTotpUseCase", () => {
       findById: jest.fn().mockResolvedValue(user),
       update: jest.fn().mockResolvedValue(user),
     } as unknown as jest.Mocked<UserRepository>;
-    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1" }) } as unknown as PendingAuthTokenService;
+    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "ENROLL" }) } as unknown as PendingAuthTokenService;
     const totpService = {
       generateSecret: jest.fn().mockReturnValue("PLAIN-SECRET"),
       buildOtpAuthUri: jest.fn().mockReturnValue("otpauth://totp/VERIXC:admin@verixc.local?secret=PLAIN-SECRET"),

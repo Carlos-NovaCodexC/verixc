@@ -30,7 +30,9 @@ export class ConfirmTotpEnrollmentUseCase {
   async execute(input: ConfirmTotpEnrollmentInput): Promise<{ accessToken: string; refreshToken: string; backupCodes: string[] }> {
     let userId: string;
     try {
-      userId = this.pendingAuthTokenService.verify(input.pendingAuthToken).userId;
+      const payload = this.pendingAuthTokenService.verify(input.pendingAuthToken);
+      if (payload.stage !== "ENROLL") throw new Error("stage inválido");
+      userId = payload.userId;
     } catch {
       throw new UnauthorizedException("pendingAuthToken inválido o expirado");
     }

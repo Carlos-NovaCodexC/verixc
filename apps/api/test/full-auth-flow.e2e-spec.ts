@@ -95,4 +95,31 @@ describe("Flujo completo de autenticación (e2e)", () => {
     expect(secondLoginRes.status).toBe(201);
     expect(secondLoginRes.body.status).toBe("TOTP_VERIFICATION_REQUIRED");
   });
+
+  it("bloquea el bypass de 2FA: un pendingAuthToken de VERIFY no puede reusarse contra /auth/2fa/enroll para sobreescribir el secreto TOTP de la víctima", async () => {
+    // A1: la víctima (ya con 2FA activo por el test anterior) hace login normal y recibe
+    // un pendingAuthToken de stage VERIFY (status TOTP_VERIFICATION_REQUIRED).
+    const attackerLoginRes = await request(app.getHttpServer())
+      .post("/auth/login")
+      .send({ email, password: "unaContraseñaNuevaSegura2026" });
+    expect(attackerLoginRes.status).toBe(201);
+    expect(attackerLoginRes.body.status).toBe("TOTP_VERIFICATION_REQUIRED");
+    const verifyStagePendingToken = attackerLoginRes.body.pendingAuthToken;
+    expect(verifyStagePendingToken).toBeDefined();
+
+    // A2: el atacante reutiliza ESE MISMO token (de stage VERIFY, no ENROLL) contra el
+    // endpoint de enrolamiento para intentar sobreescribir el secreto TOTP de la víctima
+    // sin haber probado conocer el secreto actual. Debe fallar con 401, nunca con 201.
+    const attackEnrollRes = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll")
+      .send({ pendingAuthToken: verifyStagePendingToken });
+    expect(attackEnrollRes.status).toBe(401);
+
+    // A3 (opcional pero recomendado): incluso si el atacante intentara confirmar el
+    // enrolamiento con ese mismo contexto, también debe fallar.
+    const attackConfirmRes = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll/confirm")
+      .send({ pendingAuthToken: verifyStagePendingToken, code: "000000" });
+    expect(attackConfirmRes.status).toBe(401);
+  });
 });

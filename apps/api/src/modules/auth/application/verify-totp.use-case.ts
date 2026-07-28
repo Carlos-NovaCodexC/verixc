@@ -31,7 +31,9 @@ export class VerifyTotpUseCase {
   async execute(input: VerifyTotpInput, ip?: string, userAgent?: string): Promise<{ accessToken: string; refreshToken: string }> {
     let userId: string;
     try {
-      userId = this.pendingAuthTokenService.verify(input.pendingAuthToken).userId;
+      const payload = this.pendingAuthTokenService.verify(input.pendingAuthToken);
+      if (payload.stage !== "VERIFY") throw new Error("stage inválido");
+      userId = payload.userId;
     } catch {
       throw new UnauthorizedException("pendingAuthToken inválido o expirado");
     }

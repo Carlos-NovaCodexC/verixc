@@ -53,14 +53,21 @@ export class LoginUseCase {
       userAgent,
     });
 
-    const pendingAuthToken = this.pendingAuthTokenService.sign(user.id);
-
     if (user.mustChangePassword) {
-      return { status: "CHANGE_PASSWORD_REQUIRED", pendingAuthToken };
+      return {
+        status: "CHANGE_PASSWORD_REQUIRED",
+        pendingAuthToken: this.pendingAuthTokenService.sign(user.id, "CHANGE_PASSWORD"),
+      };
     }
     if (!user.totpEnabled) {
-      return { status: "TOTP_ENROLLMENT_REQUIRED", pendingAuthToken };
+      return {
+        status: "TOTP_ENROLLMENT_REQUIRED",
+        pendingAuthToken: this.pendingAuthTokenService.sign(user.id, "ENROLL"),
+      };
     }
-    return { status: "TOTP_VERIFICATION_REQUIRED", pendingAuthToken };
+    return {
+      status: "TOTP_VERIFICATION_REQUIRED",
+      pendingAuthToken: this.pendingAuthTokenService.sign(user.id, "VERIFY"),
+    };
   }
 }
