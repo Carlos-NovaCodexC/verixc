@@ -13,7 +13,6 @@ RUN pnpm install --frozen-lockfile
 RUN pnpm --filter shared build
 RUN pnpm --filter api prisma:generate
 RUN pnpm --filter api build
-RUN find apps/api/dist -name "*.js" -exec sed -i "s|require(['\"]../../packages/shared/src['\"])|require('@verixc/shared')|g" {} \;
 
 FROM node:20-slim AS runtime
 WORKDIR /workspace

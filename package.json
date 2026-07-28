@@ -6,7 +6,8 @@
   },
   "scripts": {
     "dev": "pnpm --parallel --filter ./apps/* dev",
-    "build": "pnpm --recursive --filter ./apps/* build",
+    "build": "pnpm --filter shared build && pnpm --recursive --filter ./apps/* build",
+    "build:shared": "pnpm --filter shared build",
     "test": "pnpm --recursive --filter ./apps/* test",
     "lint": "pnpm --recursive --filter ./apps/* lint"
   },
