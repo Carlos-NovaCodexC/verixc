@@ -1,0 +1,53 @@
+import { Role } from "@verixc/shared";
+import { PasswordHasher } from "../../../shared/security/password-hasher";
+import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
+import { User } from "../../users/domain/user";
+import { UserRepository } from "../../users/domain/user.repository";
+import { PendingAuthTokenService } from "../infrastructure/pending-auth-token.service";
+import { ChangePasswordUseCase } from "./change-password.use-case";
+
+function buildUser(overrides: Partial<User> = {}): User {
+  return {
+    id: "user-1",
+    email: "operador@verixc.local",
+    passwordHash: "old-hash",
+    role: Role.OPERATOR,
+    totpSecret: null,
+    totpEnabled: false,
+    mustChangePassword: true,
+    isActive: true,
+    lastLoginAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+    ...overrides,
+  };
+}
+
+describe("ChangePasswordUseCase", () => {
+  it("actualiza la contraseña, limpia mustChangePassword y avanza al siguiente gate", async () => {
+    const user = buildUser();
+    const userRepository = {
+      create: jest.fn(),
+      findByEmail: jest.fn(),
+      findById: jest.fn().mockResolvedValue(user),
+      listByRole: jest.fn(),
+      update: jest.fn().mockResolvedValue({ ...user, mustChangePassword: false }),
+    } as unknown as jest.Mocked<UserRepository>;
+    const passwordHasher = { hash: jest.fn().mockResolvedValue("new-hash"), verify: jest.fn() } as unknown as PasswordHasher;
+    const pendingAuthTokenService = {
+      verify: jest.fn().mockReturnValue({ userId: "user-1" }),
+      sign: jest.fn().mockReturnValue("new-pending-token"),
+    } as unknown as PendingAuthTokenService;
+    const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
+
+    const useCase = new ChangePasswordUseCase(userRepository, passwordHasher, pendingAuthTokenService, recordAuditEvent);
+    const result = await useCase.execute({ pendingAuthToken: "token", newPassword: "nuevaContraseñaSegura" });
+
+    expect(userRepository.update).toHaveBeenCalledWith("user-1", {
+      passwordHash: "new-hash",
+      mustChangePassword: false,
+    });
+    expect(recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "PASSWORD_CHANGED" }));
+    expect(result.status).toBe("TOTP_ENROLLMENT_REQUIRED");
+  });
+});

@@ -14,6 +14,7 @@ import { PendingAuthTokenService } from "./infrastructure/pending-auth-token.ser
 import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
 import { RolesGuard } from "./presentation/roles.guard";
 import { LoginUseCase } from "./application/login.use-case";
+import { ChangePasswordUseCase } from "./application/change-password.use-case";
 import { AuthController } from "./presentation/auth.controller";
 
 @Module({
@@ -56,6 +57,7 @@ import { AuthController } from "./presentation/auth.controller";
     JwtAuthGuard,
     RolesGuard,
     LoginUseCase,
+    ChangePasswordUseCase,
   ],
   exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, PendingAuthTokenService, JwtAuthGuard, RolesGuard],
 })
