@@ -16,16 +16,6 @@ services:
       timeout: 5s
       retries: 10
 
-  migrations:
-    build:
-      context: ..
-      dockerfile: docker/Dockerfile.migrations
-    env_file:
-      - ../.env
-    depends_on:
-      postgres:
-        condition: service_healthy
-
   api:
     build:
       context: ..
@@ -36,8 +26,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      migrations:
-        condition: service_completed_successfully
 
   web:
     build:

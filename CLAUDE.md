@@ -133,6 +133,16 @@ No avanzar al siguiente módulo sin cerrar y aprobar el anterior.
 - Crear un **usuario de sistema Linux separado y exclusivo para VERIXC**, aislado de los demás proyectos desplegados en el mismo VPS, por seguridad.
 - Nginx + SSL + PM2 o Docker según se defina en la fase de fundación técnica.
 
+**Automatización de migraciones y hardening fino de producción — diferido (decisión 2026-07-28):**
+
+La automatización de `prisma migrate deploy` en el arranque del contenedor `api`, y cualquier hardening adicional del stack de producción (rotación de secretos, backups automatizados, monitoreo, etc.) se difieren a una fase dedicada, inmediatamente antes del despliegue real al VPS de Hostinger — no se implementan módulo por módulo. Hasta entonces:
+
+- Las migraciones de Prisma se aplican manualmente (`pnpm --filter api prisma:migrate:deploy` dentro del contenedor `api`), documentado en `docs/runbooks/vps-provisioning.md`.
+- El seed del primer Super Admin se ejecuta manualmente, como paso explícito del operador.
+- `docker/docker-compose.prod.yml` no incluye ningún servicio de migraciones automatizado.
+
+Razón: el sistema (Módulos 2-10 de la sección 7) todavía no está completo, y automatizar infraestructura de despliegue antes de que exista algo real que desplegar generó fragilidad evitable (la Tarea 40 del Módulo 1 introdujo un servicio `migrations` con una ruta hardcodeada a la versión de Prisma y parches de reescritura de `DATABASE_URL` en tiempo de ejecución — revertido). Cuando el proyecto esté listo para el primer despliegue real, abordar la automatización de migraciones y el hardening de producción como su propia fase de trabajo, con el mismo rigor de brainstorming → plan → TDD que el resto del proyecto.
+
 ---
 
 ## 9. Estrategia de pruebas

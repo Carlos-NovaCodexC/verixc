@@ -48,15 +48,19 @@ El contenedor `web` de este módulo sirve el frontend y reenvía `/api/` al back
 docker compose --env-file .env -f docker/docker-compose.prod.yml up -d
 ```
 
-El flag `--env-file .env` es necesario para que Docker Compose cargue las variables de entorno. El stack levantará automáticamente un servicio `migrations` que aplica las migraciones de Prisma (crea tablas, índices, etc.) antes de iniciar la app API. El servicio `migrations` se ejecuta una sola vez y se detiene cuando completa.
+El flag `--env-file .env` es necesario para que Docker Compose cargue las variables de entorno. Esto levanta Postgres, el backend (`api`) y el frontend/Nginx (`web`). La base de datos todavía no tiene tablas en este punto — el backend arranca igual (no consulta el esquema al iniciar), pero cualquier request que toque la base de datos fallará hasta completar el Paso 6.
 
-Verificar que las migraciones completaron exitosamente (el servicio `migrations` debe estar en estado `Exited` con código 0):
+**Nota de alcance:** las migraciones y el seed del primer Super Admin son pasos manuales, deliberadamente no automatizados todavía. La automatización de este flujo (y el hardening fino de producción en general) se aborda como una fase dedicada, justo antes del despliegue real al VPS — ver CLAUDE.md sección 8.
+
+## 6. Aplicar las migraciones de Prisma (manual)
 
 ```bash
-docker compose --env-file .env -f docker/docker-compose.prod.yml ps migrations
+docker compose --env-file .env -f docker/docker-compose.prod.yml exec api pnpm --filter api prisma:migrate:deploy
 ```
 
-## 6. Crear el primer Super Admin
+Este comando corre `prisma migrate deploy` dentro del contenedor `api` ya en ejecución, aplicando cualquier migración pendiente contra la base de datos de producción (crea tablas, índices, etc.). Es idempotente: correrlo de nuevo en despliegues futuros solo aplica las migraciones nuevas desde el último deploy.
+
+## 7. Crear el primer Super Admin (manual)
 
 ```bash
 docker compose --env-file .env -f docker/docker-compose.prod.yml exec -e SEED_SUPER_ADMIN_EMAIL=tu-email@dominio.com api node apps/api/dist/prisma/seed-super-admin.js
@@ -64,7 +68,7 @@ docker compose --env-file .env -f docker/docker-compose.prod.yml exec -e SEED_SU
 
 **Guarda la contraseña temporal que imprime la consola — no se muestra de nuevo.** El primer login fuerza el cambio de contraseña y el enrolamiento 2FA.
 
-## 7. Verificación
+## 8. Verificación
 
 ```bash
 curl -I https://tu-dominio.com/api/health
