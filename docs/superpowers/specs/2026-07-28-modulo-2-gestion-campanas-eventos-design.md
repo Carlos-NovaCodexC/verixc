@@ -192,7 +192,7 @@ TDD real (rojo→verde) en cada caso de uso, mismo estándar que Módulo 1 (ejec
 
 - **Unit:** un spec por caso de uso (repositorios mockeados), incluyendo cada transición de estado inválida rechazada.
 - **Integración:** specs de los repositorios Prisma contra Postgres real (mismo patrón que Módulo 1).
-- **E2E backend:** specs de los controllers con DB real, incluyendo un caso real de subida de imagen con un archivo de prueba genuino (confirma que `sharp` la acepta) y un archivo no-imagen con mimetype falsificado (confirma que se rechaza pese al header).
+- **E2E backend:** specs de los controllers con DB real, incluyendo un caso real de subida de imagen con un archivo de prueba genuino (confirma que `sharp` la acepta) y un archivo no-imagen con mimetype falsificado (confirma que se rechaza pese al header). Adicionalmente, dos casos explícitos para `delete-campaign.use-case`: (a) crear una campaña `BORRADOR` con eventos `BORRADOR`, eliminarla, y verificar que los eventos también quedan eliminados (borrado en cascada real, no solo la campaña); (b) intentar eliminar una campaña que no está en `BORRADOR` y verificar que responde `409`.
 - **Frontend unit:** un test Vitest por pantalla (patrón ya establecido, `apiFetch` mockeado).
 - **E2E Playwright:** un único spec de camino dorado (crear campaña con imagen → crear evento → verificar que aparece en el listado) — no una suite extensa, proporcional al riesgo bajo de este módulo.
 
