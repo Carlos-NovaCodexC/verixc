@@ -21,4 +21,4 @@ COPY packages/config/package.json ./packages/config/package.json
 COPY --from=deps /workspace/node_modules ./node_modules/
 COPY apps/api/prisma ./apps/api/prisma
 RUN mkdir -p node_modules/@verixc && ln -s ../../packages/shared node_modules/@verixc/shared
-CMD ["/bin/sh", "-c", "DATABASE_URL=\"$(echo $DATABASE_URL | sed 's|localhost|postgres|g')\" && exec node /workspace/node_modules/.pnpm/prisma@5.22.0/node_modules/prisma/build/index.js migrate deploy --schema=/workspace/apps/api/prisma/schema.prisma"]
+CMD ["sh", "-c", "node $(find ./node_modules -name 'prisma' -type d | head -1)/build/index.js migrate deploy --schema=./apps/api/prisma/schema.prisma"]

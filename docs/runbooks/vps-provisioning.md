@@ -24,7 +24,17 @@ cd /home/verixc/app
 cp .env.example .env
 ```
 
-Editar `.env` con valores reales de producción: `POSTGRES_PASSWORD` fuerte y único; `JWT_ACCESS_SECRET`, `PENDING_AUTH_SECRET` y `TOTP_ENCRYPTION_KEY` aleatorios de 32+ bytes cada uno; `RESEND_API_KEY`, `NOTIFICATION_FROM_EMAIL`, `SUPER_ADMIN_ALERT_EMAIL` reales.
+Editar `.env` con valores reales de producción:
+
+- `POSTGRES_USER` = mismo usuario configurado en Postgres (p. ej. `verixc`)
+- `POSTGRES_PASSWORD` = contraseña fuerte y única para Postgres
+- `POSTGRES_DB` = nombre de la base de datos (p. ej. `verixc`)
+- `DATABASE_URL` = **IMPORTANTE**: debe usar `postgres` como host (el nombre del servicio en Docker Compose), no `localhost`. Formato:
+  ```
+  DATABASE_URL=postgresql://usuario:contraseña@postgres:5432/verixc?schema=public
+  ```
+- `JWT_ACCESS_SECRET`, `PENDING_AUTH_SECRET`, `TOTP_ENCRYPTION_KEY` = aleatorios de 32+ bytes cada uno (usar `openssl rand -base64 32`)
+- `RESEND_API_KEY`, `NOTIFICATION_FROM_EMAIL`, `SUPER_ADMIN_ALERT_EMAIL` = reales
 
 ## 4. Nginx externo + SSL
 
@@ -32,22 +42,24 @@ El contenedor `web` de este módulo sirve el frontend y reenvía `/api/` al back
 
 ## 5. Levantar el stack
 
+**Importante:** ejecutar estos comandos desde la raíz del repositorio (donde vive el archivo `.env`).
+
 ```bash
-docker compose -f docker/docker-compose.prod.yml up -d
+docker compose --env-file .env -f docker/docker-compose.prod.yml up -d
 ```
 
-El stack levantará automáticamente un servicio `migrations` que aplica las migraciones de Prisma (crea tablas, índices, etc.) antes de iniciar la app API. El servicio `migrations` se ejecuta una sola vez y se detiene cuando completa.
+El flag `--env-file .env` es necesario para que Docker Compose cargue las variables de entorno. El stack levantará automáticamente un servicio `migrations` que aplica las migraciones de Prisma (crea tablas, índices, etc.) antes de iniciar la app API. El servicio `migrations` se ejecuta una sola vez y se detiene cuando completa.
 
 Verificar que las migraciones completaron exitosamente (el servicio `migrations` debe estar en estado `Exited` con código 0):
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml ps migrations
+docker compose --env-file .env -f docker/docker-compose.prod.yml ps migrations
 ```
 
 ## 6. Crear el primer Super Admin
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml exec -e SEED_SUPER_ADMIN_EMAIL=tu-email@dominio.com api bash -c 'DATABASE_URL=$(echo $DATABASE_URL | sed "s|localhost|postgres|g") && node apps/api/dist/prisma/seed-super-admin.js'
+docker compose --env-file .env -f docker/docker-compose.prod.yml exec -e SEED_SUPER_ADMIN_EMAIL=tu-email@dominio.com api node apps/api/dist/prisma/seed-super-admin.js
 ```
 
 **Guarda la contraseña temporal que imprime la consola — no se muestra de nuevo.** El primer login fuerza el cambio de contraseña y el enrolamiento 2FA.
