@@ -7,6 +7,7 @@ import { SecurityModule } from "./shared/security/security.module";
 import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { UsersModule } from "./modules/users/users.module";
+import { CampaignsModule } from "./modules/campaigns/campaigns.module";
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { UsersModule } from "./modules/users/users.module";
     AuditModule,
     AuthModule,
     UsersModule,
+    CampaignsModule,
   ],
   controllers: [HealthController],
 })
