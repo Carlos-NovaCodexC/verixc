@@ -167,3 +167,33 @@ describe("POST /users/:id/reset-password (e2e)", () => {
     expect(res.body.temporaryPassword).toBeDefined();
   });
 });
+
+describe("GET /users (e2e)", () => {
+  let app: INestApplication;
+  let accessTokenService: AccessTokenService;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    accessTokenService = moduleRef.get(AccessTokenService);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("lista Operadores sin exponer passwordHash ni totpSecret (200)", async () => {
+    const superAdminToken = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    await request(app.getHttpServer())
+      .post("/users")
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ email: `listado-${Date.now()}@verixc.local` });
+
+    const res = await request(app.getHttpServer()).get("/users").set("Authorization", `Bearer ${superAdminToken}`);
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body)).toBe(true);
+    expect(res.body[0]).not.toHaveProperty("passwordHash");
+    expect(res.body[0]).not.toHaveProperty("totpSecret");
+  });
+});
