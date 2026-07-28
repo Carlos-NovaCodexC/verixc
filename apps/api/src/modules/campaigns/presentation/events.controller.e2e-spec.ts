@@ -1,0 +1,162 @@
+import { Test } from "@nestjs/testing";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
+import request from "supertest";
+import { Role } from "@verixc/shared";
+import { AppModule } from "../../../app.module";
+import { AccessTokenService } from "../../auth/infrastructure/access-token.service";
+import { PrismaService } from "../../../core/prisma/prisma.service";
+
+describe("EventsController (e2e)", () => {
+  let app: INestApplication;
+  let accessTokenService: AccessTokenService;
+  let prisma: PrismaService;
+  let superAdminToken: string;
+  let operatorToken: string;
+  const createdCampaignIds: string[] = [];
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await app.init();
+    accessTokenService = moduleRef.get(AccessTokenService);
+    prisma = moduleRef.get(PrismaService);
+    superAdminToken = accessTokenService.sign({ sub: "super-admin-1", role: Role.SUPER_ADMIN });
+    operatorToken = accessTokenService.sign({ sub: "operator-1", role: Role.OPERATOR });
+  });
+
+  afterAll(async () => {
+    await prisma.campaign.deleteMany({ where: { id: { in: createdCampaignIds } } });
+    await app.close();
+  });
+
+  async function createCampaign() {
+    const campaign = await prisma.campaign.create({
+      data: { name: `Campaña eventos e2e ${Date.now()}`, description: "desc", currency: "USDT_BEP20", rules: "reglas" },
+    });
+    createdCampaignIds.push(campaign.id);
+    return campaign;
+  }
+
+  const validEventBody = {
+    name: "Evento 1",
+    prizeDescription: "100 USDT",
+    eventDate: "2026-12-01T20:00:00.000Z",
+    selectionMethod: "BLOCKCHAIN",
+    digitCount: 3,
+    maxBuyersPerNumber: 5,
+  };
+
+  it("rechaza sin token (401) y a un Operador (403)", async () => {
+    const campaign = await createCampaign();
+    const noToken = await request(app.getHttpServer()).get(`/campaigns/${campaign.id}/events`);
+    expect(noToken.status).toBe(401);
+
+    const asOperator = await request(app.getHttpServer())
+      .get(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${operatorToken}`);
+    expect(asOperator.status).toBe(403);
+  });
+
+  it("crea, lista, obtiene, y actualiza un evento dentro de una campaña", async () => {
+    const campaign = await createCampaign();
+
+    const createRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.status).toBe("BORRADOR");
+    const eventId = createRes.body.id;
+
+    const listRes = await request(app.getHttpServer())
+      .get(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.some((e: { id: string }) => e.id === eventId)).toBe(true);
+
+    const updateRes = await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${eventId}`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, name: "Evento actualizado" });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.name).toBe("Evento actualizado");
+  });
+
+  it("rechaza digitCount inválido (400)", async () => {
+    const campaign = await createCampaign();
+    const res = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, digitCount: 5 });
+    expect(res.status).toBe(400);
+  });
+
+  it("rechaza activar un evento si la campaña padre no está ACTIVA (409)", async () => {
+    const campaign = await createCampaign();
+    const createRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    const eventId = createRes.body.id;
+
+    const activateRes = await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${eventId}/status`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ status: "ACTIVA" });
+    expect(activateRes.status).toBe(409);
+  });
+
+  it("permite activar un evento cuando la campaña padre ya está ACTIVA", async () => {
+    const campaign = await createCampaign();
+    await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/status`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ status: "ACTIVA" });
+
+    const createRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    const eventId = createRes.body.id;
+
+    const activateRes = await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${eventId}/status`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ status: "ACTIVA" });
+    expect(activateRes.status).toBe(200);
+    expect(activateRes.body.status).toBe("ACTIVA");
+  });
+
+  it("elimina un evento BORRADOR (200) y rechaza eliminar uno ACTIVA (409)", async () => {
+    const campaign = await createCampaign();
+    const createRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    const eventId = createRes.body.id;
+
+    const deleteRes = await request(app.getHttpServer())
+      .delete(`/campaigns/${campaign.id}/events/${eventId}`)
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect(deleteRes.status).toBe(200);
+
+    await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/status`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ status: "ACTIVA" });
+    const secondEventRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${secondEventRes.body.id}/status`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ status: "ACTIVA" });
+
+    const rejectedDeleteRes = await request(app.getHttpServer())
+      .delete(`/campaigns/${campaign.id}/events/${secondEventRes.body.id}`)
+      .set("Authorization", `Bearer ${superAdminToken}`);
+    expect(rejectedDeleteRes.status).toBe(409);
+  });
+});
