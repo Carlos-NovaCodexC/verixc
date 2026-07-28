@@ -31,6 +31,15 @@ Este proyecto usa el plugin **Superpowers** (`obra/superpowers-marketplace`) com
 
 Se trabaja **módulo por módulo**, completando cada uno (con sus tareas) antes de iniciar el siguiente, en el orden definido en la sección 7.
 
+### Regla de verificación real en revisiones (ajuste 2026-07-28)
+
+Desde la **ronda 1** de cualquier revisión dentro de `subagent-driven-development` — no como escalamiento tardío tras rondas fallidas — el revisor debe **ejecutar los comandos reales del sistema** (build, `up`, tests, `curl`, migraciones, lo que aplique) con sus propias manos, y **nunca aceptar el autorreporte del implementador como evidencia suficiente**. Leer el diff y el reporte no reemplaza correr el sistema.
+
+- **Aplica sin excepción** a tareas de infraestructura, Docker, blockchain, pagos y seguridad.
+- **Para tareas de bajo riesgo** (sin impacto en seguridad, dinero, o infraestructura crítica — p. ej. textos de UI, componentes visuales simples, analíticas): una sola ronda de revisión es suficiente, siempre que esa ronda ejecute y verifique en vez de solo leer el código.
+
+Razón: en la Tarea 38 (Docker de producción) del Módulo 1, varios reportes de implementador afirmaron éxito sin haberlo verificado realmente, incluyendo un caso donde el contenedor `api` estaba en crash-loop real pese al reporte, y otro donde un `\|\| true` enmascaraba silenciosamente fallos de compilación reales — ambos solo se detectaron cuando un revisor ejecutó los comandos por su cuenta en vez de confiar en el texto del reporte. Confiar en el autorreporte para tareas de infraestructura generó rondas de fix evitables.
+
 ---
 
 ## 3. Regla de umbral de preguntas (IMPORTANTE)
