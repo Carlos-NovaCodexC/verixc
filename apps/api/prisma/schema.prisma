@@ -80,3 +80,61 @@ model AuditLog {
 
   @@index([entityType, entityId])
 }
+
+enum CampaignStatus {
+  BORRADOR
+  ACTIVA
+  FINALIZADA
+  CANCELADA
+}
+
+enum EventStatus {
+  BORRADOR
+  ACTIVA
+  FINALIZADA
+  CANCELADA
+}
+
+enum SelectionMethod {
+  BLOCKCHAIN
+  LOTTERY
+}
+
+enum CampaignCurrency {
+  USDT_BEP20
+  USDC_BEP20
+}
+
+model Campaign {
+  id          String           @id @default(uuid())
+  name        String
+  description String
+  imageUrl    String?
+  status      CampaignStatus   @default(BORRADOR)
+  currency    CampaignCurrency
+  rules       String
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  events Event[]
+
+  @@index([status])
+}
+
+model Event {
+  id                 String          @id @default(uuid())
+  campaignId         String
+  campaign           Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name               String
+  prizeDescription   String
+  eventDate          DateTime
+  selectionMethod    SelectionMethod
+  digitCount         Int
+  maxBuyersPerNumber Int
+  status             EventStatus     @default(BORRADOR)
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  @@index([campaignId])
+  @@index([status])
+}
