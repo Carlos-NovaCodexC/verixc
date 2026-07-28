@@ -8,6 +8,7 @@ import { VerifyTotpUseCase } from "../application/verify-totp.use-case";
 import { RefreshTokenUseCase } from "../application/refresh-token.use-case";
 import { LogoutUseCase } from "../application/logout.use-case";
 import { RevokeAllSessionsUseCase } from "../application/revoke-all-sessions.use-case";
+import { StepUpAuthUseCase } from "../application/step-up-auth.use-case";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { CurrentUser, AuthenticatedUser } from "./current-user.decorator";
 
@@ -27,6 +28,7 @@ export class AuthController {
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
     private readonly revokeAllSessions: RevokeAllSessionsUseCase,
+    private readonly stepUpAuth: StepUpAuthUseCase,
   ) {}
 
   @Post("login")
@@ -87,5 +89,11 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   handleRevokeAll(@CurrentUser() actor: AuthenticatedUser) {
     return this.revokeAllSessions.execute(actor.id);
+  }
+
+  @Post("step-up/verify")
+  @UseGuards(JwtAuthGuard)
+  handleStepUp(@Body() dto: { code: string }, @CurrentUser() actor: AuthenticatedUser) {
+    return this.stepUpAuth.execute(dto.code, actor.id);
   }
 }

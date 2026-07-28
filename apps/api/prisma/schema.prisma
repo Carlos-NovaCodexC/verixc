@@ -27,6 +27,7 @@ model User {
 
   backupCodes   BackupCode[]
   refreshTokens RefreshToken[]
+  stepUpTokens  StepUpToken[]
 }
 
 model BackupCode {
@@ -51,6 +52,18 @@ model RefreshToken {
 
   @@index([tokenHash])
   @@index([userId])
+}
+
+model StepUpToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String
+  usedAt    DateTime?
+  expiresAt DateTime
+  createdAt DateTime  @default(now())
+
+  @@index([tokenHash])
 }
 
 model AuditLog {

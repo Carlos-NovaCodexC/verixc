@@ -8,13 +8,16 @@ import { PrismaUserRepository } from "../users/infrastructure/prisma-user.reposi
 import { REFRESH_TOKEN_REPOSITORY } from "./domain/refresh-token.repository";
 import { BACKUP_CODE_REPOSITORY } from "./domain/backup-code.repository";
 import { NOTIFICATION_PORT } from "./domain/notification.port";
+import { STEP_UP_TOKEN_REPOSITORY } from "./domain/step-up-token.repository";
 import { PrismaRefreshTokenRepository } from "./infrastructure/prisma-refresh-token.repository";
 import { PrismaBackupCodeRepository } from "./infrastructure/prisma-backup-code.repository";
+import { PrismaStepUpTokenRepository } from "./infrastructure/prisma-step-up-token.repository";
 import { ResendNotificationAdapter } from "./infrastructure/resend-notification.adapter";
 import { AccessTokenService } from "./infrastructure/access-token.service";
 import { PendingAuthTokenService } from "./infrastructure/pending-auth-token.service";
 import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
 import { RolesGuard } from "./presentation/roles.guard";
+import { StepUpGuard } from "./presentation/step-up.guard";
 import { LoginUseCase } from "./application/login.use-case";
 import { ChangePasswordUseCase } from "./application/change-password.use-case";
 import { IssueSessionUseCase } from "./application/issue-session.use-case";
@@ -24,6 +27,7 @@ import { VerifyTotpUseCase } from "./application/verify-totp.use-case";
 import { RefreshTokenUseCase } from "./application/refresh-token.use-case";
 import { LogoutUseCase } from "./application/logout.use-case";
 import { RevokeAllSessionsUseCase } from "./application/revoke-all-sessions.use-case";
+import { StepUpAuthUseCase } from "./application/step-up-auth.use-case";
 import { AuthController } from "./presentation/auth.controller";
 
 @Module({
@@ -41,6 +45,7 @@ import { AuthController } from "./presentation/auth.controller";
   providers: [
     { provide: REFRESH_TOKEN_REPOSITORY, useClass: PrismaRefreshTokenRepository },
     { provide: BACKUP_CODE_REPOSITORY, useClass: PrismaBackupCodeRepository },
+    { provide: STEP_UP_TOKEN_REPOSITORY, useClass: PrismaStepUpTokenRepository },
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     {
       provide: "RESEND_CLIENT",
@@ -75,7 +80,17 @@ import { AuthController } from "./presentation/auth.controller";
     RefreshTokenUseCase,
     LogoutUseCase,
     RevokeAllSessionsUseCase,
+    StepUpAuthUseCase,
+    StepUpGuard,
   ],
-  exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, PendingAuthTokenService, JwtAuthGuard, RolesGuard],
+  exports: [
+    REFRESH_TOKEN_REPOSITORY,
+    NOTIFICATION_PORT,
+    AccessTokenService,
+    PendingAuthTokenService,
+    JwtAuthGuard,
+    RolesGuard,
+    StepUpGuard,
+  ],
 })
 export class AuthModule {}

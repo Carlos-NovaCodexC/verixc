@@ -301,3 +301,22 @@ describe("POST /auth/sessions/revoke-all (e2e)", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("POST /auth/step-up/verify (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("rechaza sin token de acceso (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/step-up/verify").send({ code: "123456" });
+    expect(res.status).toBe(401);
+  });
+});
