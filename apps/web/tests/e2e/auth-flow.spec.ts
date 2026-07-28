@@ -1,24 +1,6 @@
-import { execSync } from "child_process";
-import path from "path";
-import { fileURLToPath } from "url";
 import { expect, test } from "@playwright/test";
 import { authenticator } from "otplib";
-
-// apps/web es un paquete ESM ("type": "module" en package.json), por lo que
-// Playwright carga este archivo como módulo ES y `__dirname` no existe;
-// se reconstruye a partir de `import.meta.url`.
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const REPO_ROOT = path.resolve(__dirname, "../../../..");
-
-function seedSuperAdmin(email: string): string {
-  const output = execSync(`SEED_SUPER_ADMIN_EMAIL=${email} pnpm --filter api exec ts-node prisma/seed-super-admin.ts`, {
-    cwd: REPO_ROOT,
-    encoding: "utf-8",
-  });
-  const match = output.match(/contraseña temporal.*:\s*(\S+)/);
-  if (!match) throw new Error("no se pudo extraer la contraseña temporal del seed");
-  return match[1];
-}
+import { seedSuperAdmin } from "./support/auth";
 
 test("camino dorado: login forzado → cambio de contraseña → enrolamiento 2FA → panel autenticado", async ({ page }) => {
   const email = `e2e-${Date.now()}@verixc.local`;
