@@ -1,3 +1,4 @@
+import { StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -76,7 +77,27 @@ describe("EnrollTotpScreen", () => {
       otpAuthUri: "otpauth://totp/VERIXC:admin@verixc.local?secret=PLAIN-SECRET",
     });
 
-    renderScreen();
+    const setAuthenticated = vi.fn();
+    const queryClient = new QueryClient();
+    const value = {
+      status: "TOTP_ENROLLMENT_REQUIRED" as const,
+      pendingAuthToken: "pending-token",
+      role: null,
+      setPendingAuth: vi.fn(),
+      setAuthenticated,
+      clearSession: vi.fn(),
+    };
+
+    render(
+      <StrictMode>
+        <QueryClientProvider client={queryClient}>
+          <AuthContext.Provider value={value}>
+            <EnrollTotpScreen />
+          </AuthContext.Provider>
+        </QueryClientProvider>
+      </StrictMode>,
+    );
+
     await waitFor(() => expect(screen.getByAltText(/código qr/i)).toBeInTheDocument());
 
     expect(apiFetch).toHaveBeenCalledTimes(1);
