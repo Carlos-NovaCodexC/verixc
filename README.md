@@ -2,19 +2,51 @@
 
 Plataforma de campañas promocionales verificables mediante blockchain y loterías oficiales.
 
+"La transparencia no se promete, se verifica."
+
 Ver `CLAUDE.md` para las reglas de desarrollo del proyecto y `docs/superpowers/` para specs y planes.
+
+## Estructura
+
+- `apps/api` — backend NestJS (Clean Architecture por capas dentro de cada módulo de feature).
+- `apps/web` — frontend React + Vite + Tailwind, PWA.
+- `packages/shared` — tipos compartidos entre backend y frontend.
+- `packages/config` — configuración compartida de TypeScript/ESLint/Prettier.
+- `docker/` — Dockerfiles y Docker Compose (desarrollo y producción).
+- `docs/runbooks/` — procedimientos operativos manuales (p. ej. aprovisionamiento del VPS).
 
 ## Desarrollo local
 
 ```bash
 pnpm install
-pnpm --filter shared build   # requerido: compila packages/shared antes de usar la API
+cp .env.example .env
 docker compose -f docker/docker-compose.dev.yml up -d
 pnpm dev
 ```
 
-> Nota: `pnpm install` ya NO compila `packages/shared` automáticamente (no hay hook
-> `prepare`). Esto es intencional: un `prepare` con `|| true` enmascaraba errores reales
-> de compilación de TypeScript. Corre `pnpm --filter shared build` explícitamente después
-> de un checkout limpio o de instalar dependencias. El `apps/api/Dockerfile` de producción
-> ya incluye este paso de forma explícita y sin tolerancia a errores.
+Backend: http://localhost:3000 — Frontend: http://localhost:5173
+
+## Crear el primer Super Admin
+
+```bash
+SEED_SUPER_ADMIN_EMAIL=tu-email@verixc.local pnpm --filter api seed:super-admin
+```
+Guarda la contraseña temporal impresa en consola — no se vuelve a mostrar. El primer login exige cambiarla y enrolar 2FA (TOTP), sin excepción.
+
+## Tests
+
+```bash
+# Backend (unitarios + integración + e2e HTTP)
+pnpm --filter api test
+pnpm --filter api test:e2e
+
+# Frontend (componentes/hooks)
+pnpm --filter web test
+
+# Frontend (e2e en navegador real — requiere el stack de dev corriendo)
+pnpm --filter web test:e2e
+```
+
+## Producción
+
+Ver `docs/runbooks/vps-provisioning.md` para el aprovisionamiento manual del VPS. `docker/docker-compose.prod.yml` levanta Postgres, el backend, y Nginx (sirve el frontend y hace reverse proxy a `/api/`).
