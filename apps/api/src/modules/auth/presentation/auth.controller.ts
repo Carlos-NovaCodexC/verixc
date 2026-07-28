@@ -4,6 +4,7 @@ import { LoginUseCase } from "../application/login.use-case";
 import { ChangePasswordUseCase } from "../application/change-password.use-case";
 import { EnrollTotpUseCase } from "../application/enroll-totp.use-case";
 import { ConfirmTotpEnrollmentUseCase } from "../application/confirm-totp-enrollment.use-case";
+import { VerifyTotpUseCase } from "../application/verify-totp.use-case";
 
 class LoginDto {
   email!: string;
@@ -17,6 +18,7 @@ export class AuthController {
     private readonly changePassword: ChangePasswordUseCase,
     private readonly enrollTotp: EnrollTotpUseCase,
     private readonly confirmTotpEnrollment: ConfirmTotpEnrollmentUseCase,
+    private readonly verifyTotp: VerifyTotpUseCase,
   ) {}
 
   @Post("login")
@@ -37,6 +39,19 @@ export class AuthController {
   @Post("2fa/enroll/confirm")
   handleEnrollConfirm(@Body() dto: { pendingAuthToken: string; code: string }, @Res({ passthrough: true }) res: Response) {
     return this.confirmTotpEnrollment.execute(dto).then(({ refreshToken, ...body }) => {
+      res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
+      return body;
+    });
+  }
+
+  @Post("2fa/verify")
+  handleVerify(
+    @Body() dto: { pendingAuthToken: string; code: string },
+    @Ip() ip: string,
+    @Headers("user-agent") userAgent: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.verifyTotp.execute(dto, ip, userAgent).then(({ refreshToken, ...body }) => {
       res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
       return body;
     });

@@ -4,6 +4,7 @@ import request from "supertest";
 import { AppModule } from "../../../app.module";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { PasswordHasher } from "../../../shared/security/password-hasher";
+import { SecretCipher } from "../../../shared/security/secret-cipher";
 import { authenticator } from "otplib";
 
 describe("POST /auth/login (e2e)", () => {
@@ -155,6 +156,87 @@ describe("POST /auth/2fa/enroll/confirm (e2e)", () => {
     const refreshTokenCookie = cookieArray.find((cookie: string) =>
       cookie.startsWith("refreshToken="),
     );
+    expect(refreshTokenCookie).toBeDefined();
+    expect(refreshTokenCookie).toContain("HttpOnly");
+    expect(refreshTokenCookie).toContain("Secure");
+    expect(refreshTokenCookie).toContain("SameSite=Strict");
+  });
+});
+
+describe("POST /auth/2fa/verify (e2e)", () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let passwordHasher: PasswordHasher;
+  let secretCipher: SecretCipher;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    prisma = moduleRef.get(PrismaService);
+    passwordHasher = moduleRef.get(PasswordHasher);
+    secretCipher = moduleRef.get(SecretCipher);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  afterEach(async () => {
+    // Limpiar usuario de prueba
+    await prisma.refreshToken.deleteMany();
+    await prisma.backupCode.deleteMany();
+    await prisma.user.deleteMany({ where: { email: "test-verify-2fa@verixc.local" } });
+  });
+
+  it("rechaza un pendingAuthToken inválido (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/2fa/verify").send({ pendingAuthToken: "invalido", code: "000000" });
+    expect(res.status).toBe(401);
+  });
+
+  it("emite sesión con un código TOTP válido y protege la cookie de refreshToken (201)", async () => {
+    // 1. Crear usuario de prueba ya enrolado en 2FA (totpEnabled: true) con secret conocido
+    const testPassword = "TestPassword123!";
+    const passwordHash = await passwordHasher.hash(testPassword);
+    const plainSecret = authenticator.generateSecret();
+    const encryptedSecret = secretCipher.encrypt(plainSecret);
+    await prisma.user.create({
+      data: {
+        email: "test-verify-2fa@verixc.local",
+        passwordHash,
+        role: "SUPER_ADMIN",
+        totpEnabled: true,
+        totpSecret: encryptedSecret,
+        mustChangePassword: false,
+      },
+    });
+
+    // 2. Login para obtener pendingAuthToken
+    const loginRes = await request(app.getHttpServer()).post("/auth/login").send({
+      email: "test-verify-2fa@verixc.local",
+      password: testPassword,
+    });
+    expect(loginRes.status).toBe(201);
+    const { pendingAuthToken } = loginRes.body;
+    expect(pendingAuthToken).toBeDefined();
+
+    // 3. Generar código TOTP válido y verificar
+    const totpCode = authenticator.generate(plainSecret);
+    const verifyRes = await request(app.getHttpServer())
+      .post("/auth/2fa/verify")
+      .send({ pendingAuthToken, code: totpCode });
+
+    expect(verifyRes.status).toBe(201);
+
+    // El body debe traer accessToken pero NUNCA el refreshToken
+    expect(verifyRes.body.accessToken).toBeDefined();
+    expect(verifyRes.body.refreshToken).toBeUndefined();
+
+    // La cookie debe llevar los atributos de seguridad esperados
+    const setCookieHeader = verifyRes.headers["set-cookie"];
+    expect(setCookieHeader).toBeDefined();
+    const cookieArray = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+    const refreshTokenCookie = cookieArray.find((cookie: string) => cookie.startsWith("refreshToken="));
     expect(refreshTokenCookie).toBeDefined();
     expect(refreshTokenCookie).toContain("HttpOnly");
     expect(refreshTokenCookie).toContain("Secure");
