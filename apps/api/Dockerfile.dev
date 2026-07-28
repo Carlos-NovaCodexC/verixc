@@ -1,6 +1,6 @@
 FROM node:20-slim
 WORKDIR /workspace
-RUN corepack enable
+RUN corepack enable && apt-get update -y && apt-get install -y openssl && rm -rf /var/lib/apt/lists/*
 COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY apps/api/package.json apps/api/package.json
 COPY packages/shared/package.json packages/shared/package.json
@@ -8,4 +8,8 @@ COPY packages/config/package.json packages/config/package.json
 RUN pnpm install --frozen-lockfile
 COPY . .
 WORKDIR /workspace/apps/api
-CMD ["pnpm", "dev"]
+# El volumen anónimo /workspace/node_modules (ver docker-compose.dev.yml) arranca vacío en
+# cada build de imagen, así que no hereda el symlink de workspace @verixc/shared -> packages/shared
+# que pnpm crea en el host; se recrea aquí en cada arranque, igual que hace apps/api/Dockerfile
+# (prod) en su etapa runtime, para que `require("@verixc/shared")` resuelva en tiempo de ejecución.
+CMD ["sh", "-c", "mkdir -p /workspace/node_modules/@verixc && ln -sfn /workspace/packages/shared /workspace/node_modules/@verixc/shared && pnpm --filter api prisma:generate && pnpm dev"]
