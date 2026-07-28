@@ -75,6 +75,28 @@ describe("VerifyTotpUseCase", () => {
     expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "BACKUP_CODE_USED" }));
   });
 
+  it("registra auditoría y emite sesión aunque falle el envío de la alerta de seguridad", async () => {
+    const deps = buildDeps();
+    (deps.totpService.verifyCode as jest.Mock).mockReturnValue(false);
+    (deps.backupCodeRepository.findUnusedByUser as jest.Mock).mockResolvedValue([{ id: "bc-1", userId: "user-1", codeHash: "hash", usedAt: null }]);
+    (deps.passwordHasher.verify as jest.Mock).mockResolvedValue(true);
+    (deps.notificationPort.sendSecurityAlert as jest.Mock).mockRejectedValue(new Error("RESEND_API_KEY inválida"));
+    const consoleErrorSpy = jest.spyOn(console, "error").mockImplementation(() => undefined);
+
+    const useCase = new VerifyTotpUseCase(
+      deps.userRepository, deps.pendingAuthTokenService, deps.secretCipher, deps.totpService,
+      deps.passwordHasher, deps.backupCodeRepository, deps.notificationPort, deps.recordAuditEvent, deps.issueSession,
+    );
+    const result = await useCase.execute({ pendingAuthToken: "token", code: "backup-code-1" });
+
+    expect(result).toEqual({ accessToken: "at", refreshToken: "rt" });
+    expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "BACKUP_CODE_USED" }));
+    expect(deps.issueSession.execute).toHaveBeenCalledWith(user, undefined, undefined);
+    expect(consoleErrorSpy).toHaveBeenCalled();
+
+    consoleErrorSpy.mockRestore();
+  });
+
   it("rechaza si ni el TOTP ni ningún código de respaldo coinciden", async () => {
     const deps = buildDeps();
     (deps.totpService.verifyCode as jest.Mock).mockReturnValue(false);

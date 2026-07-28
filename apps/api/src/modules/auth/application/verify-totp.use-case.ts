@@ -48,11 +48,18 @@ export class VerifyTotpUseCase {
     for (const backupCode of unusedCodes) {
       if (await this.passwordHasher.verify(backupCode.codeHash, input.code)) {
         await this.backupCodeRepository.markUsed(backupCode.id);
-        await this.notificationPort.sendSecurityAlert({
-          type: "BACKUP_CODE_USED",
-          userEmail: user.email,
-          occurredAt: new Date(),
-        });
+        try {
+          await this.notificationPort.sendSecurityAlert({
+            type: "BACKUP_CODE_USED",
+            userEmail: user.email,
+            occurredAt: new Date(),
+          });
+        } catch (error) {
+          // Un fallo al enviar la alerta de seguridad (p. ej. RESEND_API_KEY ausente/inválida
+          // o timeout de red) no debe bloquear un login legítimo con código de respaldo válido
+          // ni impedir el registro del evento de auditoría inmutable.
+          console.error("Fallo al enviar alerta de seguridad BACKUP_CODE_USED:", error);
+        }
         await this.recordAuditEvent.execute({
           actorUserId: userId,
           action: "BACKUP_CODE_USED",
