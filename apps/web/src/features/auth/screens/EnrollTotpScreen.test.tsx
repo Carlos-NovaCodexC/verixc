@@ -38,6 +38,10 @@ function renderScreen() {
 }
 
 describe("EnrollTotpScreen", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("muestra el QR y el secreto manual tras solicitar el enrolamiento", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
       secret: "PLAIN-SECRET",
@@ -64,5 +68,26 @@ describe("EnrollTotpScreen", () => {
     await user.click(screen.getByRole("button", { name: /ya guardé mis códigos/i }));
 
     expect(setAuthenticated).toHaveBeenCalledWith("final-access-token");
+  });
+
+  it("solo invoca apiFetch una sola vez incluso bajo StrictMode (doble montaje)", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({
+      secret: "PLAIN-SECRET",
+      otpAuthUri: "otpauth://totp/VERIXC:admin@verixc.local?secret=PLAIN-SECRET",
+    });
+
+    renderScreen();
+    await waitFor(() => expect(screen.getByAltText(/código qr/i)).toBeInTheDocument());
+
+    expect(apiFetch).toHaveBeenCalledTimes(1);
+    expect(apiFetch).toHaveBeenCalledWith("/auth/2fa/enroll", expect.any(Object));
+  });
+
+  it("muestra error si el enrolamiento inicial falla", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("Error de red"));
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText(/No se pudo generar el código de verificación/i)).toBeInTheDocument());
+    expect(screen.queryByText(/Generando código/i)).not.toBeInTheDocument();
   });
 });

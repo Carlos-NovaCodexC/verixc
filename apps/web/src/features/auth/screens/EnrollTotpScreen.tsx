@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { apiFetch } from "../../../shared/api/http-client";
@@ -21,15 +21,22 @@ export function EnrollTotpScreen() {
   const [secret, setSecret] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [confirmed, setConfirmed] = useState<ConfirmResponse | null>(null);
+  const [enrollError, setEnrollError] = useState(false);
+  const enrollRequested = useRef(false);
 
   useEffect(() => {
+    if (enrollRequested.current) return;
+    enrollRequested.current = true;
+
     apiFetch<EnrollResponse>("/auth/2fa/enroll", {
       method: "POST",
       body: JSON.stringify({ pendingAuthToken }),
-    }).then(async (data) => {
-      setSecret(data.secret);
-      setQrDataUrl(await QRCode.toDataURL(data.otpAuthUri));
-    });
+    })
+      .then(async (data) => {
+        setSecret(data.secret);
+        setQrDataUrl(await QRCode.toDataURL(data.otpAuthUri));
+      })
+      .catch(() => setEnrollError(true));
   }, [pendingAuthToken]);
 
   const confirmMutation = useMutation({
@@ -63,7 +70,9 @@ export function EnrollTotpScreen() {
     <main className="flex min-h-screen items-center justify-center bg-surface px-4">
       <div className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
         <h1 className="mb-4 text-xl font-bold text-text-primary">Activa la verificación en dos pasos</h1>
-        {qrDataUrl ? (
+        {enrollError ? (
+          <p className="mb-4 text-sm text-danger">No se pudo generar el código de verificación. Vuelve a intentarlo desde el inicio de sesión.</p>
+        ) : qrDataUrl ? (
           <img src={qrDataUrl} alt="Código QR para Google Authenticator" className="mx-auto mb-4 h-48 w-48" />
         ) : (
           <p className="mb-4 text-sm text-text-secondary">Generando código…</p>
