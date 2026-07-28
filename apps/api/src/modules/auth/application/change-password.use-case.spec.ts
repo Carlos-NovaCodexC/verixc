@@ -1,3 +1,4 @@
+import { UnauthorizedException } from "@nestjs/common";
 import { Role } from "@verixc/shared";
 import { PasswordHasher } from "../../../shared/security/password-hasher";
 import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
@@ -49,5 +50,30 @@ describe("ChangePasswordUseCase", () => {
     });
     expect(recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "PASSWORD_CHANGED" }));
     expect(result.status).toBe("TOTP_ENROLLMENT_REQUIRED");
+  });
+
+  it("rechaza un pendingAuthToken cuyo stage no es CHANGE_PASSWORD", async () => {
+    const userRepository = {
+      create: jest.fn(),
+      findByEmail: jest.fn(),
+      findById: jest.fn(),
+      listByRole: jest.fn(),
+      update: jest.fn(),
+    } as unknown as jest.Mocked<UserRepository>;
+    const passwordHasher = { hash: jest.fn(), verify: jest.fn() } as unknown as PasswordHasher;
+    const pendingAuthTokenService = {
+      // Un token real de otro paso del flujo (p. ej. ya emitido tras un login completo)
+      // decodifica a un stage distinto — nunca debe alcanzar la lógica de negocio.
+      verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "VERIFY" }),
+      sign: jest.fn(),
+    } as unknown as PendingAuthTokenService;
+    const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
+
+    const useCase = new ChangePasswordUseCase(userRepository, passwordHasher, pendingAuthTokenService, recordAuditEvent);
+
+    await expect(useCase.execute({ pendingAuthToken: "token", newPassword: "nuevaContraseñaSegura" })).rejects.toThrow(
+      UnauthorizedException,
+    );
+    expect(userRepository.findById).not.toHaveBeenCalled();
   });
 });

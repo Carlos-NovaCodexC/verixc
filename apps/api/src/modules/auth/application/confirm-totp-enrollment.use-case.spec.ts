@@ -1,3 +1,4 @@
+import { UnauthorizedException } from "@nestjs/common";
 import { Role } from "@verixc/shared";
 import { PasswordHasher } from "../../../shared/security/password-hasher";
 import { SecretCipher } from "../../../shared/security/secret-cipher";
@@ -79,5 +80,28 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
     await expect(useCase.execute({ pendingAuthToken: "token", code: "000000" })).rejects.toThrow(
       "código TOTP inválido",
     );
+  });
+
+  it("rechaza un pendingAuthToken cuyo stage no es ENROLL", async () => {
+    const userRepository = { findById: jest.fn(), update: jest.fn() } as unknown as jest.Mocked<UserRepository>;
+    const pendingAuthTokenService = { verify: jest.fn().mockReturnValue({ userId: "user-1", stage: "VERIFY" }) } as unknown as PendingAuthTokenService;
+    const totpService = { verifyCode: jest.fn() } as unknown as TotpService;
+    const secretCipher = { decrypt: jest.fn() } as unknown as SecretCipher;
+    const passwordHasher = { hash: jest.fn() } as unknown as PasswordHasher;
+    const backupCodeRepository = { createMany: jest.fn(), findUnusedByUser: jest.fn(), markUsed: jest.fn() } as unknown as BackupCodeRepository;
+    const issueSession = { execute: jest.fn() } as unknown as IssueSessionUseCase;
+
+    const useCase = new ConfirmTotpEnrollmentUseCase(
+      userRepository,
+      pendingAuthTokenService,
+      totpService,
+      secretCipher,
+      passwordHasher,
+      backupCodeRepository,
+      issueSession,
+    );
+
+    await expect(useCase.execute({ pendingAuthToken: "token", code: "123456" })).rejects.toThrow(UnauthorizedException);
+    expect(userRepository.findById).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+import { UnauthorizedException } from "@nestjs/common";
 import { Role } from "@verixc/shared";
 import { PasswordHasher } from "../../../shared/security/password-hasher";
 import { SecretCipher } from "../../../shared/security/secret-cipher";
@@ -106,5 +107,20 @@ describe("VerifyTotpUseCase", () => {
     );
     await expect(useCase.execute({ pendingAuthToken: "token", code: "000000" })).rejects.toThrow("código 2FA inválido");
     expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "LOGIN_2FA_FAILURE" }));
+  });
+
+  it("rechaza un pendingAuthToken cuyo stage no es VERIFY", async () => {
+    const deps = buildDeps();
+    // Un token de ENROLL (aún no ha completado el enrolamiento) no debe servir para
+    // verificar 2FA en una sesión ya establecida.
+    (deps.pendingAuthTokenService.verify as jest.Mock).mockReturnValue({ userId: "user-1", stage: "ENROLL" });
+
+    const useCase = new VerifyTotpUseCase(
+      deps.userRepository, deps.pendingAuthTokenService, deps.secretCipher, deps.totpService,
+      deps.passwordHasher, deps.backupCodeRepository, deps.notificationPort, deps.recordAuditEvent, deps.issueSession,
+    );
+
+    await expect(useCase.execute({ pendingAuthToken: "token", code: "123456" })).rejects.toThrow(UnauthorizedException);
+    expect(deps.userRepository.findById).not.toHaveBeenCalled();
   });
 });
