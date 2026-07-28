@@ -2,6 +2,7 @@ import { PropsWithChildren } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../features/auth/hooks/AuthContext";
 import { apiFetch } from "../api/http-client";
+import { copy } from "../copy";
 
 export function AppShell({ children }: PropsWithChildren) {
   const { role, clearSession } = useAuth();
@@ -15,16 +16,16 @@ export function AppShell({ children }: PropsWithChildren) {
     <div className="min-h-screen bg-surface">
       <nav className="flex items-center justify-between border-b border-white/10 px-6 py-4">
         <Link to="/" className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">
-          VERIXC
+          {copy.common.brand}
         </Link>
         <div className="flex items-center gap-4">
           {role === "SUPER_ADMIN" && (
             <Link to="/users" className="text-sm text-text-secondary hover:text-text-primary">
-              Usuarios
+              {copy.shell.usersLink}
             </Link>
           )}
           <button onClick={handleLogout} className="text-sm text-text-secondary hover:text-text-primary">
-            Cerrar sesión
+            {copy.shell.logout}
           </button>
         </div>
       </nav>

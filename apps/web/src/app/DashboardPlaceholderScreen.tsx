@@ -1,10 +1,11 @@
 import { AppShell } from "../shared/components/AppShell";
+import { copy } from "../shared/copy";
 
 export function DashboardPlaceholderScreen() {
   return (
     <AppShell>
       <p className="text-text-secondary">
-        Bienvenido a VERIXC. El contenido de este panel llegará con los próximos módulos.
+        {copy.dashboard.welcome}
       </p>
     </AppShell>
   );

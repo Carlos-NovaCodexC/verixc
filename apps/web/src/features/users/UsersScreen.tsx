@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api/http-client";
+import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
 
 interface OperatorSummary {
@@ -52,25 +53,25 @@ export function UsersScreen() {
 
   return (
     <AppShell>
-      <h1 className="mb-6 text-xl font-bold text-text-primary">Usuarios Operador</h1>
+      <h1 className="mb-6 text-xl font-bold text-text-primary">{copy.users.title}</h1>
 
       <form onSubmit={handleCreate} className="mb-6 flex gap-2">
         <input
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          placeholder="email@verixc.com"
+          placeholder={copy.users.emailPlaceholder}
           className="rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
           required
         />
         <button type="submit" className="rounded bg-brand-gradient px-4 py-2 font-semibold text-white">
-          Crear Operador
+          {copy.users.createSubmit}
         </button>
       </form>
 
       {lastTemporaryPassword && (
         <p className="mb-6 rounded bg-surface-secondary p-3 text-sm text-text-primary">
-          Contraseña temporal (compártela de forma segura, no se mostrará de nuevo):{" "}
+          {copy.users.temporaryPasswordNotice}{" "}
           <span className="font-mono">{lastTemporaryPassword}</span>
         </p>
       )}
@@ -79,14 +80,14 @@ export function UsersScreen() {
         {operatorsQuery.data?.map((operator) => (
           <li key={operator.id} className="flex items-center justify-between rounded bg-surface-secondary p-3">
             <span className="text-text-primary">
-              {operator.email} {!operator.isActive && <span className="text-danger">(inactivo)</span>}
+              {operator.email} {!operator.isActive && <span className="text-danger">{copy.users.inactiveTag}</span>}
             </span>
             <div className="flex gap-2">
               <button onClick={() => resetPasswordMutation.mutate(operator.id)} className="text-sm text-brand-primary">
-                Resetear contraseña
+                {copy.users.resetPassword}
               </button>
               <button onClick={() => deactivateMutation.mutate(operator.id)} className="text-sm text-danger">
-                Desactivar
+                {copy.users.deactivate}
               </button>
             </div>
           </li>

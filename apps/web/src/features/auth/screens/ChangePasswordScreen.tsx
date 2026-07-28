@@ -1,6 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { apiFetch } from "../../../shared/api/http-client";
+import { copy } from "../../../shared/copy";
 import { AuthStatus, useAuth } from "../hooks/AuthContext";
 
 interface ChangePasswordResponse {
@@ -36,10 +37,10 @@ export function ChangePasswordScreen() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4">
       <form onSubmit={handleSubmit} className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
-        <h1 className="mb-2 text-xl font-bold text-text-primary">Establece una nueva contraseña</h1>
-        <p className="mb-6 text-sm text-text-secondary">Tu contraseña temporal debe cambiarse antes de continuar.</p>
+        <h1 className="mb-2 text-xl font-bold text-text-primary">{copy.changePassword.title}</h1>
+        <p className="mb-6 text-sm text-text-secondary">{copy.changePassword.subtitle}</p>
         <label className="mb-1 block text-sm text-text-secondary" htmlFor="newPassword">
-          Nueva contraseña
+          {copy.changePassword.newPasswordLabel}
         </label>
         <input
           id="newPassword"
@@ -51,7 +52,7 @@ export function ChangePasswordScreen() {
           required
         />
         <label className="mb-1 block text-sm text-text-secondary" htmlFor="confirmPassword">
-          Confirmar contraseña
+          {copy.changePassword.confirmPasswordLabel}
         </label>
         <input
           id="confirmPassword"
@@ -62,14 +63,14 @@ export function ChangePasswordScreen() {
           className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary"
           required
         />
-        {mismatchError && <p className="mb-4 text-sm text-danger">Las contraseñas no coinciden.</p>}
-        {mutation.isError && <p className="mb-4 text-sm text-danger">No se pudo actualizar la contraseña.</p>}
+        {mismatchError && <p className="mb-4 text-sm text-danger">{copy.changePassword.mismatchError}</p>}
+        {mutation.isError && <p className="mb-4 text-sm text-danger">{copy.changePassword.genericError}</p>}
         <button
           type="submit"
           disabled={mutation.isPending}
           className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
         >
-          {mutation.isPending ? "Guardando…" : "Continuar"}
+          {mutation.isPending ? copy.changePassword.submitting : copy.changePassword.submit}
         </button>
       </form>
     </main>

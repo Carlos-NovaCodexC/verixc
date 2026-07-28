@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import QRCode from "qrcode";
 import { apiFetch } from "../../../shared/api/http-client";
+import { copy } from "../../../shared/copy";
 import { useAuth } from "../hooks/AuthContext";
 import { BackupCodesReveal } from "./BackupCodesReveal";
 
@@ -69,20 +70,20 @@ export function EnrollTotpScreen() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4">
       <div className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
-        <h1 className="mb-4 text-xl font-bold text-text-primary">Activa la verificación en dos pasos</h1>
+        <h1 className="mb-4 text-xl font-bold text-text-primary">{copy.enrollTotp.title}</h1>
         {enrollError ? (
           <p className="mb-4 text-sm text-danger">No se pudo generar el código de verificación. Vuelve a intentarlo desde el inicio de sesión.</p>
         ) : qrDataUrl ? (
-          <img src={qrDataUrl} alt="Código QR para Google Authenticator" className="mx-auto mb-4 h-48 w-48" />
+          <img src={qrDataUrl} alt={copy.enrollTotp.qrAlt} className="mx-auto mb-4 h-48 w-48" />
         ) : (
-          <p className="mb-4 text-sm text-text-secondary">Generando código…</p>
+          <p className="mb-4 text-sm text-text-secondary">{copy.common.loading}</p>
         )}
         {secret && (
-          <p className="mb-4 break-all text-center text-xs text-text-secondary">Código manual: {secret}</p>
+          <p className="mb-4 break-all text-center text-xs text-text-secondary">{copy.enrollTotp.manualCode(secret)}</p>
         )}
         <form onSubmit={handleSubmit}>
           <label className="mb-1 block text-sm text-text-secondary" htmlFor="code">
-            Código de 6 dígitos
+            {copy.enrollTotp.codeLabel}
           </label>
           <input
             id="code"
@@ -91,13 +92,13 @@ export function EnrollTotpScreen() {
             className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary"
             required
           />
-          {confirmMutation.isError && <p className="mb-4 text-sm text-danger">Código inválido.</p>}
+          {confirmMutation.isError && <p className="mb-4 text-sm text-danger">{copy.enrollTotp.invalidCode}</p>}
           <button
             type="submit"
             disabled={confirmMutation.isPending}
             className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
           >
-            Confirmar
+            {copy.enrollTotp.submit}
           </button>
         </form>
       </div>
