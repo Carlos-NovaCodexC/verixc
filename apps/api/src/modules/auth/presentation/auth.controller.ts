@@ -1,5 +1,6 @@
 import { Body, Controller, Headers, Ip, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import { ThrottlerGuard } from "@nestjs/throttler";
+import { IsEmail, IsNotEmpty, IsString, Length, MinLength } from "class-validator";
 import type { Request, Response } from "express";
 import { LoginUseCase } from "../application/login.use-case";
 import { ChangePasswordUseCase } from "../application/change-password.use-case";
@@ -14,8 +15,53 @@ import { JwtAuthGuard } from "./jwt-auth.guard";
 import { CurrentUser, AuthenticatedUser } from "./current-user.decorator";
 
 class LoginDto {
+  @IsEmail()
   email!: string;
+
+  @IsString()
+  @MinLength(1)
   password!: string;
+}
+
+class ChangePasswordDto {
+  @IsString()
+  pendingAuthToken!: string;
+
+  // validatePasswordStrength() en ChangePasswordUseCase ya exige mínimo 12 caracteres y lanza
+  // su propio error de dominio; no dupliques esa regla aquí con un @MinLength distinto para
+  // evitar dos mensajes de error contradictorios para el mismo requisito.
+  @IsString()
+  newPassword!: string;
+}
+
+class EnrollDto {
+  @IsString()
+  pendingAuthToken!: string;
+}
+
+class EnrollConfirmDto {
+  @IsString()
+  pendingAuthToken!: string;
+
+  @IsString()
+  @Length(6, 6)
+  code!: string;
+}
+
+class VerifyDto {
+  @IsString()
+  pendingAuthToken!: string;
+
+  // El código puede ser un TOTP de 6 dígitos o un backup code (generateTemporaryPassword():
+  // 12 bytes en base64url, longitud variable) — sin @Length fijo.
+  @IsString()
+  @IsNotEmpty()
+  code!: string;
+}
+
+class StepUpDto {
+  @IsString()
+  code!: string;
 }
 
 @Controller("auth")
@@ -39,17 +85,17 @@ export class AuthController {
   }
 
   @Post("password/change")
-  handleChangePassword(@Body() dto: { pendingAuthToken: string; newPassword: string }) {
+  handleChangePassword(@Body() dto: ChangePasswordDto) {
     return this.changePassword.execute(dto);
   }
 
   @Post("2fa/enroll")
-  handleEnroll(@Body() dto: { pendingAuthToken: string }) {
+  handleEnroll(@Body() dto: EnrollDto) {
     return this.enrollTotp.execute(dto);
   }
 
   @Post("2fa/enroll/confirm")
-  handleEnrollConfirm(@Body() dto: { pendingAuthToken: string; code: string }, @Res({ passthrough: true }) res: Response) {
+  handleEnrollConfirm(@Body() dto: EnrollConfirmDto, @Res({ passthrough: true }) res: Response) {
     return this.confirmTotpEnrollment.execute(dto).then(({ refreshToken, ...body }) => {
       res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
       return body;
@@ -59,7 +105,7 @@ export class AuthController {
   @Post("2fa/verify")
   @UseGuards(ThrottlerGuard)
   handleVerify(
-    @Body() dto: { pendingAuthToken: string; code: string },
+    @Body() dto: VerifyDto,
     @Ip() ip: string,
     @Headers("user-agent") userAgent: string,
     @Res({ passthrough: true }) res: Response,
@@ -96,7 +142,7 @@ export class AuthController {
 
   @Post("step-up/verify")
   @UseGuards(JwtAuthGuard)
-  handleStepUp(@Body() dto: { code: string }, @CurrentUser() actor: AuthenticatedUser) {
+  handleStepUp(@Body() dto: StepUpDto, @CurrentUser() actor: AuthenticatedUser) {
     return this.stepUpAuth.execute(dto.code, actor.id);
   }
 }

@@ -1,5 +1,5 @@
 import { Test } from "@nestjs/testing";
-import { INestApplication } from "@nestjs/common";
+import { INestApplication, ValidationPipe } from "@nestjs/common";
 import { PrismaClient } from "@prisma/client";
 import { authenticator } from "otplib";
 import cookieParser from "cookie-parser";
@@ -27,6 +27,7 @@ describe("Flujo completo de autenticación (e2e)", () => {
     // El bootstrap real (src/main.ts) registra cookie-parser antes de escuchar peticiones;
     // debe replicarse aquí para que req.cookies exista en /auth/refresh y /auth/logout.
     app.use(cookieParser());
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
     prisma = new PrismaClient();
 

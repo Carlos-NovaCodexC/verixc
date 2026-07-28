@@ -1,4 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { IsEmail } from "class-validator";
 import { Role } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
@@ -10,6 +11,7 @@ import { ListOperatorsUseCase } from "../application/list-operators.use-case";
 import { ResetOperatorPasswordUseCase } from "../application/reset-operator-password.use-case";
 
 class CreateOperatorDto {
+  @IsEmail()
   email!: string;
 }
 
