@@ -1,4 +1,5 @@
 import { Body, Controller, Headers, Ip, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
+import { ThrottlerGuard } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { LoginUseCase } from "../application/login.use-case";
 import { ChangePasswordUseCase } from "../application/change-password.use-case";
@@ -32,6 +33,7 @@ export class AuthController {
   ) {}
 
   @Post("login")
+  @UseGuards(ThrottlerGuard)
   handleLogin(@Body() dto: LoginDto, @Ip() ip: string, @Headers("user-agent") userAgent: string) {
     return this.login.execute({ email: dto.email, password: dto.password }, ip, userAgent);
   }
@@ -55,6 +57,7 @@ export class AuthController {
   }
 
   @Post("2fa/verify")
+  @UseGuards(ThrottlerGuard)
   handleVerify(
     @Body() dto: { pendingAuthToken: string; code: string },
     @Ip() ip: string,
