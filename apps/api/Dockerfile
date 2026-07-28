@@ -11,7 +11,7 @@ FROM deps AS build
 COPY . .
 RUN pnpm --filter api prisma:generate
 RUN pnpm --filter api build
-RUN cd /workspace/packages/shared && npx tsc --outDir dist --module commonjs --moduleResolution node
+RUN pnpm --filter shared build
 
 FROM node:20-slim AS runtime
 WORKDIR /workspace
@@ -24,7 +24,6 @@ RUN pnpm install --frozen-lockfile --prefer-offline
 COPY --from=build /workspace/apps/api/dist/apps/api ./apps/api/dist
 COPY --from=build /workspace/apps/api/prisma ./apps/api/prisma
 COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
-RUN mkdir -p /workspace/node_modules/@verixc/shared && cp /workspace/packages/shared/package.json /workspace/node_modules/@verixc/shared/ && sed -i 's/"main": "src\/index.ts"/"main": "index.js"/' /workspace/node_modules/@verixc/shared/package.json && sed -i '/"type": "module"/d' /workspace/node_modules/@verixc/shared/package.json && cp -r /workspace/packages/shared/dist/* /workspace/node_modules/@verixc/shared/
-RUN cd /workspace && pnpm --filter api prisma:generate
+RUN mkdir -p node_modules/@verixc && ln -s ../../packages/shared node_modules/@verixc/shared
 EXPOSE 3000
 CMD ["node", "apps/api/dist/src/main.js"]
