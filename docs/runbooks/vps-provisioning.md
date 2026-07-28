@@ -36,10 +36,18 @@ El contenedor `web` de este módulo sirve el frontend y reenvía `/api/` al back
 docker compose -f docker/docker-compose.prod.yml up -d
 ```
 
+El stack levantará automáticamente un servicio `migrations` que aplica las migraciones de Prisma (crea tablas, índices, etc.) antes de iniciar la app API. El servicio `migrations` se ejecuta una sola vez y se detiene cuando completa.
+
+Verificar que las migraciones completaron exitosamente (el servicio `migrations` debe estar en estado `Exited` con código 0):
+
+```bash
+docker compose -f docker/docker-compose.prod.yml ps migrations
+```
+
 ## 6. Crear el primer Super Admin
 
 ```bash
-docker compose -f docker/docker-compose.prod.yml exec -e SEED_SUPER_ADMIN_EMAIL=tu-email@dominio.com api node apps/api/dist/prisma/seed-super-admin.js
+docker compose -f docker/docker-compose.prod.yml exec -e SEED_SUPER_ADMIN_EMAIL=tu-email@dominio.com api bash -c 'DATABASE_URL=$(echo $DATABASE_URL | sed "s|localhost|postgres|g") && node apps/api/dist/prisma/seed-super-admin.js'
 ```
 
 **Guarda la contraseña temporal que imprime la consola — no se muestra de nuevo.** El primer login fuerza el cambio de contraseña y el enrolamiento 2FA.

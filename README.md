@@ -19,6 +19,7 @@ Ver `CLAUDE.md` para las reglas de desarrollo del proyecto y `docs/superpowers/`
 
 ```bash
 pnpm install
+pnpm --filter shared build
 cp .env.example .env
 docker compose -f docker/docker-compose.dev.yml up -d
 pnpm dev

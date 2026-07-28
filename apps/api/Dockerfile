@@ -28,5 +28,7 @@ COPY --from=build /workspace/apps/api/prisma ./apps/api/prisma
 COPY --from=build /workspace/packages/shared/dist ./packages/shared/dist
 COPY --from=build /workspace/packages/shared/package.json ./packages/shared/package.json
 RUN mkdir -p node_modules/@verixc && ln -s ../../packages/shared node_modules/@verixc/shared
+COPY docker/entrypoint.sh /workspace/entrypoint.sh
+RUN chmod +x /workspace/entrypoint.sh
 EXPOSE 3000
-CMD ["node", "apps/api/dist/src/main.js"]
+ENTRYPOINT ["/workspace/entrypoint.sh"]
