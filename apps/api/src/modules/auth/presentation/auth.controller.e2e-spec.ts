@@ -262,3 +262,42 @@ describe("POST /auth/refresh (e2e)", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("POST /auth/logout (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("responde éxito incluso sin cookie (idempotente)", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/logout");
+    expect(res.status).toBe(201);
+    expect(res.body).toEqual({ success: true });
+  });
+});
+
+describe("POST /auth/sessions/revoke-all (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("rechaza sin token de acceso (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/sessions/revoke-all");
+    expect(res.status).toBe(401);
+  });
+});

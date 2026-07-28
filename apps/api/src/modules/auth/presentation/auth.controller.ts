@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Ip, Post, Req, Res, UnauthorizedException } from "@nestjs/common";
+import { Body, Controller, Headers, Ip, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { LoginUseCase } from "../application/login.use-case";
 import { ChangePasswordUseCase } from "../application/change-password.use-case";
@@ -6,6 +6,10 @@ import { EnrollTotpUseCase } from "../application/enroll-totp.use-case";
 import { ConfirmTotpEnrollmentUseCase } from "../application/confirm-totp-enrollment.use-case";
 import { VerifyTotpUseCase } from "../application/verify-totp.use-case";
 import { RefreshTokenUseCase } from "../application/refresh-token.use-case";
+import { LogoutUseCase } from "../application/logout.use-case";
+import { RevokeAllSessionsUseCase } from "../application/revoke-all-sessions.use-case";
+import { JwtAuthGuard } from "./jwt-auth.guard";
+import { CurrentUser, AuthenticatedUser } from "./current-user.decorator";
 
 class LoginDto {
   email!: string;
@@ -21,6 +25,8 @@ export class AuthController {
     private readonly confirmTotpEnrollment: ConfirmTotpEnrollmentUseCase,
     private readonly verifyTotp: VerifyTotpUseCase,
     private readonly refreshTokenUseCase: RefreshTokenUseCase,
+    private readonly logoutUseCase: LogoutUseCase,
+    private readonly revokeAllSessions: RevokeAllSessionsUseCase,
   ) {}
 
   @Post("login")
@@ -67,5 +73,19 @@ export class AuthController {
       res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
       return body;
     });
+  }
+
+  @Post("logout")
+  async handleLogout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
+    const token = req.cookies?.refreshToken;
+    if (token) await this.logoutUseCase.execute(token);
+    res.clearCookie("refreshToken");
+    return { success: true };
+  }
+
+  @Post("sessions/revoke-all")
+  @UseGuards(JwtAuthGuard)
+  handleRevokeAll(@CurrentUser() actor: AuthenticatedUser) {
+    return this.revokeAllSessions.execute(actor.id);
   }
 }
