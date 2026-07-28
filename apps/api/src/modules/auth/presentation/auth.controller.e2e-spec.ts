@@ -2,6 +2,9 @@ import { Test } from "@nestjs/testing";
 import { INestApplication } from "@nestjs/common";
 import request from "supertest";
 import { AppModule } from "../../../app.module";
+import { PrismaService } from "../../../core/prisma/prisma.service";
+import { PasswordHasher } from "../../../shared/security/password-hasher";
+import { authenticator } from "otplib";
 
 describe("POST /auth/login (e2e)", () => {
   let app: INestApplication;
@@ -61,5 +64,100 @@ describe("POST /auth/2fa/enroll (e2e)", () => {
   it("rechaza un pendingAuthToken inválido (401)", async () => {
     const res = await request(app.getHttpServer()).post("/auth/2fa/enroll").send({ pendingAuthToken: "invalido" });
     expect(res.status).toBe(401);
+  });
+});
+
+describe("POST /auth/2fa/enroll/confirm (e2e)", () => {
+  let app: INestApplication;
+  let prisma: PrismaService;
+  let passwordHasher: PasswordHasher;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+    prisma = moduleRef.get(PrismaService);
+    passwordHasher = moduleRef.get(PasswordHasher);
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  afterEach(async () => {
+    // Limpiar usuario de prueba
+    await prisma.refreshToken.deleteMany();
+    await prisma.backupCode.deleteMany();
+    await prisma.user.deleteMany({ where: { email: "test-totp@verixc.local" } });
+  });
+
+  it("rechaza un pendingAuthToken inválido (401)", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll/confirm")
+      .send({ pendingAuthToken: "invalido", code: "000000" });
+    expect(res.status).toBe(401);
+  });
+
+  it("completa el flujo feliz de enrolamiento 2FA con seguridad en cookie (201)", async () => {
+    // 1. Crear usuario de prueba con contraseña conocida y totpEnabled: false
+    const testPassword = "TestPassword123!";
+    const passwordHash = await passwordHasher.hash(testPassword);
+    const testUser = await prisma.user.create({
+      data: {
+        email: "test-totp@verixc.local",
+        passwordHash,
+        role: "SUPER_ADMIN",
+        totpEnabled: false,
+        mustChangePassword: false,
+      },
+    });
+
+    // 2. Llamar a POST /auth/login para obtener pendingAuthToken
+    const loginRes = await request(app.getHttpServer()).post("/auth/login").send({
+      email: "test-totp@verixc.local",
+      password: testPassword,
+    });
+    expect(loginRes.status).toBe(201);
+    const { pendingAuthToken } = loginRes.body;
+    expect(pendingAuthToken).toBeDefined();
+
+    // 3. Llamar a POST /auth/2fa/enroll para obtener el secret
+    const enrollRes = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll")
+      .send({ pendingAuthToken });
+    expect(enrollRes.status).toBe(201);
+    const { secret } = enrollRes.body;
+    expect(secret).toBeDefined();
+
+    // 4. Generar código TOTP válido usando otplib
+    const totpCode = authenticator.generate(secret);
+    expect(totpCode).toMatch(/^\d{6}$/);
+
+    // 5. Llamar a POST /auth/2fa/enroll/confirm
+    const confirmRes = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll/confirm")
+      .send({ pendingAuthToken, code: totpCode });
+
+    // Verificar status 201
+    expect(confirmRes.status).toBe(201);
+
+    // Verificar body: tiene accessToken y backupCodes, pero NO refreshToken
+    expect(confirmRes.body.accessToken).toBeDefined();
+    expect(confirmRes.body.backupCodes).toBeDefined();
+    expect(Array.isArray(confirmRes.body.backupCodes)).toBe(true);
+    expect(confirmRes.body.backupCodes.length).toBe(10);
+    expect(confirmRes.body.refreshToken).toBeUndefined();
+
+    // Verificar header Set-Cookie contiene la cookie con atributos correctos
+    const setCookieHeader = confirmRes.headers["set-cookie"];
+    expect(setCookieHeader).toBeDefined();
+    const cookieArray = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+    const refreshTokenCookie = cookieArray.find((cookie: string) =>
+      cookie.startsWith("refreshToken="),
+    );
+    expect(refreshTokenCookie).toBeDefined();
+    expect(refreshTokenCookie).toContain("HttpOnly");
+    expect(refreshTokenCookie).toContain("Secure");
+    expect(refreshTokenCookie).toContain("SameSite=Strict");
   });
 });
