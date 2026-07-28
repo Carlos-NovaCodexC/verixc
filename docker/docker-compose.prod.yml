@@ -25,6 +25,8 @@ services:
       - ../.env
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    volumes:
+      - verixc_uploads_prod:/workspace/apps/api/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -41,3 +43,4 @@ services:
 
 volumes:
   verixc_postgres_prod:
+  verixc_uploads_prod:
