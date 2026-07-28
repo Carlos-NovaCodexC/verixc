@@ -31,14 +31,16 @@ Este proyecto usa el plugin **Superpowers** (`obra/superpowers-marketplace`) com
 
 Se trabaja **módulo por módulo**, completando cada uno (con sus tareas) antes de iniciar el siguiente, en el orden definido en la sección 7.
 
-### Regla de verificación real en revisiones (ajuste 2026-07-28)
+### 2.1 Ajuste de ritmo de ejecución (vigente desde el Módulo 2 en adelante)
 
-Desde la **ronda 1** de cualquier revisión dentro de `subagent-driven-development` — no como escalamiento tardío tras rondas fallidas — el revisor debe **ejecutar los comandos reales del sistema** (build, `up`, tests, `curl`, migraciones, lo que aplique) con sus propias manos, y **nunca aceptar el autorreporte del implementador como evidencia suficiente**. Leer el diff y el reporte no reemplaza correr el sistema.
+El Módulo 1 (fundación técnica) se ejecutó con Subagent-Driven Development y doble revisión uniforme en las 41 tareas, lo cual tomó un tiempo total considerado excesivo por el usuario (~15 horas). Gran parte de ese costo vino de construir la infraestructura Docker/monorepo desde cero (no se repite en módulos futuros) y del máximo escrutinio de seguridad aplicado a todo el módulo de autenticación (que sí encontró un bypass real de 2FA — la doble revisión demostró su valor ahí, pero no debe aplicarse con esa misma uniformidad a todo módulo futuro). Ajustes acordados con el usuario:
 
-- **Aplica sin excepción** a tareas de infraestructura, Docker, blockchain, pagos y seguridad.
-- **Para tareas de bajo riesgo** (sin impacto en seguridad, dinero, o infraestructura crítica — p. ej. textos de UI, componentes visuales simples, analíticas): una sola ronda de revisión es suficiente, siempre que esa ronda ejecute y verifique en vez de solo leer el código.
-
-Razón: en la Tarea 38 (Docker de producción) del Módulo 1, varios reportes de implementador afirmaron éxito sin haberlo verificado realmente, incluyendo un caso donde el contenedor `api` estaba en crash-loop real pese al reporte, y otro donde un `\|\| true` enmascaraba silenciosamente fallos de compilación reales — ambos solo se detectaron cuando un revisor ejecutó los comandos por su cuenta en vez de confiar en el texto del reporte. Confiar en el autorreporte para tareas de infraestructura generó rondas de fix evitables.
+1. **Modo de ejecución por defecto: Inline Execution**, no Subagent-Driven — se ejecuta en la misma sesión, por lotes, con checkpoints del usuario entre lotes, evitando el overhead de despachar un subagente nuevo por tarea.
+2. **Revisión proporcional al riesgo real, no uniforme por módulo:**
+   - Rigor máximo (revisión doble + verificación adversarial ejecutando el sistema real, incluyendo intentos de explotación cuando aplique) **solo** sobre las piezas de cada módulo que manejen dinero, wallets, criptografía/blockchain o autenticación/autorización — no sobre el módulo completo.
+   - Revisión simple (una sola ronda, pero que ejecute el sistema real, nunca solo lectura de código ni confianza en el autorreporte del implementador) para el resto: CRUDs, pantallas, configuración, textos, analíticas, i18n.
+   - Los módulos 3, 4 y 5 mantienen además el checkpoint de validación manual en BSC Testnet de la sección 9 (no se relaja).
+3. **Límite de 2 rondas de fix por hallazgo.** Si un hallazgo no queda resuelto tras 2 rondas de corrección, Claude Code detiene el intento automático y escala el problema al usuario con el detalle exacto, en vez de seguir reintentando por su cuenta.
 
 ---
 
@@ -141,16 +143,6 @@ No avanzar al siguiente módulo sin cerrar y aprobar el anterior.
 - VPS de Hostinger ya existente (mismo usado en proyectos previos: Mótrixc, MCD Infinity).
 - Crear un **usuario de sistema Linux separado y exclusivo para VERIXC**, aislado de los demás proyectos desplegados en el mismo VPS, por seguridad.
 - Nginx + SSL + PM2 o Docker según se defina en la fase de fundación técnica.
-
-**Automatización de migraciones y hardening fino de producción — diferido (decisión 2026-07-28):**
-
-La automatización de `prisma migrate deploy` en el arranque del contenedor `api`, y cualquier hardening adicional del stack de producción (rotación de secretos, backups automatizados, monitoreo, etc.) se difieren a una fase dedicada, inmediatamente antes del despliegue real al VPS de Hostinger — no se implementan módulo por módulo. Hasta entonces:
-
-- Las migraciones de Prisma se aplican manualmente (`pnpm --filter api prisma:migrate:deploy` dentro del contenedor `api`), documentado en `docs/runbooks/vps-provisioning.md`.
-- El seed del primer Super Admin se ejecuta manualmente, como paso explícito del operador.
-- `docker/docker-compose.prod.yml` no incluye ningún servicio de migraciones automatizado.
-
-Razón: el sistema (Módulos 2-10 de la sección 7) todavía no está completo, y automatizar infraestructura de despliegue antes de que exista algo real que desplegar generó fragilidad evitable (la Tarea 40 del Módulo 1 introdujo un servicio `migrations` con una ruta hardcodeada a la versión de Prisma y parches de reescritura de `DATABASE_URL` en tiempo de ejecución — revertido). Cuando el proyecto esté listo para el primer despliegue real, abordar la automatización de migraciones y el hardening de producción como su propia fase de trabajo, con el mismo rigor de brainstorming → plan → TDD que el resto del proyecto.
 
 ---
 
