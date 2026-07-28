@@ -21,7 +21,7 @@ COPY pnpm-workspace.yaml package.json pnpm-lock.yaml ./
 COPY apps/api/package.json ./apps/api/package.json
 COPY packages/shared/package.json ./packages/shared/package.json
 COPY packages/config/package.json ./packages/config/package.json
-RUN pnpm install --prod --frozen-lockfile --prefer-offline
+RUN pnpm install --prod --frozen-lockfile --prefer-offline --ignore-scripts
 COPY --from=build /workspace/node_modules ./node_modules/
 COPY --from=build /workspace/apps/api/dist/apps/api ./apps/api/dist
 COPY --from=build /workspace/apps/api/prisma ./apps/api/prisma
