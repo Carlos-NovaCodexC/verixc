@@ -11,12 +11,11 @@ export class StepUpGuard implements CanActivate {
     const plainToken: string | undefined = request.body?.stepUpToken;
     if (!plainToken) throw new UnauthorizedException("falta stepUpToken");
 
-    const stored = await this.repository.findByTokenHash(hashOpaqueToken(plainToken));
-    if (!stored || stored.usedAt || stored.expiresAt.getTime() < Date.now()) {
+    const wasMarked = await this.repository.markUsedIfUnused(hashOpaqueToken(plainToken));
+    if (!wasMarked) {
       throw new UnauthorizedException("stepUpToken inválido, expirado o ya usado");
     }
 
-    await this.repository.markUsed(stored.id);
     return true;
   }
 }

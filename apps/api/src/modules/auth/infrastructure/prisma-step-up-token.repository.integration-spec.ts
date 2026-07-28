@@ -34,4 +34,51 @@ describe("PrismaStepUpTokenRepository (integración)", () => {
     const found = await repository.findByTokenHash("step-up-hash-1");
     expect(found?.usedAt).not.toBeNull();
   });
+
+  describe("markUsedIfUnused", () => {
+    it("marca como usado y devuelve true para un token válido no usado", async () => {
+      await repository.create({
+        userId,
+        tokenHash: "step-up-hash-cas-valid",
+        expiresAt: new Date(Date.now() + 120_000),
+      });
+
+      const result = await repository.markUsedIfUnused("step-up-hash-cas-valid");
+
+      expect(result).toBe(true);
+      const found = await repository.findByTokenHash("step-up-hash-cas-valid");
+      expect(found?.usedAt).not.toBeNull();
+    });
+
+    it("devuelve false para un token ya usado", async () => {
+      const created = await repository.create({
+        userId,
+        tokenHash: "step-up-hash-cas-used",
+        expiresAt: new Date(Date.now() + 120_000),
+      });
+      await repository.markUsed(created.id);
+
+      const result = await repository.markUsedIfUnused("step-up-hash-cas-used");
+
+      expect(result).toBe(false);
+    });
+
+    it("devuelve false para un token inexistente", async () => {
+      const result = await repository.markUsedIfUnused("step-up-hash-cas-nonexistent");
+
+      expect(result).toBe(false);
+    });
+
+    it("devuelve false para un token expirado no usado", async () => {
+      await repository.create({
+        userId,
+        tokenHash: "step-up-hash-cas-expired",
+        expiresAt: new Date(Date.now() - 1_000),
+      });
+
+      const result = await repository.markUsedIfUnused("step-up-hash-cas-expired");
+
+      expect(result).toBe(false);
+    });
+  });
 });

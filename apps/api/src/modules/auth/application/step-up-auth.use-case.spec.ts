@@ -30,6 +30,7 @@ describe("StepUpAuthUseCase", () => {
       create: jest.fn().mockResolvedValue({ id: "sut-1" }),
       findByTokenHash: jest.fn(),
       markUsed: jest.fn(),
+      markUsedIfUnused: jest.fn(),
     };
 
     const useCase = new StepUpAuthUseCase(userRepository, secretCipher, totpService, stepUpTokenRepository);

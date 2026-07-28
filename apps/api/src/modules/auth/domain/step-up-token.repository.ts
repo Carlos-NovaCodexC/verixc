@@ -16,4 +16,11 @@ export interface StepUpTokenRepository {
   create(input: NewStepUpToken): Promise<StepUpToken>;
   findByTokenHash(tokenHash: string): Promise<StepUpToken | null>;
   markUsed(id: string): Promise<void>;
+  /**
+   * Marca el token como usado únicamente si existe, no ha sido usado y no ha expirado,
+   * todo en una sola operación atómica a nivel de base de datos (compare-and-swap).
+   * Devuelve true si esta llamada fue la que lo marcó como usado; false en cualquier
+   * otro caso (no existe, ya estaba usado, o expiró).
+   */
+  markUsedIfUnused(tokenHash: string): Promise<boolean>;
 }
