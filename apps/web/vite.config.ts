@@ -21,5 +21,9 @@ export default defineConfig({
     environment: "jsdom",
     globals: true,
     setupFiles: "./src/setup-tests.ts",
+    // tests/e2e/ contiene specs de @playwright/test (navegador real), no de
+    // Vitest; sin esta exclusión, Vitest intenta ejecutarlas también con su
+    // propio `test`/`expect` globales e incompatibles, rompiendo la suite.
+    exclude: ["**/node_modules/**", "**/dist/**", "tests/e2e/**"],
   },
 });
