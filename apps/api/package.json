@@ -10,7 +10,7 @@
     "test:e2e": "dotenv -e ../../.env -- jest --config ./test/jest-e2e.json",
     "lint": "eslint \"src/**/*.ts\"",
     "prisma:migrate": "dotenv -e ../../.env -- prisma migrate dev",
-    "prisma:migrate:deploy": "prisma migrate deploy",
+    "prisma:migrate:deploy": "dotenv -e ../../.env -- prisma migrate deploy",
     "prisma:generate": "dotenv -e ../../.env -- prisma generate",
     "seed:super-admin": "dotenv -e ../../.env -- ts-node prisma/seed-super-admin.ts"
   },
