@@ -95,6 +95,7 @@ export class AuthController {
   }
 
   @Post("2fa/enroll/confirm")
+  @UseGuards(ThrottlerGuard)
   handleEnrollConfirm(@Body() dto: EnrollConfirmDto, @Res({ passthrough: true }) res: Response) {
     return this.confirmTotpEnrollment.execute(dto).then(({ refreshToken, ...body }) => {
       res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
@@ -141,7 +142,7 @@ export class AuthController {
   }
 
   @Post("step-up/verify")
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, ThrottlerGuard)
   handleStepUp(@Body() dto: StepUpDto, @CurrentUser() actor: AuthenticatedUser) {
     return this.stepUpAuth.execute(dto.code, actor.id);
   }
