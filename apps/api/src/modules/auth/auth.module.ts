@@ -49,7 +49,10 @@ import { AuthController } from "./presentation/auth.controller";
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     {
       provide: "RESEND_CLIENT",
-      useFactory: (config: ConfigService) => new Resend(config.get("RESEND_API_KEY") ?? ""),
+      useFactory: (config: ConfigService): Resend | null => {
+        const key = config.get<string>("RESEND_API_KEY");
+        return key ? new Resend(key) : null;
+      },
       inject: [ConfigService],
     },
     {
