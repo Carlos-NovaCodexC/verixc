@@ -243,3 +243,22 @@ describe("POST /auth/2fa/verify (e2e)", () => {
     expect(refreshTokenCookie).toContain("SameSite=Strict");
   });
 });
+
+describe("POST /auth/refresh (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("rechaza sin cookie refreshToken (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/refresh");
+    expect(res.status).toBe(401);
+  });
+});

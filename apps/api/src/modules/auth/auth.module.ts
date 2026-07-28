@@ -21,6 +21,7 @@ import { IssueSessionUseCase } from "./application/issue-session.use-case";
 import { EnrollTotpUseCase } from "./application/enroll-totp.use-case";
 import { ConfirmTotpEnrollmentUseCase } from "./application/confirm-totp-enrollment.use-case";
 import { VerifyTotpUseCase } from "./application/verify-totp.use-case";
+import { RefreshTokenUseCase } from "./application/refresh-token.use-case";
 import { AuthController } from "./presentation/auth.controller";
 
 @Module({
@@ -69,6 +70,7 @@ import { AuthController } from "./presentation/auth.controller";
     EnrollTotpUseCase,
     ConfirmTotpEnrollmentUseCase,
     VerifyTotpUseCase,
+    RefreshTokenUseCase,
   ],
   exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, PendingAuthTokenService, JwtAuthGuard, RolesGuard],
 })
