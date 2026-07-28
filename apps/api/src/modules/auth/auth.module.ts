@@ -6,8 +6,10 @@ import { AuditModule } from "../audit/audit.module";
 import { USER_REPOSITORY } from "../users/domain/user.repository";
 import { PrismaUserRepository } from "../users/infrastructure/prisma-user.repository";
 import { REFRESH_TOKEN_REPOSITORY } from "./domain/refresh-token.repository";
+import { BACKUP_CODE_REPOSITORY } from "./domain/backup-code.repository";
 import { NOTIFICATION_PORT } from "./domain/notification.port";
 import { PrismaRefreshTokenRepository } from "./infrastructure/prisma-refresh-token.repository";
+import { PrismaBackupCodeRepository } from "./infrastructure/prisma-backup-code.repository";
 import { ResendNotificationAdapter } from "./infrastructure/resend-notification.adapter";
 import { AccessTokenService } from "./infrastructure/access-token.service";
 import { PendingAuthTokenService } from "./infrastructure/pending-auth-token.service";
@@ -15,6 +17,9 @@ import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
 import { RolesGuard } from "./presentation/roles.guard";
 import { LoginUseCase } from "./application/login.use-case";
 import { ChangePasswordUseCase } from "./application/change-password.use-case";
+import { IssueSessionUseCase } from "./application/issue-session.use-case";
+import { EnrollTotpUseCase } from "./application/enroll-totp.use-case";
+import { ConfirmTotpEnrollmentUseCase } from "./application/confirm-totp-enrollment.use-case";
 import { AuthController } from "./presentation/auth.controller";
 
 @Module({
@@ -31,6 +36,7 @@ import { AuthController } from "./presentation/auth.controller";
   controllers: [AuthController],
   providers: [
     { provide: REFRESH_TOKEN_REPOSITORY, useClass: PrismaRefreshTokenRepository },
+    { provide: BACKUP_CODE_REPOSITORY, useClass: PrismaBackupCodeRepository },
     { provide: USER_REPOSITORY, useClass: PrismaUserRepository },
     {
       provide: "RESEND_CLIENT",
@@ -58,6 +64,9 @@ import { AuthController } from "./presentation/auth.controller";
     RolesGuard,
     LoginUseCase,
     ChangePasswordUseCase,
+    IssueSessionUseCase,
+    EnrollTotpUseCase,
+    ConfirmTotpEnrollmentUseCase,
   ],
   exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, PendingAuthTokenService, JwtAuthGuard, RolesGuard],
 })

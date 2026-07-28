@@ -44,3 +44,22 @@ describe("POST /auth/password/change (e2e)", () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe("POST /auth/2fa/enroll (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("rechaza un pendingAuthToken inválido (401)", async () => {
+    const res = await request(app.getHttpServer()).post("/auth/2fa/enroll").send({ pendingAuthToken: "invalido" });
+    expect(res.status).toBe(401);
+  });
+});
