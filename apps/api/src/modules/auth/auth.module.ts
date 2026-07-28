@@ -7,6 +7,7 @@ import { NOTIFICATION_PORT } from "./domain/notification.port";
 import { PrismaRefreshTokenRepository } from "./infrastructure/prisma-refresh-token.repository";
 import { ResendNotificationAdapter } from "./infrastructure/resend-notification.adapter";
 import { AccessTokenService } from "./infrastructure/access-token.service";
+import { PendingAuthTokenService } from "./infrastructure/pending-auth-token.service";
 import { JwtAuthGuard } from "./presentation/jwt-auth.guard";
 import { RolesGuard } from "./presentation/roles.guard";
 
@@ -39,9 +40,14 @@ import { RolesGuard } from "./presentation/roles.guard";
     },
     { provide: NOTIFICATION_PORT, useClass: ResendNotificationAdapter },
     AccessTokenService,
+    {
+      provide: PendingAuthTokenService,
+      useFactory: (config: ConfigService) => new PendingAuthTokenService(config),
+      inject: [ConfigService],
+    },
     JwtAuthGuard,
     RolesGuard,
   ],
-  exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, JwtAuthGuard, RolesGuard],
+  exports: [REFRESH_TOKEN_REPOSITORY, NOTIFICATION_PORT, AccessTokenService, PendingAuthTokenService, JwtAuthGuard, RolesGuard],
 })
 export class AuthModule {}
