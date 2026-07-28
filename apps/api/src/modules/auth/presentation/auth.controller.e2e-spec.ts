@@ -90,9 +90,14 @@ describe("POST /auth/2fa/enroll/confirm (e2e)", () => {
   });
 
   afterEach(async () => {
-    // Limpiar usuario de prueba
-    await prisma.refreshToken.deleteMany();
-    await prisma.backupCode.deleteMany();
+    // Limpiar usuario de prueba. Escopado por email (no deleteMany() global) — este
+    // archivo corre en su propio worker de Jest en paralelo con otros *.e2e-spec.ts contra
+    // la misma base de datos compartida; un deleteMany() sin `where` sobre RefreshToken
+    // borraba también los tokens creados en ese instante por otros archivos (p. ej.
+    // full-auth-flow.e2e-spec.ts), produciendo un fallo intermitente en su aserción de
+    // detección de reuso de refresh token.
+    await prisma.refreshToken.deleteMany({ where: { user: { email: "test-totp@verixc.local" } } });
+    await prisma.backupCode.deleteMany({ where: { user: { email: "test-totp@verixc.local" } } });
     await prisma.user.deleteMany({ where: { email: "test-totp@verixc.local" } });
   });
 
@@ -188,9 +193,12 @@ describe("POST /auth/2fa/verify (e2e)", () => {
   });
 
   afterEach(async () => {
-    // Limpiar usuario de prueba
-    await prisma.refreshToken.deleteMany();
-    await prisma.backupCode.deleteMany();
+    // Limpiar usuario de prueba. Escopado por email (no deleteMany() global) — ver el
+    // comentario equivalente en el describe de "/auth/2fa/enroll/confirm" arriba: un borrado
+    // global de RefreshToken/BackupCode interfiere con otros archivos e2e corriendo en
+    // paralelo contra la misma base de datos.
+    await prisma.refreshToken.deleteMany({ where: { user: { email: "test-verify-2fa@verixc.local" } } });
+    await prisma.backupCode.deleteMany({ where: { user: { email: "test-verify-2fa@verixc.local" } } });
     await prisma.user.deleteMany({ where: { email: "test-verify-2fa@verixc.local" } });
   });
 
