@@ -1,0 +1,98 @@
+import { Test } from "@nestjs/testing";
+import { INestApplication } from "@nestjs/common";
+import { PrismaClient } from "@prisma/client";
+import { authenticator } from "otplib";
+import cookieParser from "cookie-parser";
+import request from "supertest";
+import { AppModule } from "../src/app.module";
+import { seedSuperAdmin } from "../prisma/seed-super-admin";
+
+function extractRefreshTokenCookie(res: request.Response): string {
+  const raw = res.headers["set-cookie"] as unknown as string[];
+  const cookie = raw.find((c) => c.startsWith("refreshToken="));
+  if (!cookie) throw new Error("no se encontró la cookie refreshToken en la respuesta");
+  return cookie.split(";")[0];
+}
+
+describe("Flujo completo de autenticación (e2e)", () => {
+  let app: INestApplication;
+  let prisma: PrismaClient;
+  const email = `full-flow-${Date.now()}@verixc.local`;
+  const operatorEmail = `operador-full-flow-${Date.now()}@verixc.local`;
+  let temporaryPassword: string;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    // El bootstrap real (src/main.ts) registra cookie-parser antes de escuchar peticiones;
+    // debe replicarse aquí para que req.cookies exista en /auth/refresh y /auth/logout.
+    app.use(cookieParser());
+    await app.init();
+    prisma = new PrismaClient();
+
+    const seeded = await seedSuperAdmin(prisma, email);
+    temporaryPassword = seeded.temporaryPassword;
+  });
+
+  afterAll(async () => {
+    // El schema no define onDelete: Cascade desde User hacia BackupCode/RefreshToken/StepUpToken,
+    // así que hay que borrar las filas dependientes primero o deleteMany(User) viola la FK.
+    const users = await prisma.user.findMany({ where: { email: { in: [email, operatorEmail] } } });
+    const userIds = users.map((u) => u.id);
+    if (userIds.length > 0) {
+      await prisma.backupCode.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
+      await prisma.stepUpToken.deleteMany({ where: { userId: { in: userIds } } });
+    }
+    await prisma.user.deleteMany({ where: { email: { in: [email, operatorEmail] } } });
+    await prisma.$disconnect();
+    await app.close();
+  });
+
+  it("recorre login → cambio de contraseña → enrolamiento 2FA → sesión autenticada → refresh → detección de reuso", async () => {
+    const loginRes = await request(app.getHttpServer()).post("/auth/login").send({ email, password: temporaryPassword });
+    expect(loginRes.status).toBe(201);
+    expect(loginRes.body.status).toBe("CHANGE_PASSWORD_REQUIRED");
+
+    const changePasswordRes = await request(app.getHttpServer())
+      .post("/auth/password/change")
+      .send({ pendingAuthToken: loginRes.body.pendingAuthToken, newPassword: "unaContraseñaNuevaSegura2026" });
+    expect(changePasswordRes.status).toBe(201);
+    expect(changePasswordRes.body.status).toBe("TOTP_ENROLLMENT_REQUIRED");
+
+    const enrollRes = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll")
+      .send({ pendingAuthToken: changePasswordRes.body.pendingAuthToken });
+    expect(enrollRes.status).toBe(201);
+    expect(enrollRes.body.secret).toBeDefined();
+
+    const validCode = authenticator.generate(enrollRes.body.secret);
+    const confirmRes = await request(app.getHttpServer())
+      .post("/auth/2fa/enroll/confirm")
+      .send({ pendingAuthToken: changePasswordRes.body.pendingAuthToken, code: validCode });
+    expect(confirmRes.status).toBe(201);
+    expect(confirmRes.body.backupCodes).toHaveLength(10);
+    expect(confirmRes.body.accessToken).toBeDefined();
+
+    const firstRefreshCookie = extractRefreshTokenCookie(confirmRes);
+
+    const protectedRes = await request(app.getHttpServer())
+      .post("/users")
+      .set("Authorization", `Bearer ${confirmRes.body.accessToken}`)
+      .send({ email: operatorEmail });
+    expect(protectedRes.status).toBe(201);
+
+    const refreshRes = await request(app.getHttpServer()).post("/auth/refresh").set("Cookie", firstRefreshCookie);
+    expect(refreshRes.status).toBe(201);
+    expect(refreshRes.body.accessToken).toBeDefined();
+
+    const reuseRes = await request(app.getHttpServer()).post("/auth/refresh").set("Cookie", firstRefreshCookie);
+    expect(reuseRes.status).toBe(401);
+  }, 20_000);
+
+  it("un segundo login de la misma cuenta ya configurada exige solo el código 2FA", async () => {
+    const secondLoginRes = await request(app.getHttpServer()).post("/auth/login").send({ email, password: "unaContraseñaNuevaSegura2026" });
+    expect(secondLoginRes.status).toBe(201);
+    expect(secondLoginRes.body.status).toBe("TOTP_VERIFICATION_REQUIRED");
+  });
+});
