@@ -2,7 +2,6 @@ import { ExecutionContext } from "@nestjs/common";
 import { Reflector } from "@nestjs/core";
 import { Role } from "@verixc/shared";
 import { RolesGuard } from "./roles.guard";
-import { ROLES_KEY } from "./roles.decorator";
 
 function contextWithUserRole(role: Role): ExecutionContext {
   const request = { user: { id: "user-1", role } };

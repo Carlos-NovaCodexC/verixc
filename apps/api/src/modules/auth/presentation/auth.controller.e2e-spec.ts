@@ -103,7 +103,7 @@ describe("POST /auth/2fa/enroll/confirm (e2e)", () => {
     // 1. Crear usuario de prueba con contraseña conocida y totpEnabled: false
     const testPassword = "TestPassword123!";
     const passwordHash = await passwordHasher.hash(testPassword);
-    const testUser = await prisma.user.create({
+    await prisma.user.create({
       data: {
         email: "test-totp@verixc.local",
         passwordHash,
