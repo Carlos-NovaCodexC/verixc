@@ -42,9 +42,12 @@ export class ChangePasswordUseCase {
       entityId: userId,
     });
 
+    const updatedUser = await this.userRepository.findById(userId);
+    if (!updatedUser) throw new NotFoundException("usuario no encontrado después de actualizar contraseña");
+
     const pendingAuthToken = this.pendingAuthTokenService.sign(userId);
     return {
-      status: user.totpEnabled ? "TOTP_VERIFICATION_REQUIRED" : "TOTP_ENROLLMENT_REQUIRED",
+      status: updatedUser.totpEnabled ? "TOTP_VERIFICATION_REQUIRED" : "TOTP_ENROLLMENT_REQUIRED",
       pendingAuthToken,
     };
   }
