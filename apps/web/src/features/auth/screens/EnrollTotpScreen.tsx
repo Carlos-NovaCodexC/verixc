@@ -72,11 +72,11 @@ export function EnrollTotpScreen() {
       <div className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
         <h1 className="mb-4 text-xl font-bold text-text-primary">{copy.enrollTotp.title}</h1>
         {enrollError ? (
-          <p className="mb-4 text-sm text-danger">No se pudo generar el código de verificación. Vuelve a intentarlo desde el inicio de sesión.</p>
+          <p className="mb-4 text-sm text-danger">{copy.enrollTotp.enrollError}</p>
         ) : qrDataUrl ? (
           <img src={qrDataUrl} alt={copy.enrollTotp.qrAlt} className="mx-auto mb-4 h-48 w-48" />
         ) : (
-          <p className="mb-4 text-sm text-text-secondary">{copy.common.loading}</p>
+          <p className="mb-4 text-sm text-text-secondary">{copy.enrollTotp.generatingCode}</p>
         )}
         {secret && (
           <p className="mb-4 break-all text-center text-xs text-text-secondary">{copy.enrollTotp.manualCode(secret)}</p>

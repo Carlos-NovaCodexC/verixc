@@ -10,4 +10,11 @@ describe("copy", () => {
   it("expone los textos de error compartidos", () => {
     expect(copy.common.loading).toBe("Cargando…");
   });
+
+  it("expone los textos propios del enrolamiento TOTP, distintos del loading genérico", () => {
+    expect(copy.enrollTotp.generatingCode).toBe("Generando código…");
+    expect(copy.enrollTotp.enrollError).toBe(
+      "No se pudo generar el código de verificación. Vuelve a intentarlo desde el inicio de sesión.",
+    );
+  });
 });

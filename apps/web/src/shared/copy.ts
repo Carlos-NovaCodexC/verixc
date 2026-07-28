@@ -23,6 +23,8 @@ export const copy = {
   },
   enrollTotp: {
     title: "Activa la verificación en dos pasos",
+    generatingCode: "Generando código…",
+    enrollError: "No se pudo generar el código de verificación. Vuelve a intentarlo desde el inicio de sesión.",
     qrAlt: "Código QR para Google Authenticator",
     manualCode: (secret: string) => `Código manual: ${secret}`,
     codeLabel: "Código de 6 dígitos",
