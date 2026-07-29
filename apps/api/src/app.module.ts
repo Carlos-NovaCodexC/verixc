@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
+import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { HealthController } from "./health/health.controller";
 import { PrismaModule } from "./core/prisma/prisma.module";
@@ -8,10 +9,12 @@ import { AuditModule } from "./modules/audit/audit.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { UsersModule } from "./modules/users/users.module";
 import { CampaignsModule } from "./modules/campaigns/campaigns.module";
+import { OrdersModule } from "./modules/orders/orders.module";
 
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot([{ ttl: 60_000, limit: 5 }]),
     PrismaModule,
     SecurityModule,
@@ -19,6 +22,7 @@ import { CampaignsModule } from "./modules/campaigns/campaigns.module";
     AuthModule,
     UsersModule,
     CampaignsModule,
+    OrdersModule,
   ],
   controllers: [HealthController],
 })
