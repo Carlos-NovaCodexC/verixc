@@ -9,78 +9,103 @@ import { CampaignsListScreen } from "../features/campaigns/CampaignsListScreen";
 import { CampaignFormScreen } from "../features/campaigns/CampaignFormScreen";
 import { CampaignDetailScreen } from "../features/campaigns/CampaignDetailScreen";
 import { EventFormScreen } from "../features/campaigns/EventFormScreen";
+import { OrdersListScreen } from "../features/campaigns/OrdersListScreen";
+import { PublicCatalogScreen } from "../features/public/PublicCatalogScreen";
+import { PublicCampaignScreen } from "../features/public/PublicCampaignScreen";
+import { PublicEventScreen } from "../features/public/PublicEventScreen";
+import { OrderConfirmationScreen } from "../features/public/OrderConfirmationScreen";
 import { DashboardPlaceholderScreen } from "./DashboardPlaceholderScreen";
 import { Gate } from "./Gate";
+
+function AuthenticatedRoutes() {
+  return (
+    <Gate>
+      <Routes>
+        <Route path="/login" element={<LoginScreen />} />
+        <Route path="/change-password" element={<ChangePasswordScreen />} />
+        <Route path="/2fa/enroll" element={<EnrollTotpScreen />} />
+        <Route path="/2fa/verify" element={<VerifyTotpScreen />} />
+        <Route path="/" element={<DashboardPlaceholderScreen />} />
+        <Route
+          path="/users"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <UsersScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <CampaignsListScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns/new"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <CampaignFormScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns/:id"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <CampaignDetailScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns/:id/edit"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <CampaignFormScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns/:campaignId/events/new"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <EventFormScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns/:campaignId/events/:eventId/edit"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <EventFormScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/campaigns/:campaignId/events/:eventId/orders"
+          element={
+            <RequireRole role={["SUPER_ADMIN", "OPERATOR"]}>
+              <OrdersListScreen />
+            </RequireRole>
+          }
+        />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </Gate>
+  );
+}
 
 export function AppRouter() {
   return (
     <BrowserRouter>
-      <Gate>
-        <Routes>
-          <Route path="/login" element={<LoginScreen />} />
-          <Route path="/change-password" element={<ChangePasswordScreen />} />
-          <Route path="/2fa/enroll" element={<EnrollTotpScreen />} />
-          <Route path="/2fa/verify" element={<VerifyTotpScreen />} />
-          <Route path="/" element={<DashboardPlaceholderScreen />} />
-          <Route
-            path="/users"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <UsersScreen />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/campaigns"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <CampaignsListScreen />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/campaigns/new"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <CampaignFormScreen />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/campaigns/:id"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <CampaignDetailScreen />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/campaigns/:id/edit"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <CampaignFormScreen />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/campaigns/:campaignId/events/new"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <EventFormScreen />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/campaigns/:campaignId/events/:eventId/edit"
-            element={
-              <RequireRole role="SUPER_ADMIN">
-                <EventFormScreen />
-              </RequireRole>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Gate>
+      <Routes>
+        <Route path="/participar" element={<PublicCatalogScreen />} />
+        <Route path="/participar/:campaignId" element={<PublicCampaignScreen />} />
+        <Route path="/participar/:campaignId/:eventId" element={<PublicEventScreen />} />
+        <Route path="/ordenes/:accessToken" element={<OrderConfirmationScreen />} />
+        <Route path="/*" element={<AuthenticatedRoutes />} />
+      </Routes>
     </BrowserRouter>
   );
 }
