@@ -45,6 +45,7 @@ describe("EventsController (e2e)", () => {
     selectionMethod: "BLOCKCHAIN",
     digitCount: 3,
     maxBuyersPerNumber: 5,
+    numberPrice: 2,
   };
 
   it("rechaza sin token (401) y a un Operador (403)", async () => {

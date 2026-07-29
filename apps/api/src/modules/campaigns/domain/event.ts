@@ -10,6 +10,7 @@ export interface Event {
   selectionMethod: SelectionMethod;
   digitCount: number;
   maxBuyersPerNumber: number;
+  numberPrice: number;
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -23,6 +24,7 @@ export interface NewEvent {
   selectionMethod: SelectionMethod;
   digitCount: number;
   maxBuyersPerNumber: number;
+  numberPrice: number;
 }
 
 export interface UpdatableEventFields {
@@ -32,6 +34,7 @@ export interface UpdatableEventFields {
   selectionMethod: SelectionMethod;
   digitCount: number;
   maxBuyersPerNumber: number;
+  numberPrice: number;
   status: EventStatus;
 }
 

@@ -52,6 +52,11 @@ describe("EventFormScreen", () => {
     await user.type(screen.getByLabelText(/premio/i), "100 USDT");
     await user.type(screen.getByLabelText(/fecha y hora/i), "2026-12-01T20:00");
     await user.selectOptions(screen.getByLabelText(/cantidad de dígitos/i), "3");
+    // El campo arranca en 1 (numberPrice inicial); sin limpiarlo, type("2") lo
+    // concatena y produce 12 en vez de 2.
+    const numberPriceInput = screen.getByLabelText(/precio por número/i);
+    await user.clear(numberPriceInput);
+    await user.type(numberPriceInput, "2");
     await user.selectOptions(screen.getByLabelText(/máximo de compradores/i), "5");
     await user.click(screen.getByRole("button", { name: /guardar/i }));
 
@@ -66,6 +71,7 @@ describe("EventFormScreen", () => {
           eventDate: new Date("2026-12-01T20:00").toISOString(),
           selectionMethod: "BLOCKCHAIN",
           digitCount: 3,
+          numberPrice: 2,
           maxBuyersPerNumber: 5,
         }),
       }),
@@ -80,6 +86,9 @@ describe("EventFormScreen", () => {
     await user.type(screen.getByLabelText(/^nombre$/i), "Evento 1");
     await user.type(screen.getByLabelText(/premio/i), "100 USDT");
     await user.type(screen.getByLabelText(/fecha y hora/i), "2026-12-01T20:00");
+    const numberPriceInput = screen.getByLabelText(/precio por número/i);
+    await user.clear(numberPriceInput);
+    await user.type(numberPriceInput, "2");
     await user.selectOptions(screen.getByLabelText(/máximo de compradores/i), "custom");
     // La etiqueta del campo personalizado reutiliza copy.events.maxBuyersCustomOption
     // ("Personalizado") tal cual, sin el prefijo "valor" que tenía este selector.

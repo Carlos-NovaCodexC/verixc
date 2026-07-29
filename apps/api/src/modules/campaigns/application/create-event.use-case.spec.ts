@@ -32,6 +32,7 @@ const validInput = {
   selectionMethod: "BLOCKCHAIN" as const,
   digitCount: 3,
   maxBuyersPerNumber: 5,
+  numberPrice: 2,
 };
 
 describe("CreateEventUseCase", () => {

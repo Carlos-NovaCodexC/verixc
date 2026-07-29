@@ -7,7 +7,7 @@ import { ChangeEventStatusUseCase } from "./change-event-status.use-case";
 const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
-  maxBuyersPerNumber: 5, createdAt: new Date(), updatedAt: new Date(),
+  maxBuyersPerNumber: 5, numberPrice: 2, createdAt: new Date(), updatedAt: new Date(),
 };
 
 const baseCampaign = {

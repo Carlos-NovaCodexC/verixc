@@ -92,6 +92,7 @@ export const copy = {
     eventDateLabel: "Fecha y hora",
     selectionMethodLabel: "Método de selección",
     digitCountLabel: "Cantidad de dígitos",
+    numberPriceLabel: "Precio por número",
     maxBuyersPerNumberLabel: "Máximo de compradores por número",
     maxBuyersCustomOption: "Personalizado",
     save: "Guardar",

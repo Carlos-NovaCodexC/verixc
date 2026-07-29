@@ -33,6 +33,7 @@ describe("PrismaEventRepository (integración)", () => {
       selectionMethod: "BLOCKCHAIN",
       digitCount: 3,
       maxBuyersPerNumber: 5,
+      numberPrice: 2,
     });
     eventId = created.id;
     expect(created.status).toBe("BORRADOR");

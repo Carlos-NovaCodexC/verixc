@@ -10,6 +10,7 @@ export interface UpdateEventInput {
   selectionMethod: SelectionMethod;
   digitCount: number;
   maxBuyersPerNumber: number;
+  numberPrice: number;
 }
 
 @Injectable()

@@ -16,6 +16,7 @@ interface Event {
   eventDate: string;
   selectionMethod: SelectionMethod;
   digitCount: number;
+  numberPrice: number;
   maxBuyersPerNumber: number;
 }
 
@@ -35,6 +36,7 @@ export function EventFormScreen() {
   const [eventDate, setEventDate] = useState("");
   const [selectionMethod, setSelectionMethod] = useState<SelectionMethod>("BLOCKCHAIN");
   const [digitCount, setDigitCount] = useState(2);
+  const [numberPrice, setNumberPrice] = useState(1);
   const [maxBuyersPreset, setMaxBuyersPreset] = useState<string>("1");
   const [customMaxBuyers, setCustomMaxBuyers] = useState(1);
 
@@ -46,6 +48,7 @@ export function EventFormScreen() {
       setEventDate(event.eventDate.slice(0, 16));
       setSelectionMethod(event.selectionMethod);
       setDigitCount(event.digitCount);
+      setNumberPrice(event.numberPrice);
       if ((MAX_BUYERS_PRESETS as readonly string[]).includes(String(event.maxBuyersPerNumber))) {
         setMaxBuyersPreset(String(event.maxBuyersPerNumber));
       } else {
@@ -64,6 +67,7 @@ export function EventFormScreen() {
         eventDate: new Date(eventDate).toISOString(),
         selectionMethod,
         digitCount,
+        numberPrice,
         maxBuyersPerNumber,
       });
       return isEditing
@@ -150,6 +154,21 @@ export function EventFormScreen() {
             <option value={3}>3 dígitos (000-999)</option>
             <option value={4}>4 dígitos (0000-9999)</option>
           </select>
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-text-secondary" htmlFor="numberPrice">
+            {copy.events.numberPriceLabel}
+          </label>
+          <input
+            id="numberPrice"
+            type="number"
+            min={0.000001}
+            step="any"
+            value={numberPrice}
+            onChange={(e) => setNumberPrice(Number(e.target.value))}
+            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            required
+          />
         </div>
         <div>
           <label className="mb-1 block text-sm text-text-secondary" htmlFor="maxBuyersPerNumber">

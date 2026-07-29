@@ -12,6 +12,7 @@ export interface CreateEventInput {
   selectionMethod: SelectionMethod;
   digitCount: number;
   maxBuyersPerNumber: number;
+  numberPrice: number;
 }
 
 @Injectable()

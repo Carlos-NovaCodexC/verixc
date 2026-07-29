@@ -109,6 +109,7 @@ describe("CampaignsController (e2e)", () => {
         selectionMethod: "BLOCKCHAIN",
         digitCount: 3,
         maxBuyersPerNumber: 5,
+        numberPrice: 2,
       },
     });
 

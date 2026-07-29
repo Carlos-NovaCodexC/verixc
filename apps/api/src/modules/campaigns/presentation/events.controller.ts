@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsString, Min, MaxLength } from "class-validator";
+import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsNumber, IsString, Min, MaxLength } from "class-validator";
 import { Role } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
@@ -20,6 +20,7 @@ class EventBodyDto {
   @IsIn(["BLOCKCHAIN", "LOTTERY"]) selectionMethod!: SelectionMethod;
   @IsIn([2, 3, 4]) digitCount!: number;
   @IsInt() @Min(1) maxBuyersPerNumber!: number;
+  @IsNumber() @Min(0.000001) numberPrice!: number;
 }
 
 class ChangeEventStatusDto {
