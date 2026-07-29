@@ -1,0 +1,38 @@
+import { Order, OrderCurrency, OrderStatus, OrderWithNumbers } from "./order";
+
+export const ORDER_REPOSITORY = Symbol("OrderRepository");
+
+export interface ReserveOrderInput {
+  eventId: string;
+  numbers: number[];
+  maxBuyersPerNumber: number;
+  publicName: string;
+  whatsapp: string;
+  telegram: string | null;
+  email: string | null;
+  unitPrice: number;
+  currency: OrderCurrency;
+  expiresAt: Date;
+  ip: string | null;
+  userAgent: string | null;
+}
+
+export type ReserveOrderResult =
+  | { status: "created"; order: OrderWithNumbers }
+  | { status: "unavailable"; numbers: number[] };
+
+export interface OrderNumberRow {
+  number: number;
+  orderStatus: OrderStatus;
+  orderExpiresAt: Date;
+}
+
+export interface OrderRepository {
+  reserveOrder(input: ReserveOrderInput): Promise<ReserveOrderResult>;
+  findById(id: string): Promise<OrderWithNumbers | null>;
+  findByAccessToken(accessToken: string): Promise<OrderWithNumbers | null>;
+  listByEvent(eventId: string): Promise<Order[]>;
+  updateStatus(id: string, status: OrderStatus): Promise<Order>;
+  listNumbersByEvent(eventId: string): Promise<OrderNumberRow[]>;
+  findExpiredReserved(now: Date): Promise<Order[]>;
+}
