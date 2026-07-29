@@ -131,10 +131,67 @@ model Event {
   selectionMethod    SelectionMethod
   digitCount         Int
   maxBuyersPerNumber Int
+  numberPrice        Decimal         @db.Decimal(18, 6)
   status             EventStatus     @default(BORRADOR)
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
+  orders Order[]
+
   @@index([campaignId])
   @@index([status])
+}
+
+enum OrderStatus {
+  RESERVADA
+  PAGO_EN_VERIFICACION
+  APROBADA
+  RECHAZADA
+  EXPIRADA
+  CANCELADA
+  REQUIERE_REVISION
+}
+
+model Order {
+  id          String      @id @default(uuid())
+  accessToken String      @unique @default(uuid())
+  eventId     String
+  event       Event       @relation(fields: [eventId], references: [id])
+
+  publicName  String
+  whatsapp    String
+  telegram    String?
+  email       String?
+
+  quantity    Int
+  unitPrice   Decimal     @db.Decimal(18, 6)
+  totalValue  Decimal     @db.Decimal(18, 6)
+  currency    CampaignCurrency
+
+  status      OrderStatus @default(RESERVADA)
+  expiresAt   DateTime
+
+  ip          String?
+  userAgent   String?
+
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  numbers     OrderNumber[]
+
+  @@index([eventId, status])
+  @@index([accessToken])
+  @@index([expiresAt])
+  @@index([whatsapp])
+}
+
+model OrderNumber {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  eventId   String
+  number    Int
+  createdAt DateTime @default(now())
+
+  @@index([eventId, number])
 }
