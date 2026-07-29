@@ -138,6 +138,9 @@ export function CampaignDetailScreen() {
               {event.name} <span className="ml-2 text-xs text-text-secondary">{event.status}</span>
             </Link>
             <div className="flex gap-2">
+              <Link to={`/campaigns/${id}/events/${event.id}/orders`} className="text-sm text-brand-primary">
+                {copy.orders.viewOrdersLink}
+              </Link>
               {NEXT_EVENT_STATUS[event.status].map(({ status, label }) => (
                 <button
                   key={status}

@@ -10,6 +10,7 @@ vi.mock("../../shared/api/http-client", async () => {
 });
 
 import { apiFetch } from "../../shared/api/http-client";
+import { copy } from "../../shared/copy";
 import { AuthContext } from "../auth/hooks/AuthContext";
 import { CampaignDetailScreen } from "./CampaignDetailScreen";
 
@@ -58,6 +59,7 @@ describe("CampaignDetailScreen", () => {
 
     await waitFor(() => expect(screen.getByText("Festival Cripto")).toBeInTheDocument());
     expect(screen.getByText("Evento 1")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: copy.orders.viewOrdersLink })).toBeInTheDocument();
   });
 
   it("activa la campaña al hacer clic en Activar", async () => {
