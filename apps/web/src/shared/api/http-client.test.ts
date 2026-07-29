@@ -57,4 +57,22 @@ describe("apiFetch", () => {
     expect(options.headers.get("Authorization")).toBe("Bearer token-123");
     expect(options.body).toBe(formData);
   });
+
+  it("expone el cuerpo completo de la respuesta en ApiError.body", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 409,
+      statusText: "Conflict",
+      json: async () => ({ message: "números no disponibles", numbers: [5, 12] }),
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    try {
+      await apiFetch("/events/e1/orders");
+      throw new Error("no debió resolver");
+    } catch (error) {
+      expect(error).toBeInstanceOf(ApiError);
+      expect((error as ApiError).body).toEqual({ message: "números no disponibles", numbers: [5, 12] });
+    }
+  });
 });

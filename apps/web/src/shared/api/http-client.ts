@@ -10,6 +10,7 @@ export class ApiError extends Error {
   constructor(
     public readonly status: number,
     message: string,
+    public readonly body?: unknown,
   ) {
     super(message);
   }
@@ -25,7 +26,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
 
   if (!res.ok) {
     const body = await res.json().catch(() => ({ message: res.statusText }));
-    throw new ApiError(res.status, body.message ?? "error de red");
+    throw new ApiError(res.status, body.message ?? "error de red", body);
   }
   if (res.status === 204) return undefined as T;
   return res.json();
