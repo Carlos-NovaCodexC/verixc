@@ -31,4 +31,11 @@ describe("copy", () => {
   it("expone el link de navegación a Campañas en shell", () => {
     expect(copy.shell.campaignsLink).toBe("Campañas");
   });
+
+  it("expone los textos de órdenes y catálogo público", () => {
+    expect(copy.orders.listTitle).toBe("Órdenes");
+    expect(copy.orders.statusNames.RESERVADA).toBe("Reservada");
+    expect(copy.orders.expiresInLabel(4, 5)).toBe("Vence en 4:05");
+    expect(copy.public.catalogTitle).toBe("Campañas activas");
+  });
 });
