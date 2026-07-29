@@ -4,28 +4,40 @@ import { PrismaService } from "../../../core/prisma/prisma.service";
 import { Event, NewEvent, UpdatableEventFields } from "../domain/event";
 import { EventRepository } from "../domain/event.repository";
 
+// Prisma serializa columnas Decimal como instancias de Decimal.js, cuyo
+// toJSON() produce un string (no un number) al pasar por JSON.stringify —
+// sin esta conversión explícita, numberPrice llega al frontend como "2" en
+// vez de 2, rompiendo cualquier .toFixed()/aritmética aguas abajo.
+function toDomainEvent<T extends { numberPrice: unknown }>(raw: T): T & { numberPrice: number } {
+  return { ...raw, numberPrice: Number(raw.numberPrice) };
+}
+
 @Injectable()
 export class PrismaEventRepository implements EventRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
   async create(input: NewEvent): Promise<Event> {
-    return this.prisma.event.create({ data: input }) as unknown as Promise<Event>;
+    const event = await this.prisma.event.create({ data: input });
+    return toDomainEvent(event) as unknown as Event;
   }
 
   async findById(id: string): Promise<Event | null> {
-    return this.prisma.event.findUnique({ where: { id } }) as unknown as Promise<Event | null>;
+    const event = await this.prisma.event.findUnique({ where: { id } });
+    return event ? (toDomainEvent(event) as unknown as Event) : null;
   }
 
   async listByCampaign(campaignId: string): Promise<Event[]> {
-    return this.prisma.event.findMany({
+    const events = await this.prisma.event.findMany({
       where: { campaignId },
       orderBy: { createdAt: "asc" },
-    }) as unknown as Promise<Event[]>;
+    });
+    return events.map((e) => toDomainEvent(e)) as unknown as Event[];
   }
 
   async update(id: string, patch: Partial<UpdatableEventFields>): Promise<Event> {
     const data: Prisma.EventUpdateInput = patch;
-    return this.prisma.event.update({ where: { id }, data }) as unknown as Promise<Event>;
+    const event = await this.prisma.event.update({ where: { id }, data });
+    return toDomainEvent(event) as unknown as Event;
   }
 
   async delete(id: string): Promise<void> {

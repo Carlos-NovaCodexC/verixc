@@ -3,6 +3,16 @@ import { PrismaService } from "../../../core/prisma/prisma.service";
 import { Order, OrderStatus, OrderWithNumbers } from "../domain/order";
 import { OrderNumberRow, OrderRepository, ReserveOrderInput, ReserveOrderResult } from "../domain/order.repository";
 
+// Prisma serializa columnas Decimal como instancias de Decimal.js, cuyo
+// toJSON() produce un string (no un number) al pasar por JSON.stringify —
+// sin esta conversión explícita, unitPrice/totalValue llegan al frontend
+// como "2"/"4" en vez de 2/4, rompiendo cualquier .toFixed() aguas abajo.
+function toDomainOrder<T extends { unitPrice: unknown; totalValue: unknown }>(
+  raw: T,
+): T & { unitPrice: number; totalValue: number } {
+  return { ...raw, unitPrice: Number(raw.unitPrice), totalValue: Number(raw.totalValue) };
+}
+
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
@@ -58,33 +68,37 @@ export class PrismaOrderRepository implements OrderRepository {
         include: { numbers: { select: { number: true } } },
       });
 
-      return { status: "created", order } as unknown as ReserveOrderResult;
+      return { status: "created", order: toDomainOrder(order) } as unknown as ReserveOrderResult;
     });
   }
 
   async findById(id: string): Promise<OrderWithNumbers | null> {
-    return this.prisma.order.findUnique({
+    const order = await this.prisma.order.findUnique({
       where: { id },
       include: { numbers: { select: { number: true } } },
-    }) as unknown as Promise<OrderWithNumbers | null>;
+    });
+    return order ? (toDomainOrder(order) as unknown as OrderWithNumbers) : null;
   }
 
   async findByAccessToken(accessToken: string): Promise<OrderWithNumbers | null> {
-    return this.prisma.order.findUnique({
+    const order = await this.prisma.order.findUnique({
       where: { accessToken },
       include: { numbers: { select: { number: true } } },
-    }) as unknown as Promise<OrderWithNumbers | null>;
+    });
+    return order ? (toDomainOrder(order) as unknown as OrderWithNumbers) : null;
   }
 
   async listByEvent(eventId: string): Promise<Order[]> {
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where: { eventId },
       orderBy: { createdAt: "desc" },
-    }) as unknown as Promise<Order[]>;
+    });
+    return orders.map((o) => toDomainOrder(o)) as unknown as Order[];
   }
 
   async updateStatus(id: string, status: OrderStatus): Promise<Order> {
-    return this.prisma.order.update({ where: { id }, data: { status } }) as unknown as Promise<Order>;
+    const order = await this.prisma.order.update({ where: { id }, data: { status } });
+    return toDomainOrder(order) as unknown as Order;
   }
 
   async listNumbersByEvent(eventId: string): Promise<OrderNumberRow[]> {
@@ -100,8 +114,9 @@ export class PrismaOrderRepository implements OrderRepository {
   }
 
   async findExpiredReserved(now: Date): Promise<Order[]> {
-    return this.prisma.order.findMany({
+    const orders = await this.prisma.order.findMany({
       where: { status: "RESERVADA", expiresAt: { lt: now } },
-    }) as unknown as Promise<Order[]>;
+    });
+    return orders.map((o) => toDomainOrder(o)) as unknown as Order[];
   }
 }
