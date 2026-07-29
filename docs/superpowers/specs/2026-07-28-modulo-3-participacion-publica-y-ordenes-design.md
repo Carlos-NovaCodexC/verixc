@@ -51,9 +51,10 @@ Todas las demás decisiones de este documento son internas, reversibles, y sin i
 ```prisma
 model Event {
   // ...campos existentes sin cambios...
-  numberPrice Decimal @db.Decimal(18, 6)   // precio por número, en la moneda de la Campaign
+  numberPrice        Decimal @db.Decimal(18, 6)   // precio por número, en la moneda de la Campaign
+  salesCutoffMinutes Int     @default(120)          // ver sección 11 — margen de corte de ventas antes del sorteo
 
-  orders      Order[]
+  orders             Order[]
 }
 ```
 
@@ -155,7 +156,8 @@ application/
                                   de verdad de disponibilidad, ver sección 4)
   get-order-by-token.use-case.ts    — público, lookup por accessToken (404 si no existe)
   list-orders-by-event.use-case.ts  — admin
-  get-available-numbers.use-case.ts — público, lista de números agotados (no el rango completo)
+  get-available-numbers.use-case.ts — público, ocupación por número: cuántos compradores activos
+                                  tiene cada número con al menos 1 (no solo los agotados) — ver sección 11
 infrastructure/
   prisma-order.repository.ts        — implementa el lock de advisory (código exacto abajo)
   turnstile-verification.service.ts — valida el token de Cloudflare Turnstile (llamada server-to-server)
@@ -230,11 +232,12 @@ async reserveOrder(input: ReserveOrderInput): Promise<Order> {
 
 **Antes de abrir la transacción**, `reserve-order.use-case.ts` valida en este orden (fail-fast, no gastar una transacción de DB en una solicitud inválida o de bot):
 1. El evento existe y `status === ACTIVA`.
-2. Los números están dentro de `[0, 10^digitCount)`, sin duplicados dentro de la misma orden.
-3. La cantidad de números solicitados no supera `MAX_NUMBERS_PER_ORDER = 50` (hallazgo de la autorrevisión: el rate limiting de la sección 7 acota la *frecuencia* de solicitudes, no el *tamaño* de una sola — sin este tope, un único request con CAPTCHA válido podría pedir los 10.000 números de un evento de 4 dígitos de una vez. 50 es generoso para un comprador legítimo mayorista y acota el daño de un solo abuso; valor reversible vía constante, no vía migración).
-4. El token de Turnstile es válido.
-5. `unitPrice`/`totalValue`/`currency` se calculan como snapshot de `Event.numberPrice`/`Campaign.currency` en ese momento.
-6. `expiresAt = now() + ORDER_RESERVATION_MINUTES minutos` (variable de entorno, default `15` — ver sección 8).
+2. **El margen de corte de ventas no ha pasado** — `now() < eventDate - salesCutoffMinutes` (ver sección 11). Si ya pasó, `ConflictException("las ventas para este evento ya cerraron")`, mismo tipo de error que el chequeo de `status`.
+3. Los números están dentro de `[0, 10^digitCount)`, sin duplicados dentro de la misma orden.
+4. La cantidad de números solicitados no supera `MAX_NUMBERS_PER_ORDER = 50` (hallazgo de la autorrevisión: el rate limiting de la sección 7 acota la *frecuencia* de solicitudes, no el *tamaño* de una sola — sin este tope, un único request con CAPTCHA válido podría pedir los 10.000 números de un evento de 4 dígitos de una vez. 50 es generoso para un comprador legítimo mayorista y acota el daño de un solo abuso; valor reversible vía constante, no vía migración).
+5. El token de Turnstile es válido.
+6. `unitPrice`/`totalValue`/`currency` se calculan como snapshot de `Event.numberPrice`/`Campaign.currency` en ese momento.
+7. `expiresAt = now() + ORDER_RESERVATION_MINUTES minutos` (variable de entorno, default `15` — ver sección 8).
 
 **Endpoints:**
 - `POST /events/:eventId/orders` — público, sin auth, throttle `{ limit: 3, ttl: 300_000 }` propio (sobrescribe el global solo en esta ruta), requiere token de Turnstile en el body.
@@ -242,7 +245,7 @@ async reserveOrder(input: ReserveOrderInput): Promise<Order> {
 - `GET /events/:eventId/orders` — `SUPER_ADMIN` + `OPERATOR`.
 - `PATCH /orders/:id/cancel` — `SUPER_ADMIN` + `OPERATOR`.
 - `GET /public/campaigns`, `GET /public/campaigns/:id`, `GET /public/events/:id` — catálogo, solo `status: ACTIVA`, sin auth, sin exponer campañas/eventos en otros estados.
-- `GET /public/events/:id/numbers` — lista de números **agotados** únicamente (no el rango completo); el frontend calcula "disponibles = rango completo menos agotados".
+- `GET /public/events/:id/numbers` — ocupación por número: `{ number, count }[]`, solo para números con al menos 1 comprador activo (no el rango completo — ver sección 11). El frontend compara `count` contra `maxBuyersPerNumber` para decidir si un número está agotado, parcialmente ocupado, o libre.
 
 **Auditoría:** `reserve-order` (`ORDER_CREATED`), `cancel-order` (`ORDER_CANCELLED`), `expire-orders` (`ORDER_EXPIRED`, un registro por orden expirada en el barrido) — mismo patrón `RecordAuditEventUseCase` de Módulo 1/2.
 
@@ -270,7 +273,7 @@ async reserveOrder(input: ReserveOrderInput): Promise<Order> {
 **Pantallas públicas** (`apps/web/src/features/public/`):
 - **`PublicCatalogScreen`** (`/participar`) — campañas `ACTIVA` desde `GET /public/campaigns`.
 - **`PublicCampaignScreen`** (`/participar/:campaignId`) — datos de la campaña + sus eventos `ACTIVA`.
-- **`PublicEventScreen`** (`/participar/:campaignId/:eventId`) — grilla de números (rango completo calculado en el cliente desde `digitCount`, cruzado contra `GET /public/events/:id/numbers`), selección múltiple con total corriente (`cantidad × numberPrice`), formulario (nombre público, WhatsApp, Telegram opcional, correo opcional), widget de Turnstile, botón "Crear orden". Si el backend responde 409, se muestran los números que dejaron de estar disponibles y se refresca la grilla sin perder la selección todavía válida.
+- **`PublicEventScreen`** (`/participar/:campaignId/:eventId`) — ver sección 11 para el rediseño de la selección de números (campo de texto + carrito, no grilla) y el gate de cierre de ventas. Total corriente (`cantidad × numberPrice`), formulario (nombre público, WhatsApp, Telegram opcional, correo opcional), widget de Turnstile, botón "Crear orden". Si el backend responde 409, se muestran los números que dejaron de estar disponibles y se refresca la ocupación sin perder la selección todavía válida.
 - **`OrderConfirmationScreen`** (`/ordenes/:accessToken`) — `GET /orders/:accessToken`: estado, números, total, cuenta regresiva hasta `expiresAt` si `RESERVADA`. Sin CTA de pago todavía — Módulo 4 la agrega a esta misma pantalla.
 
 **Integración de Turnstile:** sin SDK oficial de React — se carga el script vanilla de Cloudflare y se renderiza vía `window.turnstile.render(...)` en un `useEffect`, evitando sumar una dependencia npm no oficial para algo resoluble en pocas líneas.
@@ -311,7 +314,50 @@ TDD real (rojo→verde), mismo estándar de Módulos 1-2 (ejecución real del si
 - Analíticas de administrador — Módulo 9. Internacionalización más allá de español — Módulo 10.
 - Notificaciones al participante (WhatsApp/email) tras crear la orden — no forma parte del alcance descrito ni de VERIXC.docx §9-14.
 - Device fingerprinting más allá de rate limiting por IP — decidido explícitamente que no aplica.
+- **División del premio entre compradores múltiples de un número ganador** — cuando `maxBuyersPerNumber > 1` y el número ganador tiene más de un comprador, el premio se reparte entre todos ellos. Es una nota para Módulo 6 (Entrega de premios), documentada aquí porque el hallazgo surgió durante el checkpoint de validación manual de este módulo — **no se implementa nada de esto en Módulo 3**, la mecánica de reserva/repetición de números no cambia.
+- Cancelación forzada de órdenes `RESERVADA` al llegar el margen de corte de ventas (sección 11) — se dejan expirar por el mecanismo de expiración de 15 minutos ya existente, decidido explícitamente para no duplicar lógica de cierre de ciclo de vida de la orden.
 
 ## 10. Checkpoint de validación
 
 Este módulo **cae** dentro del checkpoint de validación manual obligatoria de CLAUDE.md sección 9. A diferencia de Módulos 4 y 5 (que validan transacciones blockchain reales, PDF y hash del sorteo), el checkpoint de Módulo 3 se enfoca en el ciclo de vida completo de la orden y la reserva con datos reales — detallado en la sección 8 — sin necesitar todavía el entorno de blockchain/pagos, que entra en Módulo 4.
+
+## 11. Cambios de diseño post-checkpoint (decididos durante la validación manual)
+
+Dos cambios decididos por el usuario durante su primera pasada del checkpoint de validación manual (sección 10), antes de darlo por cerrado. Ambos son aditivos: no reabren el mecanismo de lock de advisory de la sección 5 (que sigue siendo la única fuente de verdad de disponibilidad), ni el resto de Módulo 2.
+
+### 11.1 Selección de números por texto en vez de grilla clickeable
+
+**Motivo:** la grilla de botones (un `<button>` por número del rango completo, hasta 10.000 para `digitCount=4`) era la limitación "UI mínima funcional" ya documentada como aceptada en la sección 6 original, con la nota explícita de que Módulo 8 la rediseñaría. El checkpoint manual adelantó parte de ese rediseño: un campo de texto donde el participante escribe el número que quiere es más usable de inmediato y evita el problema de rendimiento de renderizar miles de botones, sin esperar a Módulo 8.
+
+**Diseño:**
+- Un campo de texto (no `<select>`, no grilla) donde el participante escribe el número (acepta con o sin padding — `"7"` o `"07"` para `digitCount=2` — se normaliza internamente al entero y se **muestra** siempre con padding) y un botón "Agregar".
+- Al agregar un número, el frontend consulta la ocupación actual (`GET /public/events/:id/numbers`, ver sección 11.2) para decidir:
+  1. **Agotado** (`count >= maxBuyersPerNumber`): se rechaza agregarlo, mensaje claro de que ya no está disponible. No se agrega al carrito.
+  2. **Parcialmente ocupado** (`0 < count < maxBuyersPerNumber`): se agrega igual, con un aviso visible junto al número en el carrito (ej. "Este número ya fue elegido por 1 de 2 cupos disponibles").
+  3. **Libre** (`count === 0`, o el número no aparece en la respuesta): se agrega sin aviso.
+  4. **Ya está en el carrito**: se rechaza agregarlo de nuevo (evita duplicados sin sentido en la misma orden — el backend ya rechaza duplicados en `validateOrderQuantity`, esto es solo la UX equivalente en el cliente).
+  5. **Fuera de rango** (`< 0` o `>= 10^digitCount`) o no numérico: se rechaza con un mensaje de rango válido.
+- El carrito lista los números agregados, cada uno con su aviso si aplica y un botón "Quitar" (reemplaza el toggle de clic que tenía la grilla).
+- El backend sigue siendo la fuente de verdad final: esta validación en el cliente es solo UX (evita que el participante llegue al final del formulario para enterarse de un rechazo evitable); el 409 real de `reserve-order` con la lista de números no disponibles (sección 5) sigue existiendo tal cual y sigue siendo lo que realmente decide qué se reserva.
+- El mecanismo de lock de advisory (sección 5) **no cambia en absoluto** — este es un cambio de superficie (UI/UX del frontend), no de la lógica de reserva.
+
+### 11.2 `GET /public/events/:id/numbers` pasa de lista de agotados a ocupación por número
+
+**Motivo:** el diseño anterior (número agotado o no) no alcanza para mostrar "ya fue elegido por 1 de 2 cupos" — se necesita el conteo real, no solo el booleano de si llegó al límite.
+
+**Diseño:** `GetAvailableNumbersUseCase` devuelve `{ number: number; count: number }[]`, solo para números con `count >= 1` (mismo principio de respuesta dispersa que ya usaba el diseño anterior — no se listan los miles de números sin ninguna orden activa). `count` se calcula reutilizando `isHoldingNumber` exactamente igual que antes (sección 4/5) — el cambio es qué se hace con el resultado (contar en vez de solo comparar contra el máximo), no la regla de qué cuenta como "fila activa". El nombre del caso de uso y del endpoint no cambian, solo la forma de la respuesta.
+
+### 11.3 Margen de corte de ventas (`salesCutoffMinutes`)
+
+**Motivo:** sin un corte, sería posible reservar números minutos antes del sorteo, generando confusión operativa (órdenes que nunca llegan a pagarse a tiempo, o que compiten con el cálculo del resultado). VERIXC.docx no define un valor específico — se deja configurable por evento, con un default razonable.
+
+**Diseño:**
+- `Event.salesCutoffMinutes Int @default(120)` (2 horas) — migración aditiva, ver sección 4. Igual que `numberPrice` (Módulo 2 no tenía este campo), se hila a través de `NewEvent`/`UpdatableEventFields`, `CreateEventUseCase`/`UpdateEventUseCase`, y `EventBodyDto` del controller — mismo patrón ya usado para `numberPrice`, tratado como campo requerido de punta a punta (no opcional a nivel de dominio, aunque la columna tenga un default de Postgres que sí mantiene compatibilidad con filas ya sembradas por tests/fixtures que crean `Event` directo vía Prisma sin pasar por el caso de uso).
+- `reserve-order.use-case.ts` valida `now() < eventDate - salesCutoffMinutes` como paso 2 de la validación pre-transacción (ver sección 5, lista actualizada) — mismo tipo de error (`ConflictException`) que el chequeo de `status === ACTIVA`, mensaje "las ventas para este evento ya cerraron".
+- **No se agrega cancelación forzada de órdenes `RESERVADA` al llegar el corte** — decisión explícita del usuario. Una orden reservada antes del corte sigue su ciclo normal: si no se paga, el barrido de expiración de 15 minutos (sección 5, ya existente) la libera muchísimo antes de la hora real del sorteo. Agregar una segunda ruta de cierre de ciclo de vida (cutoff → cancelación) sería lógica nueva y redundante para un caso que el mecanismo existente ya cubre con margen de sobra.
+- Frontend admin (`EventFormScreen`, Módulo 2): nuevo campo `salesCutoffMinutes`, con `120` como valor inicial visible en el formulario de creación (no un campo oculto con default silencioso).
+- Frontend público (`PublicEventScreen`): si `now() >= eventDate - salesCutoffMinutes`, se muestra un mensaje claro ("Las ventas para este evento ya cerraron") en vez del formulario de compra — mismo dato (`eventDate`, `salesCutoffMinutes`) que ya devuelve `GET /public/events/:id` sin cambios adicionales al endpoint, ya que el controller público serializa el objeto `Event` completo del dominio. Este chequeo del cliente es puramente informativo/UX; la fuente de verdad sigue siendo la validación del backend en `reserve-order`.
+
+### 11.4 Testing de estos cambios
+
+Mismo estándar TDD real (rojo→verde) que el resto del módulo (sección 8). Rigor proporcional: el chequeo de cutoff en `reserve-order.use-case.ts` toca la pieza de mayor riesgo del módulo (comparte código con la validación ya sujeta a rigor máximo) — se prueba con casos unitarios explícitos (antes del corte permite, exactamente en el borde y después del corte rechaza) más regresión completa de la suite de concurrencia/anti-bot/expiración ya existente, ejecutada de nuevo sin mocks para confirmar que sigue intacta. El resto (UI de carrito, campo de formulario admin) lleva revisión simple de una sola ronda, ejecutando el sistema real (navegador real, no solo tests).

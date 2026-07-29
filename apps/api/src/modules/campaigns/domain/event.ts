@@ -11,6 +11,7 @@ export interface Event {
   digitCount: number;
   maxBuyersPerNumber: number;
   numberPrice: number;
+  salesCutoffMinutes: number;
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;
@@ -25,6 +26,7 @@ export interface NewEvent {
   digitCount: number;
   maxBuyersPerNumber: number;
   numberPrice: number;
+  salesCutoffMinutes: number;
 }
 
 export interface UpdatableEventFields {
@@ -35,6 +37,7 @@ export interface UpdatableEventFields {
   digitCount: number;
   maxBuyersPerNumber: number;
   numberPrice: number;
+  salesCutoffMinutes: number;
   status: EventStatus;
 }
 

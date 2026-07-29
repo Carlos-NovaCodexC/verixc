@@ -59,6 +59,8 @@ describe("EventFormScreen", () => {
     await user.clear(numberPriceInput);
     await user.type(numberPriceInput, "2");
     await user.selectOptions(screen.getByLabelText(/máximo de compradores/i), "5");
+    // El margen de corte de ventas ya arranca en 120 (2 horas), visible por defecto.
+    expect(screen.getByLabelText(/margen de corte de ventas/i)).toHaveValue(120);
     await user.click(screen.getByRole("button", { name: /guardar/i }));
 
     await waitFor(() => expect(screen.getByText("detalle de campaña")).toBeInTheDocument());
@@ -73,6 +75,7 @@ describe("EventFormScreen", () => {
           selectionMethod: "BLOCKCHAIN",
           digitCount: 3,
           numberPrice: 2,
+          salesCutoffMinutes: 120,
           maxBuyersPerNumber: 5,
         }),
       }),

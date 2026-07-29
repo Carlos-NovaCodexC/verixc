@@ -10,7 +10,7 @@ export class GetAvailableNumbersUseCase {
     @Inject(EVENT_REPOSITORY) private readonly eventRepository: EventRepository,
   ) {}
 
-  async execute(eventId: string): Promise<number[]> {
+  async execute(eventId: string): Promise<{ number: number; count: number }[]> {
     const event = await this.eventRepository.findById(eventId);
     if (!event) throw new NotFoundException("evento no encontrado");
 
@@ -23,8 +23,6 @@ export class GetAvailableNumbersUseCase {
       holdingCounts.set(row.number, (holdingCounts.get(row.number) ?? 0) + 1);
     }
 
-    return [...holdingCounts.entries()]
-      .filter(([, count]) => count >= event.maxBuyersPerNumber)
-      .map(([number]) => number);
+    return [...holdingCounts.entries()].map(([number, count]) => ({ number, count }));
   }
 }

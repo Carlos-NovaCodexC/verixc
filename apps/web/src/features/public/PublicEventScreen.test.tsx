@@ -39,7 +39,14 @@ function resolveCaptcha(token: string) {
 }
 
 const activeEventFixture = {
-  id: "e1", name: "Evento 1", prizeDescription: "100 USDT", digitCount: 2, numberPrice: 2, maxBuyersPerNumber: 1,
+  id: "e1",
+  name: "Evento 1",
+  prizeDescription: "100 USDT",
+  digitCount: 2,
+  numberPrice: 2,
+  maxBuyersPerNumber: 2,
+  eventDate: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
+  salesCutoffMinutes: 120,
 };
 
 // TanStack Query no garantiza que las dos queryFn de esta pantalla (evento y
@@ -56,12 +63,19 @@ function mockApiByPath(handlers: Record<string, () => unknown>) {
   });
 }
 
+async function addNumber(user: ReturnType<typeof userEvent.setup>, value: string) {
+  const input = screen.getByLabelText(/^número$/i);
+  await user.clear(input);
+  await user.type(input, value);
+  await user.click(screen.getByRole("button", { name: /agregar/i }));
+}
+
 describe("PublicEventScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it("permite seleccionar números, muestra el total, y crea la orden", async () => {
+  it("permite escribir un número disponible, agregarlo sin aviso, muestra el total, y crea la orden", async () => {
     mockApiByPath({
       "/public/events/e1": () => activeEventFixture,
       "/public/events/e1/numbers": () => [],
@@ -71,9 +85,11 @@ describe("PublicEventScreen", () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "05" }));
-    await user.click(screen.getByRole("button", { name: "12" }));
+    await addNumber(user, "5");
+    await addNumber(user, "12");
 
+    expect(screen.getByText("05")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
     expect(screen.getByText(/Total: 4.00/)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/nombre público/i), "Ana");
@@ -99,6 +115,82 @@ describe("PublicEventScreen", () => {
     );
   });
 
+  it("rechaza agregar un número agotado (alcanzó maxBuyersPerNumber), con mensaje claro", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [{ number: 5, count: 2 }],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    await addNumber(user, "05");
+
+    expect(screen.getByText(/ese número ya no está disponible/i)).toBeInTheDocument();
+    expect(screen.queryByText("05")).not.toBeInTheDocument();
+  });
+
+  it("permite agregar un número parcialmente ocupado, con un aviso visible", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [{ number: 7, count: 1 }],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    await addNumber(user, "7");
+
+    expect(screen.getByText("07")).toBeInTheDocument();
+    expect(screen.getByText(/ya fue elegido por 1 de 2 cupos disponibles/i)).toBeInTheDocument();
+  });
+
+  it("rechaza agregar el mismo número dos veces", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    await addNumber(user, "5");
+    await addNumber(user, "5");
+
+    expect(screen.getByText(/ese número ya está en tu lista/i)).toBeInTheDocument();
+    expect(screen.getAllByText("05")).toHaveLength(1);
+  });
+
+  it("rechaza un número fuera de rango para el digitCount del evento", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    await addNumber(user, "150");
+
+    expect(screen.getByText(/el número debe estar entre 0 y 99/i)).toBeInTheDocument();
+  });
+
+  it("permite quitar un número ya agregado", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    await addNumber(user, "5");
+    expect(screen.getByText("05")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /quitar/i }));
+    expect(screen.queryByText("05")).not.toBeInTheDocument();
+  });
+
   it("el botón de crear orden está deshabilitado sin números seleccionados o sin CAPTCHA resuelto", async () => {
     mockApiByPath({
       "/public/events/e1": () => activeEventFixture,
@@ -116,7 +208,7 @@ describe("PublicEventScreen", () => {
       "/public/events/e1": () => activeEventFixture,
       "/public/events/e1/numbers": () => {
         numbersCallCount += 1;
-        return numbersCallCount === 1 ? [] : [5];
+        return numbersCallCount === 1 ? [] : [{ number: 5, count: 1 }];
       },
       "/events/e1/orders": () => new ApiError(409, "números no disponibles", { numbers: [5] }),
     });
@@ -124,7 +216,7 @@ describe("PublicEventScreen", () => {
     const user = userEvent.setup();
 
     await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: "05" }));
+    await addNumber(user, "5");
     await user.type(screen.getByLabelText(/nombre público/i), "Ana");
     await user.type(screen.getByLabelText(/whatsapp/i), "+50688887777");
     resolveCaptcha("captcha-token");
@@ -132,5 +224,38 @@ describe("PublicEventScreen", () => {
     await user.click(screen.getByRole("button", { name: /crear orden/i }));
 
     await waitFor(() => expect(screen.getByText(/algunos números ya no están disponibles/i)).toBeInTheDocument());
+  });
+
+  it("muestra un mensaje de ventas cerradas y oculta el formulario cuando el margen de corte ya pasó", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({
+        ...activeEventFixture,
+        eventDate: new Date(Date.now() + 30 * 60_000).toISOString(),
+        salesCutoffMinutes: 120,
+      }),
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.getByText(/las ventas para este evento ya cerraron/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/nombre público/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^número$/i)).not.toBeInTheDocument();
+  });
+
+  it("muestra el formulario normalmente cuando el margen de corte todavía no llega", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({
+        ...activeEventFixture,
+        eventDate: new Date(Date.now() + 3 * 60 * 60_000).toISOString(),
+        salesCutoffMinutes: 120,
+      }),
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.queryByText(/las ventas para este evento ya cerraron/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/nombre público/i)).toBeInTheDocument();
   });
 });

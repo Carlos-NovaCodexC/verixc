@@ -8,8 +8,9 @@ import { ReserveOrderUseCase } from "./reserve-order.use-case";
 
 const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
-  eventDate: new Date(), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
-  maxBuyersPerNumber: 1, numberPrice: 2, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  eventDate: new Date(Date.now() + 24 * 60 * 60_000), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
+  maxBuyersPerNumber: 1, numberPrice: 2, salesCutoffMinutes: 120,
+  status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 const baseCampaign = {
@@ -85,6 +86,33 @@ describe("ReserveOrderUseCase", () => {
       deps.orderRepository, deps.eventRepository, deps.campaignRepository, deps.turnstileVerification, deps.recordAuditEvent,
     );
     await expect(useCase.execute(validInput)).rejects.toThrow(ConflictException);
+  });
+
+  it("lanza ConflictException si el margen de corte de ventas ya pasó", async () => {
+    const deps = makeDeps();
+    // eventDate en 30 min, salesCutoffMinutes de 120 min => el corte fue hace 90 min.
+    deps.eventRepository.findById.mockResolvedValue({
+      ...baseEvent, eventDate: new Date(Date.now() + 30 * 60_000), salesCutoffMinutes: 120,
+    });
+    const useCase = new ReserveOrderUseCase(
+      deps.orderRepository, deps.eventRepository, deps.campaignRepository, deps.turnstileVerification, deps.recordAuditEvent,
+    );
+    await expect(useCase.execute(validInput)).rejects.toThrow(ConflictException);
+    await expect(useCase.execute(validInput)).rejects.toThrow("las ventas para este evento ya cerraron");
+    expect(deps.orderRepository.reserveOrder).not.toHaveBeenCalled();
+  });
+
+  it("permite reservar si el margen de corte de ventas todavía no llega", async () => {
+    const deps = makeDeps();
+    // eventDate en 3 horas, salesCutoffMinutes de 120 min => el corte es en 1 hora.
+    deps.eventRepository.findById.mockResolvedValue({
+      ...baseEvent, eventDate: new Date(Date.now() + 3 * 60 * 60_000), salesCutoffMinutes: 120,
+    });
+    const useCase = new ReserveOrderUseCase(
+      deps.orderRepository, deps.eventRepository, deps.campaignRepository, deps.turnstileVerification, deps.recordAuditEvent,
+    );
+    const result = await useCase.execute(validInput);
+    expect(result.id).toBe("order-1");
   });
 
   it("lanza BadRequestException si el CAPTCHA es inválido, sin reservar nada", async () => {

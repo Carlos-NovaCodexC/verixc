@@ -6,7 +6,8 @@ import { GetAvailableNumbersUseCase } from "./get-available-numbers.use-case";
 const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(), selectionMethod: "BLOCKCHAIN" as const, digitCount: 2,
-  maxBuyersPerNumber: 2, numberPrice: 2, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  maxBuyersPerNumber: 2, numberPrice: 2, salesCutoffMinutes: 120,
+  status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 function makeDeps(numbersRows: { number: number; orderStatus: string; orderExpiresAt: Date }[]) {
@@ -23,16 +24,24 @@ function makeDeps(numbersRows: { number: number; orderStatus: string; orderExpir
 }
 
 describe("GetAvailableNumbersUseCase", () => {
-  it("marca agotado un número que alcanzó maxBuyersPerNumber con filas activas", async () => {
+  it("devuelve el conteo de filas activas de un número (aunque no haya alcanzado maxBuyersPerNumber)", async () => {
+    const { eventRepository, orderRepository } = makeDeps([
+      { number: 10, orderStatus: "RESERVADA", orderExpiresAt: new Date(Date.now() + 60_000) },
+    ]);
+    const useCase = new GetAvailableNumbersUseCase(orderRepository, eventRepository);
+    expect(await useCase.execute("event-1")).toEqual([{ number: 10, count: 1 }]);
+  });
+
+  it("suma varias filas activas del mismo número en un solo conteo", async () => {
     const { eventRepository, orderRepository } = makeDeps([
       { number: 10, orderStatus: "RESERVADA", orderExpiresAt: new Date(Date.now() + 60_000) },
       { number: 10, orderStatus: "RESERVADA", orderExpiresAt: new Date(Date.now() + 60_000) },
     ]);
     const useCase = new GetAvailableNumbersUseCase(orderRepository, eventRepository);
-    expect(await useCase.execute("event-1")).toEqual([10]);
+    expect(await useCase.execute("event-1")).toEqual([{ number: 10, count: 2 }]);
   });
 
-  it("no marca agotado un número cuya única reserva ya venció", async () => {
+  it("no incluye un número cuya única reserva ya venció", async () => {
     const { eventRepository, orderRepository } = makeDeps([
       { number: 20, orderStatus: "RESERVADA", orderExpiresAt: new Date(Date.now() - 60_000) },
     ]);
@@ -40,7 +49,7 @@ describe("GetAvailableNumbersUseCase", () => {
     expect(await useCase.execute("event-1")).toEqual([]);
   });
 
-  it("no marca agotado un número cuyas filas son CANCELADA/RECHAZADA/EXPIRADA", async () => {
+  it("no incluye un número cuyas filas son CANCELADA/RECHAZADA/EXPIRADA", async () => {
     const { eventRepository, orderRepository } = makeDeps([
       { number: 30, orderStatus: "CANCELADA", orderExpiresAt: new Date(Date.now() + 60_000) },
       { number: 30, orderStatus: "RECHAZADA", orderExpiresAt: new Date(Date.now() + 60_000) },

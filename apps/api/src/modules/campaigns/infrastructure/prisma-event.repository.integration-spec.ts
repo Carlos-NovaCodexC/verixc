@@ -34,6 +34,7 @@ describe("PrismaEventRepository (integración)", () => {
       digitCount: 3,
       maxBuyersPerNumber: 5,
       numberPrice: 2,
+      salesCutoffMinutes: 120,
     });
     eventId = created.id;
     expect(created.status).toBe("BORRADOR");

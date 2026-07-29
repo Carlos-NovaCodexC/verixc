@@ -17,3 +17,4 @@ apps/web/playwright-report/
 apps/web/blob-report/
 apps/web/playwright/.cache/
 apps/api/uploads/
+.playwright-mcp/

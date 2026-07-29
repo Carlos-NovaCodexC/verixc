@@ -33,6 +33,7 @@ const validInput = {
   digitCount: 3,
   maxBuyersPerNumber: 5,
   numberPrice: 2,
+  salesCutoffMinutes: 120,
 };
 
 describe("CreateEventUseCase", () => {

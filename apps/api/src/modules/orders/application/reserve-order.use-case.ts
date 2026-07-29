@@ -35,6 +35,9 @@ export class ReserveOrderUseCase {
     if (!event) throw new NotFoundException("evento no encontrado");
     if (event.status !== "ACTIVA") throw new ConflictException("el evento no está activo");
 
+    const salesCutoffAt = new Date(event.eventDate.getTime() - event.salesCutoffMinutes * 60_000);
+    if (new Date() >= salesCutoffAt) throw new ConflictException("las ventas para este evento ya cerraron");
+
     validateOrderQuantity(input.numbers);
     for (const number of input.numbers) validateNumberInRange(number, event.digitCount);
 

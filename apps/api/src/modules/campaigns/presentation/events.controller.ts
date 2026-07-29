@@ -21,6 +21,7 @@ class EventBodyDto {
   @IsIn([2, 3, 4]) digitCount!: number;
   @IsInt() @Min(1) maxBuyersPerNumber!: number;
   @IsNumber() @Min(0.000001) numberPrice!: number;
+  @IsInt() @Min(0) salesCutoffMinutes!: number;
 }
 
 class ChangeEventStatusDto {

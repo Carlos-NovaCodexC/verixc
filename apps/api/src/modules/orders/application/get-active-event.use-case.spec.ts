@@ -5,7 +5,7 @@ import { GetActiveEventUseCase } from "./get-active-event.use-case";
 const activeEvent = {
   id: "e1", campaignId: "c1", name: "x", prizeDescription: "x", eventDate: new Date(),
   selectionMethod: "BLOCKCHAIN" as const, digitCount: 3, maxBuyersPerNumber: 1, numberPrice: 2,
-  status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  salesCutoffMinutes: 120, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 describe("GetActiveEventUseCase", () => {

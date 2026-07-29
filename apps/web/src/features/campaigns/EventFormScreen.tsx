@@ -17,6 +17,7 @@ interface Event {
   selectionMethod: SelectionMethod;
   digitCount: number;
   numberPrice: number;
+  salesCutoffMinutes: number;
   maxBuyersPerNumber: number;
 }
 
@@ -38,6 +39,7 @@ export function EventFormScreen() {
   const [selectionMethod, setSelectionMethod] = useState<SelectionMethod>("BLOCKCHAIN");
   const [digitCount, setDigitCount] = useState(2);
   const [numberPrice, setNumberPrice] = useState(1);
+  const [salesCutoffMinutes, setSalesCutoffMinutes] = useState(120);
   const [maxBuyersPreset, setMaxBuyersPreset] = useState<string>("1");
   const [customMaxBuyers, setCustomMaxBuyers] = useState(1);
 
@@ -51,6 +53,7 @@ export function EventFormScreen() {
       setSelectionMethod(event.selectionMethod);
       setDigitCount(event.digitCount);
       setNumberPrice(event.numberPrice);
+      setSalesCutoffMinutes(event.salesCutoffMinutes);
       if ((MAX_BUYERS_PRESETS as readonly string[]).includes(String(event.maxBuyersPerNumber))) {
         setMaxBuyersPreset(String(event.maxBuyersPerNumber));
       } else {
@@ -70,6 +73,7 @@ export function EventFormScreen() {
         selectionMethod,
         digitCount,
         numberPrice,
+        salesCutoffMinutes,
         maxBuyersPerNumber,
       });
       return isEditing
@@ -188,6 +192,21 @@ export function EventFormScreen() {
             step="any"
             value={numberPrice}
             onChange={(e) => setNumberPrice(Number(e.target.value))}
+            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            required
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-text-secondary" htmlFor="salesCutoffMinutes">
+            {copy.events.salesCutoffMinutesLabel}
+          </label>
+          <input
+            id="salesCutoffMinutes"
+            type="number"
+            min={0}
+            step={1}
+            value={salesCutoffMinutes}
+            onChange={(e) => setSalesCutoffMinutes(Number(e.target.value))}
             className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
             required
           />

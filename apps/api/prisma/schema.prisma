@@ -132,6 +132,7 @@ model Event {
   digitCount         Int
   maxBuyersPerNumber Int
   numberPrice        Decimal         @db.Decimal(18, 6)
+  salesCutoffMinutes Int             @default(120)
   status             EventStatus     @default(BORRADOR)
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt

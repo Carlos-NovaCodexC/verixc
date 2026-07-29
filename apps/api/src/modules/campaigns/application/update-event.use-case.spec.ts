@@ -6,12 +6,14 @@ import { UpdateEventUseCase } from "./update-event.use-case";
 const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "old", prizeDescription: "old",
   eventDate: new Date("2026-01-01"), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
-  maxBuyersPerNumber: 5, numberPrice: 2, status: "BORRADOR" as const, createdAt: new Date(), updatedAt: new Date(),
+  maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120, status: "BORRADOR" as const,
+  createdAt: new Date(), updatedAt: new Date(),
 };
 
 const updateInput = {
   name: "nuevo", prizeDescription: "old", eventDate: new Date("2026-01-01"),
   selectionMethod: "BLOCKCHAIN" as const, digitCount: 3, maxBuyersPerNumber: 5, numberPrice: 2,
+  salesCutoffMinutes: 120,
 };
 
 function makeRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {

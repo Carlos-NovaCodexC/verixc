@@ -30,8 +30,13 @@ test("camino dorado público: elegir números, completar el formulario, y crear 
   await page.goto(`/participar/x/${eventId}`);
   await expect(page.getByText("Evento e2e público")).toBeVisible();
 
-  await page.getByRole("button", { name: "05" }).click();
-  await page.getByRole("button", { name: "12" }).click();
+  await page.getByLabel(/^número$/i).fill("5");
+  await page.getByRole("button", { name: /agregar/i }).click();
+  await page.getByLabel(/^número$/i).fill("12");
+  await page.getByRole("button", { name: /agregar/i }).click();
+
+  await expect(page.getByText("05")).toBeVisible();
+  await expect(page.getByText("12")).toBeVisible();
 
   await page.getByLabel(/nombre público/i).fill("Participante E2E");
   await page.getByLabel(/whatsapp/i).fill("+50688887777");

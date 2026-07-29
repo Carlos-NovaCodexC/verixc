@@ -11,6 +11,7 @@ export interface UpdateEventInput {
   digitCount: number;
   maxBuyersPerNumber: number;
   numberPrice: number;
+  salesCutoffMinutes: number;
 }
 
 @Injectable()
