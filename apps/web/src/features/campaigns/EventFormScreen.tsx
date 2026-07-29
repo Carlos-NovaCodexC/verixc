@@ -34,6 +34,7 @@ export function EventFormScreen() {
   const [name, setName] = useState("");
   const [prizeDescription, setPrizeDescription] = useState("");
   const [eventDate, setEventDate] = useState("");
+  const [eventTime, setEventTime] = useState("");
   const [selectionMethod, setSelectionMethod] = useState<SelectionMethod>("BLOCKCHAIN");
   const [digitCount, setDigitCount] = useState(2);
   const [numberPrice, setNumberPrice] = useState(1);
@@ -45,7 +46,8 @@ export function EventFormScreen() {
       const event = eventQuery.data;
       setName(event.name);
       setPrizeDescription(event.prizeDescription);
-      setEventDate(event.eventDate.slice(0, 16));
+      setEventDate(event.eventDate.slice(0, 10));
+      setEventTime(event.eventDate.slice(11, 16));
       setSelectionMethod(event.selectionMethod);
       setDigitCount(event.digitCount);
       setNumberPrice(event.numberPrice);
@@ -64,7 +66,7 @@ export function EventFormScreen() {
       const body = JSON.stringify({
         name,
         prizeDescription,
-        eventDate: new Date(eventDate).toISOString(),
+        eventDate: new Date(`${eventDate}T${eventTime}`).toISOString(),
         selectionMethod,
         digitCount,
         numberPrice,
@@ -113,15 +115,35 @@ export function EventFormScreen() {
             required
           />
         </div>
+        {/* Fecha y hora en inputs separados, no un solo type="datetime-local":
+            en Chromium, tras el 4º dígito del año el foco no avanza al
+            segmento de hora (sí avanza correctamente día->mes->año). Un
+            usuario que teclea la fecha y sigue tecleando la hora sin pausar
+            ve esos dígitos absorbidos por el año, dejando la hora vacía y
+            el campo entero inválido — confirmado tanto en este componente
+            como en un <input> nativo sin React de por medio. */}
         <div>
           <label className="mb-1 block text-sm text-text-secondary" htmlFor="eventDate">
             {copy.events.eventDateLabel}
           </label>
           <input
             id="eventDate"
-            type="datetime-local"
+            type="date"
             value={eventDate}
             onChange={(e) => setEventDate(e.target.value)}
+            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            required
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-sm text-text-secondary" htmlFor="eventTime">
+            {copy.events.eventTimeLabel}
+          </label>
+          <input
+            id="eventTime"
+            type="time"
+            value={eventTime}
+            onChange={(e) => setEventTime(e.target.value)}
             className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
             required
           />

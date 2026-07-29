@@ -42,8 +42,50 @@ test("camino dorado: crear campaña con imagen, crear evento, y verlo en el deta
   const eventName = `Sorteo E2E ${Date.now()}`;
   await page.getByLabel("Nombre").fill(eventName);
   await page.getByLabel("Premio").fill("100 USDT");
-  await page.getByLabel("Fecha y hora").fill("2026-12-01T20:00");
+  await page.getByLabel("Fecha").fill("2026-12-01");
+  await page.getByLabel("Hora").fill("20:00");
   await page.getByLabel("Máximo de compradores por número").selectOption("5");
+  await page.getByRole("button", { name: /guardar/i }).click();
+
+  await expect(page).toHaveURL(/\/campaigns\/[^/]+$/);
+  await expect(page.getByText(eventName)).toBeVisible();
+});
+
+test("crear evento: teclear la fecha y hora dígito por dígito (como un usuario real) permite guardar", async ({ page }) => {
+  const email = `e2e-eventdate-${Date.now()}@verixc.local`;
+  const temporaryPassword = seedSuperAdmin(email);
+  await completeFirstLogin(page, email, temporaryPassword);
+
+  await page.getByRole("link", { name: "Campañas" }).click();
+  await page.getByRole("link", { name: "Crear campaña" }).click();
+  const campaignName = `Campaña fecha e2e ${Date.now()}`;
+  await page.getByLabel("Nombre").fill(campaignName);
+  await page.getByLabel("Descripción").fill("Campaña para probar el bug de fecha/hora tecleada.");
+  await page.getByLabel("Reglas").fill("Reglas de prueba.");
+  await page.getByRole("button", { name: /guardar/i }).click();
+  await expect(page).toHaveURL(/\/campaigns\/[^/]+$/);
+
+  await page.getByRole("link", { name: "Crear evento" }).click();
+  await expect(page).toHaveURL(/\/campaigns\/[^/]+\/events\/new$/);
+
+  const eventName = `Evento fecha e2e ${Date.now()}`;
+  await page.getByLabel("Nombre").fill(eventName);
+  await page.getByLabel("Premio").fill("10 USDT");
+
+  // Simula lo que hace un usuario real: hacer clic en cada campo y teclear
+  // dígito por dígito, en vez de usar page.fill() (que asigna el valor de
+  // golpe vía CDP y nunca reproduce el bug real que motivó este test — ver
+  // el comentario de root cause en EventFormScreen.tsx). Con el datetime-local
+  // combinado original, esta misma secuencia dejaba el campo "hora" vacío
+  // porque el foco nunca avanzaba del año a la hora; con Fecha y Hora
+  // separados, cada campo tiene sus propios segmentos y no hay adónde
+  // "fugarse" los dígitos de uno al otro.
+  await page.getByLabel("Fecha").click();
+  await page.keyboard.type("01122026"); // día=01, mes=12, año=2026
+
+  await page.getByLabel("Hora").click();
+  await page.keyboard.type("0800p"); // hora=08, minutos=00, p.m.
+
   await page.getByRole("button", { name: /guardar/i }).click();
 
   await expect(page).toHaveURL(/\/campaigns\/[^/]+$/);
