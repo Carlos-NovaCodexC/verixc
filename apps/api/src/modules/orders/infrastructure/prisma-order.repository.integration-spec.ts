@@ -91,3 +91,105 @@ describe("PrismaOrderRepository (integración) — operaciones básicas", () => 
     await prisma.order.update({ where: { id: orderId }, data: { expiresAt: new Date(Date.now() + 15 * 60_000) } });
   });
 });
+
+describe("PrismaOrderRepository.reserveOrder", () => {
+  let prisma: PrismaService;
+  let repository: PrismaOrderRepository;
+  let campaignId: string;
+  let eventId: string;
+
+  beforeAll(async () => {
+    prisma = new PrismaService();
+    await prisma.$connect();
+    repository = new PrismaOrderRepository(prisma);
+
+    const campaign = await prisma.campaign.create({
+      data: { name: "Campaña reserva", description: "desc", currency: "USDT_BEP20", rules: "reglas" },
+    });
+    campaignId = campaign.id;
+  });
+
+  afterAll(async () => {
+    await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
+    await prisma.$disconnect();
+  });
+
+  async function createEvent(maxBuyersPerNumber: number) {
+    return prisma.event.create({
+      data: {
+        campaignId,
+        name: `Evento reserva ${Date.now()}-${Math.floor(Math.random() * 1e6)}`,
+        prizeDescription: "100 USDT",
+        eventDate: new Date("2026-12-01T20:00:00Z"),
+        selectionMethod: "BLOCKCHAIN",
+        digitCount: 3,
+        maxBuyersPerNumber,
+        numberPrice: 2,
+      },
+    });
+  }
+
+  function baseInput(eventId: string, numbers: number[], maxBuyersPerNumber: number) {
+    return {
+      eventId,
+      numbers,
+      maxBuyersPerNumber,
+      publicName: "Ana",
+      whatsapp: "+50688887777",
+      telegram: null,
+      email: null,
+      unitPrice: 2,
+      currency: "USDT_BEP20" as const,
+      expiresAt: new Date(Date.now() + 15 * 60_000),
+      ip: null,
+      userAgent: null,
+    };
+  }
+
+  it("crea la orden y sus números cuando hay cupo disponible", async () => {
+    const event = await createEvent(1);
+    const result = await repository.reserveOrder(baseInput(event.id, [10, 11], 1));
+    expect(result.status).toBe("created");
+    if (result.status === "created") {
+      expect(result.order.numbers.map((n) => n.number).sort()).toEqual([10, 11]);
+    }
+  });
+
+  it("rechaza sin escribir nada si algún número ya está en su límite", async () => {
+    const event = await createEvent(1);
+    const first = await repository.reserveOrder(baseInput(event.id, [20], 1));
+    expect(first.status).toBe("created");
+
+    const second = await repository.reserveOrder(baseInput(event.id, [20, 21], 1));
+    expect(second).toEqual({ status: "unavailable", numbers: [20] });
+
+    const rows = await repository.listNumbersByEvent(event.id);
+    expect(rows.filter((r) => r.number === 21)).toHaveLength(0);
+  });
+
+  it("permite repetición de números hasta maxBuyersPerNumber, y bloquea al llegar al límite", async () => {
+    const event = await createEvent(2);
+    const first = await repository.reserveOrder(baseInput(event.id, [30], 2));
+    expect(first.status).toBe("created");
+    const second = await repository.reserveOrder(baseInput(event.id, [30], 2));
+    expect(second.status).toBe("created");
+    const third = await repository.reserveOrder(baseInput(event.id, [30], 2));
+    expect(third).toEqual({ status: "unavailable", numbers: [30] });
+  });
+
+  it("PRUEBA DE CONCURRENCIA REAL: 10 reservas simultáneas del mismo número con maxBuyersPerNumber=1 — exactamente 1 debe tener éxito", async () => {
+    const event = await createEvent(1);
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => repository.reserveOrder(baseInput(event.id, [77], 1))),
+    );
+
+    const created = results.filter((r) => r.status === "created");
+    const unavailable = results.filter((r) => r.status === "unavailable");
+    expect(created).toHaveLength(1);
+    expect(unavailable).toHaveLength(9);
+
+    const rows = await repository.listNumbersByEvent(event.id);
+    expect(rows.filter((r) => r.number === 77)).toHaveLength(1);
+  });
+});
