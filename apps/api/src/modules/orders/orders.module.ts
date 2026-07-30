@@ -38,5 +38,6 @@ import { PublicCatalogController } from "./presentation/public-catalog.controlle
     ListActiveEventsByCampaignUseCase,
     GetActiveEventUseCase,
   ],
+  exports: [ORDER_REPOSITORY],
 })
 export class OrdersModule {}

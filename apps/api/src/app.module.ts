@@ -10,6 +10,7 @@ import { AuthModule } from "./modules/auth/auth.module";
 import { UsersModule } from "./modules/users/users.module";
 import { CampaignsModule } from "./modules/campaigns/campaigns.module";
 import { OrdersModule } from "./modules/orders/orders.module";
+import { PaymentsModule } from "./modules/payments/payments.module";
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { OrdersModule } from "./modules/orders/orders.module";
     UsersModule,
     CampaignsModule,
     OrdersModule,
+    PaymentsModule,
   ],
   controllers: [HealthController],
 })

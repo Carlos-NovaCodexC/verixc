@@ -88,6 +88,7 @@ import { AuthController } from "./presentation/auth.controller";
   ],
   exports: [
     REFRESH_TOKEN_REPOSITORY,
+    STEP_UP_TOKEN_REPOSITORY,
     NOTIFICATION_PORT,
     AccessTokenService,
     PendingAuthTokenService,
