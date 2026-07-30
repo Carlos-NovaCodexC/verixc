@@ -19,6 +19,7 @@ interface Event {
   numberPrice: number;
   salesCutoffMinutes: number;
   maxBuyersPerNumber: number;
+  receivingWalletAddress: string | null;
 }
 
 export function EventFormScreen() {
@@ -43,6 +44,13 @@ export function EventFormScreen() {
   const [maxBuyersPreset, setMaxBuyersPreset] = useState<string>("1");
   const [customMaxBuyers, setCustomMaxBuyers] = useState(1);
 
+  const [walletInput, setWalletInput] = useState("");
+  const [walletSaved, setWalletSaved] = useState<string | null>(null);
+  const [walletError, setWalletError] = useState<string | null>(null);
+  const [showStepUpModal, setShowStepUpModal] = useState(false);
+  const [stepUpCode, setStepUpCode] = useState("");
+  const [stepUpError, setStepUpError] = useState<string | null>(null);
+
   useEffect(() => {
     if (eventQuery.data) {
       const event = eventQuery.data;
@@ -60,6 +68,8 @@ export function EventFormScreen() {
         setMaxBuyersPreset("custom");
         setCustomMaxBuyers(event.maxBuyersPerNumber);
       }
+      setWalletSaved(event.receivingWalletAddress);
+      setWalletInput(event.receivingWalletAddress ?? "");
     }
   }, [eventQuery.data]);
 
@@ -86,6 +96,48 @@ export function EventFormScreen() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     saveMutation.mutate();
+  }
+
+  const saveWalletMutation = useMutation({
+    mutationFn: async () => {
+      const { stepUpToken } = await apiFetch<{ stepUpToken: string }>("/auth/step-up/verify", {
+        method: "POST",
+        body: JSON.stringify({ code: stepUpCode }),
+      });
+      return apiFetch<{ receivingWalletAddress: string }>(
+        `/campaigns/${campaignId}/events/${eventId}/receiving-wallet`,
+        { method: "PATCH", body: JSON.stringify({ stepUpToken, receivingWalletAddress: walletInput }) },
+      );
+    },
+    onSuccess: (data) => {
+      setWalletSaved(data.receivingWalletAddress);
+      setShowStepUpModal(false);
+      setStepUpCode("");
+      setStepUpError(null);
+    },
+    onError: () => setStepUpError(copy.events.stepUpInvalidCode),
+  });
+
+  function handleOpenStepUp(event: FormEvent) {
+    event.preventDefault();
+    setWalletError(null);
+    if (!walletInput.trim()) {
+      setWalletError(copy.events.receivingWalletLabel);
+      return;
+    }
+    setShowStepUpModal(true);
+  }
+
+  function handleStepUpSubmit(event: FormEvent) {
+    event.preventDefault();
+    setStepUpError(null);
+    saveWalletMutation.mutate();
+  }
+
+  function handleCancelStepUp() {
+    setShowStepUpModal(false);
+    setStepUpCode("");
+    setStepUpError(null);
   }
 
   return (
@@ -253,6 +305,64 @@ export function EventFormScreen() {
           {saveMutation.isPending ? copy.events.saving : copy.events.save}
         </button>
       </form>
+
+      <div className="mt-6 max-w-lg">
+        <form onSubmit={handleOpenStepUp} className="space-y-2">
+          <label className="mb-1 block text-sm text-text-secondary" htmlFor="receivingWalletAddress">
+            {copy.events.receivingWalletLabel}
+          </label>
+          <input
+            id="receivingWalletAddress"
+            value={walletInput}
+            onChange={(e) => setWalletInput(e.target.value)}
+            disabled={!isEditing}
+            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary disabled:opacity-50"
+          />
+          {!isEditing && <p className="text-xs text-text-secondary">{copy.events.receivingWalletDisabledNote}</p>}
+          {walletError && <p className="text-xs text-warning">{walletError}</p>}
+          {walletSaved && <p className="text-xs text-text-secondary">{copy.events.walletSaved}</p>}
+          {isEditing && (
+            <button type="submit" className="rounded border border-white/10 px-4 py-2 text-sm text-text-primary">
+              {copy.events.saveWalletButton}
+            </button>
+          )}
+        </form>
+      </div>
+
+      {showStepUpModal && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black/50 px-4">
+          <form onSubmit={handleStepUpSubmit} className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
+            <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.events.stepUpTitle}</h2>
+            <label className="mb-1 block text-sm text-text-secondary" htmlFor="stepUpCode">
+              {copy.events.stepUpCodeLabel}
+            </label>
+            <input
+              id="stepUpCode"
+              value={stepUpCode}
+              onChange={(e) => setStepUpCode(e.target.value)}
+              className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary"
+              required
+            />
+            {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={handleCancelStepUp}
+                className="w-full rounded border border-white/10 py-2 text-text-primary"
+              >
+                {copy.events.stepUpCancel}
+              </button>
+              <button
+                type="submit"
+                disabled={saveWalletMutation.isPending}
+                className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
+              >
+                {saveWalletMutation.isPending ? copy.events.savingWallet : copy.events.stepUpConfirm}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
     </AppShell>
   );
 }
