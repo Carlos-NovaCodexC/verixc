@@ -1358,7 +1358,7 @@ git commit -m "feat: add FinalizeEventDrawUseCase shared between BLOCKCHAIN and 
 - Consumes: `EventDrawRepository` (Tarea 5), `EventRepository.findById` (existente), `OrderRepository.existsApprovedByEvent`/`findApprovedByEventAndNumber` (Tarea 6), `BscRpcClient.getLatestFinalizedBlockCrossChecked` (Tarea 4), `computeWinningNumber` (Tarea 2), `FinalizeEventDrawUseCase` (Tarea 8), `RecordAuditEventUseCase` (existente).
 - Produces: `RunEventDrawUseCase.execute(eventId: string): Promise<void>` — consumido por `EventDrawScheduler` (Tarea 11).
 
-- [ ] **Step 1: Escribir los tests que fallan**
+- [x] **Step 1: Escribir los tests que fallan**
 
 ```ts
 // apps/api/src/modules/lottery/application/run-event-draw.use-case.spec.ts
@@ -1528,12 +1528,12 @@ describe("RunEventDrawUseCase", () => {
 });
 ```
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && npx jest run-event-draw.use-case.spec.ts`
 Expected: FAIL — `Cannot find module './run-event-draw.use-case'`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 ```ts
 // apps/api/src/modules/lottery/application/run-event-draw.use-case.ts
@@ -1626,12 +1626,12 @@ export class RunEventDrawUseCase {
 }
 ```
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `npx jest run-event-draw.use-case.spec.ts`
 Expected: PASS — los 7 tests en verde.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
