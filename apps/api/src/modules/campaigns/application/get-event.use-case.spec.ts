@@ -12,7 +12,7 @@ describe("GetEventUseCase", () => {
   it("devuelve el evento si existe y pertenece a la campaña", async () => {
     const eventRepository = {
       create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent), listByCampaign: jest.fn(),
-      update: jest.fn(), delete: jest.fn(),
+      update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
     } as jest.Mocked<EventRepository>;
 
     const useCase = new GetEventUseCase(eventRepository);
@@ -22,7 +22,7 @@ describe("GetEventUseCase", () => {
   it("lanza NotFoundException si pertenece a otra campaña", async () => {
     const eventRepository = {
       create: jest.fn(), findById: jest.fn().mockResolvedValue({ ...baseEvent, campaignId: "otra" }),
-      listByCampaign: jest.fn(), update: jest.fn(), delete: jest.fn(),
+      listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
     } as jest.Mocked<EventRepository>;
 
     const useCase = new GetEventUseCase(eventRepository);

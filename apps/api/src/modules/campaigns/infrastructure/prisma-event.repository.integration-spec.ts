@@ -47,4 +47,9 @@ describe("PrismaEventRepository (integración)", () => {
     const updated = await repository.update(eventId, { status: "ACTIVA" });
     expect(updated.status).toBe("ACTIVA");
   });
+
+  it("updateReceivingWalletAddress actualiza solo ese campo", async () => {
+    const updated = await repository.updateReceivingWalletAddress(eventId, "0xNuevaWallet00000000000000000000000000");
+    expect(updated.receivingWalletAddress).toBe("0xNuevaWallet00000000000000000000000000");
+  });
 });

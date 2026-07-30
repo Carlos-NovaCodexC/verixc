@@ -5,6 +5,7 @@ import { NotificationPort, SecurityAlertEvent } from "../domain/notification.por
 const SUBJECTS: Record<SecurityAlertEvent["type"], string> = {
   BACKUP_CODE_USED: "VERIXC: uso de código de respaldo 2FA",
   REFRESH_TOKEN_REUSE_DETECTED: "VERIXC: reuso de sesión detectado (posible robo)",
+  RECEIVING_WALLET_CHANGED: "VERIXC: wallet receptora cambiada en un evento",
 };
 
 @Injectable()
@@ -25,7 +26,20 @@ export class ResendNotificationAdapter implements NotificationPort {
       from: this.fromEmail,
       to: this.toEmail,
       subject: SUBJECTS[event.type],
-      text: `Cuenta: ${event.userEmail}\nEvento: ${event.type}\nMomento: ${event.occurredAt.toISOString()}`,
+      text: this.buildBody(event),
     });
+  }
+
+  private buildBody(event: SecurityAlertEvent): string {
+    if (event.type === "RECEIVING_WALLET_CHANGED") {
+      return [
+        `Cuenta: ${event.userEmail}`,
+        `Evento: ${event.eventName} (${event.eventId})`,
+        `Wallet anterior: ${event.previousAddress ?? "(sin configurar)"}`,
+        `Wallet nueva: ${event.newAddress}`,
+        `Momento: ${event.occurredAt.toISOString()}`,
+      ].join("\n");
+    }
+    return `Cuenta: ${event.userEmail}\nEvento: ${event.type}\nMomento: ${event.occurredAt.toISOString()}`;
   }
 }

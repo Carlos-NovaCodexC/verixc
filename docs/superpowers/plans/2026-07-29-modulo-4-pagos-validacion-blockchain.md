@@ -1921,10 +1921,12 @@ export class SetReceivingWalletUseCase {
 }
 ```
 
+**Corrección aplicada durante la ejecución (hallazgo de rigor máximo):** el código de arriba no envuelve `sendSecurityAlert` en `try/catch` — un fallo real de Resend (API caída, clave inválida) haría que `execute()` lance y la operación parezca fallida al admin, aunque la wallet y la auditoría ya se guardaron. `refresh-token.use-case.ts` (Módulo 1) ya establece el patrón correcto para `REFRESH_TOKEN_REUSE_DETECTED` — Task 9 lo replica: `try/catch` alrededor de `sendSecurityAlert`, `console.error` en el catch, sin relanzar, más un test explícito (`no falla la operación si el envío de la notificación falla`). El archivo real (`set-receiving-wallet.use-case.ts`) ya tiene la versión corregida; el bloque de arriba es la primera pasada, no la fuente de verdad.
+
 - [ ] **Step 7: Ejecutar y confirmar que pasa**
 
 Run: `npx jest set-receiving-wallet.use-case.spec.ts`
-Expected: PASS (4 tests).
+Expected: PASS (5 tests, incluido el de resiliencia a fallos de notificación agregado durante la ejecución).
 
 - [ ] **Step 8: Commit**
 

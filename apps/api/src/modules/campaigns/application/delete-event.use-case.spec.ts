@@ -12,7 +12,7 @@ const baseEvent = {
 function makeRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {
   return {
     create: jest.fn(), findById: jest.fn().mockResolvedValue({ ...baseEvent, status: "BORRADOR" }),
-    listByCampaign: jest.fn(), update: jest.fn(), delete: jest.fn(), ...overrides,
+    listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(), ...overrides,
   };
 }
 

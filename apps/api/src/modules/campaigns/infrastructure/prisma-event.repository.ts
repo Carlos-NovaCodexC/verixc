@@ -40,6 +40,11 @@ export class PrismaEventRepository implements EventRepository {
     return toDomainEvent(event) as unknown as Event;
   }
 
+  async updateReceivingWalletAddress(id: string, address: string): Promise<Event> {
+    const event = await this.prisma.event.update({ where: { id }, data: { receivingWalletAddress: address } });
+    return toDomainEvent(event) as unknown as Event;
+  }
+
   async delete(id: string): Promise<void> {
     await this.prisma.event.delete({ where: { id } });
   }

@@ -17,7 +17,7 @@ describe("ListEventsByCampaignUseCase", () => {
     } as jest.Mocked<CampaignRepository>;
     const eventRepository = {
       create: jest.fn(), findById: jest.fn(), listByCampaign: jest.fn().mockResolvedValue(events),
-      update: jest.fn(), delete: jest.fn(),
+      update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
     } as jest.Mocked<EventRepository>;
 
     const useCase = new ListEventsByCampaignUseCase(eventRepository, campaignRepository);
@@ -31,7 +31,7 @@ describe("ListEventsByCampaignUseCase", () => {
     } as jest.Mocked<CampaignRepository>;
     const eventRepository = {
       create: jest.fn(), findById: jest.fn(), listByCampaign: jest.fn(),
-      update: jest.fn(), delete: jest.fn(),
+      update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
     } as jest.Mocked<EventRepository>;
 
     const useCase = new ListEventsByCampaignUseCase(eventRepository, campaignRepository);

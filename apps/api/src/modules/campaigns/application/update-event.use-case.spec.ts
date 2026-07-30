@@ -20,7 +20,7 @@ function makeRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): 
   return {
     create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent),
     listByCampaign: jest.fn(), update: jest.fn().mockResolvedValue({ ...baseEvent, name: "nuevo" }),
-    delete: jest.fn(), ...overrides,
+    updateReceivingWalletAddress: jest.fn(), delete: jest.fn(), ...overrides,
   };
 }
 
