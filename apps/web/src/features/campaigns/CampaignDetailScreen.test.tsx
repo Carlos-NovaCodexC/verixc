@@ -93,4 +93,90 @@ describe("CampaignDetailScreen", () => {
     await waitFor(() => expect(screen.getByText("Evento borrador")).toBeInTheDocument());
     expect(screen.getAllByRole("button", { name: /eliminar/i })).toHaveLength(1);
   });
+
+  const lotteryEventDue = {
+    id: "e1", name: "Evento lotería", status: "ACTIVA",
+    eventDate: new Date(Date.now() - 60_000).toISOString(), selectionMethod: "LOTTERY",
+    lotteryName: "Lotería Nacional",
+  };
+
+  it("muestra el botón 'Registrar resultado' para un evento LOTTERY, ACTIVA, con eventDate ya pasada y sin sorteo completado, y prellena el nombre de lotería declarado", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(campaign)
+      .mockResolvedValueOnce([lotteryEventDue])
+      .mockResolvedValueOnce(undefined); // GET .../draw — sin EventDraw aún (cuerpo vacío real, ver Tarea 12)
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar resultado" })).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Registrar resultado" }));
+    expect(screen.getByLabelText(copy.lottery.lotteryNameLabel)).toHaveValue("Lotería Nacional");
+  });
+
+  it("no muestra el botón para un evento BLOCKCHAIN — solo aplica a LOTTERY", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(campaign)
+      .mockResolvedValueOnce([{ ...lotteryEventDue, selectionMethod: "BLOCKCHAIN" }]);
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento lotería")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Registrar resultado" })).not.toBeInTheDocument();
+  });
+
+  it("no muestra el botón para un evento LOTTERY cuya eventDate todavía no llega", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(campaign)
+      .mockResolvedValueOnce([{ ...lotteryEventDue, eventDate: new Date(Date.now() + 60 * 60_000).toISOString() }]);
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento lotería")).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Registrar resultado" })).not.toBeInTheDocument();
+  });
+
+  it("completa el flujo: abre el formulario, pide step-up, y al confirmar hace el PATCH correcto con stepUpToken real", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1" && !options) return Promise.resolve(campaign);
+      if (path === "/campaigns/c1/events") return Promise.resolve([lotteryEventDue]);
+      if (path === "/campaigns/c1/events/e1/draw" && !options) return Promise.resolve(undefined);
+      if (path === "/auth/step-up/verify") return Promise.resolve({ stepUpToken: "step-up-token-real" });
+      if (path === "/campaigns/c1/events/e1/draw/manual" && options?.method === "PATCH") return Promise.resolve({ winnersCount: 2 });
+      return Promise.reject(new Error(`ruta no mockeada en el test: ${path} ${options?.method ?? "GET"}`));
+    });
+    const user = userEvent.setup();
+    renderScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar resultado" })).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Registrar resultado" }));
+    await user.type(screen.getByLabelText(copy.lottery.winningNumberLabel), "07");
+    await user.clear(screen.getByLabelText(copy.lottery.lotteryNameLabel));
+    await user.type(screen.getByLabelText(copy.lottery.lotteryNameLabel), "Lotería Nacional");
+    await user.type(screen.getByLabelText(copy.lottery.officialUrlLabel), "https://loterianacional.example/resultados");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.lottery.stepUpCodeLabel), "123456");
+    await user.click(screen.getByRole("button", { name: copy.lottery.stepUpConfirm }));
+
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(
+      "/campaigns/c1/events/e1/draw/manual",
+      expect.objectContaining({
+        method: "PATCH",
+        body: JSON.stringify({
+          stepUpToken: "step-up-token-real", winningNumber: "07",
+          lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
+        }),
+      }),
+    ));
+  });
+
+  it("muestra el resumen de solo lectura cuando el sorteo ya está COMPLETADO, sin el botón de registrar", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(campaign)
+      .mockResolvedValueOnce([lotteryEventDue])
+      .mockResolvedValueOnce({ status: "COMPLETADO", winningNumber: "07", nextAttemptAt: null, winners: [{ orderId: "o1", publicName: "Ana" }] });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText(copy.lottery.winnersSummary("07", 1))).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: "Registrar resultado" })).not.toBeInTheDocument();
+  });
 });

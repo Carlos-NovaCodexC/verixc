@@ -213,7 +213,11 @@ export const copy = {
   lottery: {
     registerResultButton: "Registrar resultado",
     winningNumberLabel: "Número ganador",
-    referenceLabel: "Referencia / fuente del resultado oficial",
+    lotteryNameLabel: "Nombre de la lotería",
+    officialUrlLabel: "URL oficial del resultado",
+    screenshotLabel: "Captura de pantalla (opcional)",
+    uploadingScreenshot: "Subiendo…",
+    screenshotUploadError: "No se pudo subir la captura.",
     submitButton: "Continuar",
     submitting: "Guardando…",
     stepUpTitle: "Confirma tu identidad para registrar el resultado",
