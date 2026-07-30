@@ -352,7 +352,7 @@ git commit -m "feat: add getLatestFinalizedBlock to BscProviderClient"
 - Consumes: `BscProviderClient.getLatestFinalizedBlock()` (Tarea 3), `ANKR_PROVIDER_CLIENT`/`CHAINSTACK_PROVIDER_CLIENT` (ya inyectados en `BscRpcClient`, sin cambios).
 - Produces: `BscRpcClient.getLatestFinalizedBlockCrossChecked(): Promise<DrawBlockLookupResult>` — consumida por `RunEventDrawUseCase` (Tarea 9). `PaymentsModule` exporta `BscRpcClient` — consumido por `LotteryModule` (Tarea 11).
 
-- [ ] **Step 1: Escribir los tests que fallan**
+- [x] **Step 1: Escribir los tests que fallan**
 
 ```ts
 // apps/api/src/modules/payments/infrastructure/bsc-rpc.client.spec.ts (agregar este describe)
@@ -418,12 +418,12 @@ describe("BscRpcClient.getLatestFinalizedBlockCrossChecked", () => {
 
 (Los símbolos `ANKR_PROVIDER_CLIENT`/`CHAINSTACK_PROVIDER_CLIENT` importados arriba son solo para paridad con el resto del archivo si el spec existente los usa vía DI de Nest — si el spec de Módulo 4 instancia `BscRpcClient` directo con `new BscRpcClient(ankr, chainstack)` como en los ejemplos, seguir ese mismo patrón exacto.)
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && npx jest bsc-rpc.client.spec.ts`
 Expected: FAIL — `client.getLatestFinalizedBlockCrossChecked is not a function`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `apps/api/src/modules/payments/infrastructure/bsc-rpc.client.ts`, agregar el tipo de resultado:
 
@@ -468,12 +468,12 @@ Agregar el método a la clase `BscRpcClient` (mismo patrón `Promise.allSettled`
   }
 ```
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `npx jest bsc-rpc.client.spec.ts`
 Expected: PASS — los 5 tests en verde.
 
-- [ ] **Step 5: Exportar `BscRpcClient` desde `PaymentsModule`**
+- [x] **Step 5: Exportar `BscRpcClient` desde `PaymentsModule`**
 
 En `apps/api/src/modules/payments/payments.module.ts`, agregar el bloque `exports` que hoy no existe:
 
@@ -483,12 +483,12 @@ En `apps/api/src/modules/payments/payments.module.ts`, agregar el bloque `export
 
 (Se agrega como propiedad nueva del objeto `@Module({...})`, junto a `imports`/`controllers`/`providers` ya existentes — no se reordena nada más del archivo.)
 
-- [ ] **Step 6: Correr la suite completa de `payments` para confirmar que no hay regresión**
+- [x] **Step 6: Correr la suite completa de `payments` para confirmar que no hay regresión**
 
 Run: `npx jest src/modules/payments`
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/modules/payments
