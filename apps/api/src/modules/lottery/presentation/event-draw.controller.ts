@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Headers, Ip, Param, Patch, UseGuards } from "@nestjs/common";
-import { IsNotEmpty, IsString, Matches } from "class-validator";
+import { IsNotEmpty, IsOptional, IsString, IsUrl, Matches, MaxLength } from "class-validator";
 import { Role } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
@@ -12,7 +12,9 @@ import { RecordManualDrawResultUseCase } from "../application/record-manual-draw
 class RecordManualDrawResultDto {
   @IsString() @IsNotEmpty() stepUpToken!: string;
   @IsString() @Matches(/^\d+$/) winningNumber!: string;
-  @IsString() @IsNotEmpty() reference!: string;
+  @IsString() @IsNotEmpty() @MaxLength(200) lotteryName!: string;
+  @IsUrl() officialUrl!: string;
+  @IsOptional() @IsString() screenshotUrl?: string;
 }
 
 @Controller("campaigns/:campaignId/events/:eventId/draw")
@@ -34,7 +36,8 @@ export class EventDrawController {
     @Headers("user-agent") userAgent: string,
   ) {
     return this.recordManualDrawResult.execute({
-      campaignId, eventId, winningNumber: dto.winningNumber, reference: dto.reference,
+      campaignId, eventId, winningNumber: dto.winningNumber,
+      lotteryName: dto.lotteryName, officialUrl: dto.officialUrl, screenshotUrl: dto.screenshotUrl ?? null,
       actorUserId: actor.id, ip, userAgent,
     });
   }

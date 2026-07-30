@@ -22,7 +22,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(Date.now() + 24 * 60 * 60_000), selectionMethod: "BLOCKCHAIN" as const,
   digitCount: 2, maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120,
-  receivingWalletAddress: WALLET, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  receivingWalletAddress: WALLET, lotteryName: null, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 function makeDeps() {

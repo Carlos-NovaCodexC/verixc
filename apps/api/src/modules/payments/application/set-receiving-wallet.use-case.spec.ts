@@ -11,7 +11,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "Evento X", prizeDescription: "x",
   eventDate: new Date(), selectionMethod: "BLOCKCHAIN" as const, digitCount: 2,
   maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120,
-  receivingWalletAddress: null, status: "BORRADOR" as const, createdAt: new Date(), updatedAt: new Date(),
+  receivingWalletAddress: null, lotteryName: null, status: "BORRADOR" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 const baseActor = { id: "actor-1", email: "admin@verixc.local", passwordHash: "x", role: "SUPER_ADMIN" as const };

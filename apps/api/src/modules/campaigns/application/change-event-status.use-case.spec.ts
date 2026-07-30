@@ -8,7 +8,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
   maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120,
-  receivingWalletAddress: "0xWallet0000000000000000000000000000000",
+  receivingWalletAddress: "0xWallet0000000000000000000000000000000", lotteryName: null,
   createdAt: new Date(), updatedAt: new Date(),
 };
 

@@ -18,7 +18,9 @@ export interface EventDraw {
   sha256Hash: string | null;
   attemptCount: number;
   nextAttemptAt: Date | null;
-  manualReference: string | null;
+  lotteryName: string | null;
+  officialUrl: string | null;
+  screenshotUrl: string | null;
   enteredByUserId: string | null;
   drawnAt: Date | null;
   winners: EventDrawWinnerView[];
@@ -29,7 +31,9 @@ export interface CompleteDrawInput {
   blockNumber: bigint | null;
   blockHash: string | null;
   sha256Hash: string | null;
-  manualReference: string | null;
+  lotteryName: string | null;
+  officialUrl: string | null;
+  screenshotUrl: string | null;
   enteredByUserId: string | null;
   winnerOrderIds: string[];
 }

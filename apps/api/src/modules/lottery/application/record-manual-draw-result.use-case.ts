@@ -7,7 +7,9 @@ export interface RecordManualDrawResultInput {
   campaignId: string;
   eventId: string;
   winningNumber: string;
-  reference: string;
+  lotteryName: string;
+  officialUrl: string;
+  screenshotUrl: string | null;
   actorUserId: string;
   ip: string | null;
   userAgent: string | null;
@@ -46,7 +48,10 @@ export class RecordManualDrawResultUseCase {
       eventId: input.eventId,
       winningNumber: input.winningNumber,
       method: "LOTTERY",
-      manualReference: input.reference,
+      lotteryName: input.lotteryName,
+      officialUrl: input.officialUrl,
+      screenshotUrl: input.screenshotUrl,
+      eventDeclaredLotteryName: event.lotteryName,
       enteredByUserId: input.actorUserId,
       actorUserId: input.actorUserId,
       ip: input.ip,

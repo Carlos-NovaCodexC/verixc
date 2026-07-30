@@ -76,7 +76,7 @@ describe("PrismaEventDrawRepository (integración)", () => {
     await repository.claimAttempt(event.id, new Date());
     await repository.completeDraw(event.id, {
       winningNumber: "07", blockNumber: 111n, blockHash: "0xhash", sha256Hash: "0xdigest",
-      manualReference: null, enteredByUserId: null, winnerOrderIds: [],
+      lotteryName: null, officialUrl: null, screenshotUrl: null, enteredByUserId: null, winnerOrderIds: [],
     });
 
     const claimed = await repository.claimAttempt(event.id, new Date());
@@ -134,7 +134,7 @@ describe("PrismaEventDrawRepository (integración)", () => {
 
     await repository.completeDraw(event.id, {
       winningNumber: "07", blockNumber: 999n, blockHash: "0xwinner", sha256Hash: "0xdigest",
-      manualReference: null, enteredByUserId: null, winnerOrderIds: [order1.id, order2.id],
+      lotteryName: null, officialUrl: null, screenshotUrl: null, enteredByUserId: null, winnerOrderIds: [order1.id, order2.id],
     });
 
     const draw = await repository.findByEventId(event.id);
@@ -148,7 +148,7 @@ describe("PrismaEventDrawRepository (integración)", () => {
 
     await repository.completeDraw(event.id, {
       winningNumber: "99", blockNumber: 999n, blockHash: "0xwinner", sha256Hash: "0xdigest",
-      manualReference: "Lotería Nacional, sorteo #123", enteredByUserId: "admin-1", winnerOrderIds: [],
+      lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null, enteredByUserId: "admin-1", winnerOrderIds: [],
     });
 
     const draw = await repository.findByEventId(event.id);

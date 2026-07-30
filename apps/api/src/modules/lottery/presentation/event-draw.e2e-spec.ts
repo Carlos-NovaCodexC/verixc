@@ -74,13 +74,13 @@ describe("EventDrawController (e2e)", () => {
 
     const noToken = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
-      .send({ stepUpToken: "x", winningNumber: "07", reference: "ref" });
+      .send({ stepUpToken: "x", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados" });
     expect(noToken.status).toBe(401);
 
     const asOperator = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
       .set("Authorization", `Bearer ${operatorToken}`)
-      .send({ stepUpToken: "x", winningNumber: "07", reference: "ref" });
+      .send({ stepUpToken: "x", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados" });
     expect(asOperator.status).toBe(403);
   });
 
@@ -90,7 +90,7 @@ describe("EventDrawController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken: "token-invalido", winningNumber: "07", reference: "ref" });
+      .send({ stepUpToken: "token-invalido", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados" });
 
     expect(res.status).toBe(401);
   });
@@ -102,7 +102,7 @@ describe("EventDrawController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken, winningNumber: "7", reference: "ref" });
+      .send({ stepUpToken, winningNumber: "7", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados" });
 
     expect(res.status).toBe(400);
   });
@@ -114,7 +114,7 @@ describe("EventDrawController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken, winningNumber: "07", reference: "ref" });
+      .send({ stepUpToken, winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados" });
 
     expect(res.status).toBe(409);
   });
@@ -139,7 +139,7 @@ describe("EventDrawController (e2e)", () => {
     const recordRes = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken, winningNumber: "07", reference: "Lotería Nacional, sorteo #123" });
+      .send({ stepUpToken, winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados" });
     expect(recordRes.status).toBe(200);
     expect(recordRes.body).toEqual({ winnersCount: 0 });
 
@@ -154,7 +154,7 @@ describe("EventDrawController (e2e)", () => {
     const secondAttempt = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${event.id}/draw/manual`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken: secondStepUpToken, winningNumber: "08", reference: "otro intento" });
+      .send({ stepUpToken: secondStepUpToken, winningNumber: "08", lotteryName: "Otra Lotería", officialUrl: "https://otra.example/r" });
     expect(secondAttempt.status).toBe(409);
 
     const eventAfter = await prisma.event.findUnique({ where: { id: event.id } });

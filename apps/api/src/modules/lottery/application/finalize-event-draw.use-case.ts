@@ -11,7 +11,10 @@ export interface FinalizeEventDrawInput {
   blockNumber?: bigint;
   blockHash?: string;
   sha256Hash?: string;
-  manualReference?: string;
+  lotteryName?: string;
+  officialUrl?: string;
+  screenshotUrl?: string | null;
+  eventDeclaredLotteryName?: string | null;
   enteredByUserId?: string;
   actorUserId: string | null;
   ip: string | null;
@@ -37,7 +40,9 @@ export class FinalizeEventDrawUseCase {
       blockNumber: input.blockNumber ?? null,
       blockHash: input.blockHash ?? null,
       sha256Hash: input.sha256Hash ?? null,
-      manualReference: input.manualReference ?? null,
+      lotteryName: input.lotteryName ?? null,
+      officialUrl: input.officialUrl ?? null,
+      screenshotUrl: input.screenshotUrl ?? null,
       enteredByUserId: input.enteredByUserId ?? null,
       winnerOrderIds,
     });
@@ -56,7 +61,13 @@ export class FinalizeEventDrawUseCase {
         blockNumber: input.blockNumber !== undefined ? input.blockNumber.toString() : null,
         blockHash: input.blockHash ?? null,
         sha256Hash: input.sha256Hash ?? null,
-        manualReference: input.manualReference ?? null,
+        lotteryName: input.lotteryName ?? null,
+        officialUrl: input.officialUrl ?? null,
+        screenshotUrl: input.screenshotUrl ?? null,
+        eventDeclaredLotteryName: input.eventDeclaredLotteryName ?? null,
+        lotteryNameMismatch: input.method === "LOTTERY"
+          ? (input.eventDeclaredLotteryName ?? null) !== null && input.eventDeclaredLotteryName !== input.lotteryName
+          : null,
         winnerOrderIds,
         winnersCount: winnerOrderIds.length,
       },

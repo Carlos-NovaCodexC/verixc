@@ -88,7 +88,8 @@ describe("FinalizeEventDrawUseCase", () => {
 
     const result = await useCase.execute({
       eventId: "event-1", winningNumber: "99", method: "LOTTERY",
-      manualReference: "Lotería Nacional, sorteo #123", enteredByUserId: "admin-1",
+      lotteryName: "Lotería Nacional", officialUrl: "https://x.example/r", screenshotUrl: null,
+      eventDeclaredLotteryName: "Lotería Nacional", enteredByUserId: "admin-1",
       actorUserId: "admin-1", ip: "127.0.0.1", userAgent: "test",
     });
 
@@ -96,7 +97,30 @@ describe("FinalizeEventDrawUseCase", () => {
     expect(eventRepository.update).toHaveBeenCalledWith("event-1", { status: "FINALIZADA" });
     expect(recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({
       action: "MANUAL_DRAW_RECORDED",
-      metadata: expect.objectContaining({ winnerOrderIds: [], winnersCount: 0 }),
+      metadata: expect.objectContaining({
+        winnerOrderIds: [], winnersCount: 0,
+        lotteryName: "Lotería Nacional", officialUrl: "https://x.example/r", screenshotUrl: null,
+        eventDeclaredLotteryName: "Lotería Nacional", lotteryNameMismatch: false,
+      }),
+    }));
+  });
+
+  it("LOTTERY con lotteryName distinto del declarado en Event: audita lotteryNameMismatch=true", async () => {
+    const eventDrawRepository = makeEventDrawRepository();
+    const orderRepository = makeOrderRepository({ findApprovedByEventAndNumber: jest.fn().mockResolvedValue([]) });
+    const eventRepository = makeEventRepository();
+    const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
+    const useCase = new FinalizeEventDrawUseCase(eventDrawRepository, orderRepository, eventRepository, recordAuditEvent);
+
+    await useCase.execute({
+      eventId: "event-1", winningNumber: "99", method: "LOTTERY",
+      lotteryName: "Lotería Nacional (corregido)", officialUrl: "https://x.example/r", screenshotUrl: null,
+      eventDeclaredLotteryName: "Lotería Nacional", enteredByUserId: "admin-1",
+      actorUserId: "admin-1", ip: null, userAgent: null,
+    });
+
+    expect(recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({
+      metadata: expect.objectContaining({ lotteryNameMismatch: true }),
     }));
   });
 

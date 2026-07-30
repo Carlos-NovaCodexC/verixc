@@ -13,6 +13,7 @@ export interface Event {
   numberPrice: number;
   salesCutoffMinutes: number;
   receivingWalletAddress: string | null;
+  lotteryName: string | null;
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;

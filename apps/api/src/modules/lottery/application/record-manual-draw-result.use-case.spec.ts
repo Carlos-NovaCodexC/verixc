@@ -8,7 +8,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(Date.now() - 60_000), selectionMethod: "LOTTERY" as const, digitCount: 2,
   maxBuyersPerNumber: 3, numberPrice: 1, salesCutoffMinutes: 120, receivingWalletAddress: null,
-  status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  lotteryName: null, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 function makeEventRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {
@@ -35,7 +35,7 @@ describe("RecordManualDrawResultUseCase", () => {
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     await expect(useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", reference: "ref",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: null, userAgent: null,
     })).rejects.toThrow(ConflictException);
   });
@@ -47,7 +47,7 @@ describe("RecordManualDrawResultUseCase", () => {
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     await expect(useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", reference: "ref",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: null, userAgent: null,
     })).rejects.toThrow(NotFoundException);
   });
@@ -59,7 +59,7 @@ describe("RecordManualDrawResultUseCase", () => {
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     await expect(useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", reference: "ref",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: null, userAgent: null,
     })).rejects.toThrow(ConflictException);
   });
@@ -71,7 +71,7 @@ describe("RecordManualDrawResultUseCase", () => {
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     await expect(useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", reference: "ref",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: null, userAgent: null,
     })).rejects.toThrow(ConflictException);
   });
@@ -83,7 +83,7 @@ describe("RecordManualDrawResultUseCase", () => {
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     await expect(useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "7", reference: "ref",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "7", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: null, userAgent: null,
     })).rejects.toThrow(BadRequestException);
   });
@@ -97,20 +97,21 @@ describe("RecordManualDrawResultUseCase", () => {
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     await expect(useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", reference: "ref",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: null, userAgent: null,
     })).rejects.toThrow(ConflictException);
     expect(finalizeEventDraw.execute).not.toHaveBeenCalled();
   });
 
-  it("éxito: asegura la fila, y llama a FinalizeEventDrawUseCase con method LOTTERY y la referencia", async () => {
+  it("éxito: asegura la fila, y llama a FinalizeEventDrawUseCase con method LOTTERY y la evidencia estructurada", async () => {
     const eventRepository = makeEventRepository();
     const eventDrawRepository = makeEventDrawRepository();
     const finalizeEventDraw = { execute: jest.fn().mockResolvedValue({ winnersCount: 1 }) } as unknown as FinalizeEventDrawUseCase;
     const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
 
     const result = await useCase.execute({
-      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07", reference: "Lotería Nacional, sorteo #123",
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07",
+      lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
       actorUserId: "admin-1", ip: "127.0.0.1", userAgent: "test",
     });
 
@@ -118,8 +119,26 @@ describe("RecordManualDrawResultUseCase", () => {
     expect(eventDrawRepository.ensureExistsForManualEntry).toHaveBeenCalledWith("event-1");
     expect(finalizeEventDraw.execute).toHaveBeenCalledWith(expect.objectContaining({
       eventId: "event-1", winningNumber: "07", method: "LOTTERY",
-      manualReference: "Lotería Nacional, sorteo #123", enteredByUserId: "admin-1",
+      lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
+      eventDeclaredLotteryName: null, enteredByUserId: "admin-1",
       actorUserId: "admin-1", ip: "127.0.0.1", userAgent: "test",
+    }));
+  });
+
+  it("cuando lotteryName difiere del declarado en Event, pasa eventDeclaredLotteryName y lo deja auditable (no bloquea)", async () => {
+    const eventRepository = makeEventRepository({ findById: jest.fn().mockResolvedValue({ ...baseEvent, lotteryName: "Lotería Nacional" }) });
+    const eventDrawRepository = makeEventDrawRepository();
+    const finalizeEventDraw = { execute: jest.fn().mockResolvedValue({ winnersCount: 0 }) } as unknown as FinalizeEventDrawUseCase;
+    const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
+
+    await useCase.execute({
+      campaignId: "campaign-1", eventId: "event-1", winningNumber: "07",
+      lotteryName: "Lotería Nacional (corregido)", officialUrl: "https://x.example/r", screenshotUrl: null,
+      actorUserId: "admin-1", ip: null, userAgent: null,
+    });
+
+    expect(finalizeEventDraw.execute).toHaveBeenCalledWith(expect.objectContaining({
+      lotteryName: "Lotería Nacional (corregido)", eventDeclaredLotteryName: "Lotería Nacional",
     }));
   });
 });

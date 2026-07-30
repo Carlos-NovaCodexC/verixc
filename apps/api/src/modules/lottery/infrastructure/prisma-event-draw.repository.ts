@@ -9,7 +9,7 @@ const CLAIM_TIMEOUT_MS = 5 * 60_000;
 const EVENT_DRAW_SELECT = {
   id: true, eventId: true, method: true, status: true, winningNumber: true,
   blockNumber: true, blockHash: true, sha256Hash: true, attemptCount: true, nextAttemptAt: true,
-  manualReference: true, enteredByUserId: true, drawnAt: true,
+  lotteryName: true, officialUrl: true, screenshotUrl: true, enteredByUserId: true, drawnAt: true,
   winners: { select: { orderId: true, order: { select: { publicName: true } } } },
 } as const;
 
@@ -27,7 +27,9 @@ function toDomainEventDraw(row: EventDrawRow): EventDraw {
     sha256Hash: row.sha256Hash,
     attemptCount: row.attemptCount,
     nextAttemptAt: row.nextAttemptAt,
-    manualReference: row.manualReference,
+    lotteryName: row.lotteryName,
+    officialUrl: row.officialUrl,
+    screenshotUrl: row.screenshotUrl,
     enteredByUserId: row.enteredByUserId,
     drawnAt: row.drawnAt,
     winners: row.winners.map((w) => ({ orderId: w.orderId, publicName: w.order.publicName })),
@@ -104,7 +106,9 @@ export class PrismaEventDrawRepository implements EventDrawRepository {
           blockNumber: input.blockNumber,
           blockHash: input.blockHash,
           sha256Hash: input.sha256Hash,
-          manualReference: input.manualReference,
+          lotteryName: input.lotteryName,
+          officialUrl: input.officialUrl,
+          screenshotUrl: input.screenshotUrl,
           enteredByUserId: input.enteredByUserId,
           drawnAt: new Date(),
           nextAttemptAt: null,
