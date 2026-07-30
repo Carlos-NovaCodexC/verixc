@@ -46,6 +46,9 @@ importers:
       cookie-parser:
         specifier: ^1.4.6
         version: 1.4.7
+      decimal.js:
+        specifier: ^10.6.0
+        version: 10.6.0
       dotenv-cli:
         specifier: ^11.0.0
         version: 11.0.0
