@@ -1059,6 +1059,15 @@ describe("PrismaPaymentRepository (integración)", () => {
   });
 
   afterAll(async () => {
+    // Corrección aplicada durante la ejecución: Order.eventId -> Event es
+    // onDelete: Restrict (a diferencia de Campaign -> Event, que sí
+    // cascada) — borrar la Campaign directo dejaba las Orders huérfanas en
+    // silencio (el .catch() se comía el error de FK) y filtraba datos de
+    // una corrida de tests a la siguiente, causando colisiones reales con
+    // los hashes literales de los tests de abajo (flakiness reproducida y
+    // confirmada durante la ejecución de esta tarea). Se borran las Orders
+    // del evento primero (OrderNumber cascada desde Order).
+    await prisma.order.deleteMany({ where: { eventId } }).catch(() => undefined);
     await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
