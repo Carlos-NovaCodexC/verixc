@@ -1,0 +1,41 @@
+import { SelectionMethod } from "../../campaigns/domain/event";
+
+export type EventDrawStatus = "PENDIENTE" | "SIN_GANADOR_REINTENTANDO" | "COMPLETADO";
+
+export interface EventDrawWinnerView {
+  orderId: string;
+  publicName: string;
+}
+
+export interface EventDraw {
+  id: string;
+  eventId: string;
+  method: SelectionMethod;
+  status: EventDrawStatus;
+  winningNumber: string | null;
+  blockNumber: string | null; // BigInt convertido a string en el repositorio — nunca BigInt fuera de infra
+  blockHash: string | null;
+  sha256Hash: string | null;
+  attemptCount: number;
+  nextAttemptAt: Date | null;
+  manualReference: string | null;
+  enteredByUserId: string | null;
+  drawnAt: Date | null;
+  winners: EventDrawWinnerView[];
+}
+
+export interface CompleteDrawInput {
+  winningNumber: string;
+  blockNumber: bigint | null;
+  blockHash: string | null;
+  sha256Hash: string | null;
+  manualReference: string | null;
+  enteredByUserId: string | null;
+  winnerOrderIds: string[];
+}
+
+export interface FailedAttemptEvidence {
+  blockNumber: bigint;
+  blockHash: string;
+  computedNumber: string;
+}
