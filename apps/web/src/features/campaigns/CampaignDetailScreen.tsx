@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
+import { classifyStepUpError } from "../../shared/api/step-up-error";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
 
@@ -110,7 +111,14 @@ function EventDrawSection({ campaignId, event }: { campaignId: string; event: Ev
       queryClient.invalidateQueries({ queryKey: ["campaigns", campaignId, "events", event.id, "draw"] });
       queryClient.invalidateQueries({ queryKey: ["campaigns", campaignId, "events"] });
     },
-    onError: () => setStepUpError(copy.lottery.stepUpInvalidCode),
+    onError: (error) => {
+      const kind = classifyStepUpError(error);
+      setStepUpError(
+        kind === "invalid" ? copy.lottery.stepUpInvalidCode
+          : kind === "rate-limited" ? copy.lottery.stepUpRateLimited
+          : copy.lottery.stepUpGenericError,
+      );
+    },
   });
 
   if (event.selectionMethod !== "LOTTERY" || !eventDatePassed) return null;

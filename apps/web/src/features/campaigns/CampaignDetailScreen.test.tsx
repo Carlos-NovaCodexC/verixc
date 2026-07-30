@@ -9,7 +9,7 @@ vi.mock("../../shared/api/http-client", async () => {
   return { ...actual, apiFetch: vi.fn() };
 });
 
-import { apiFetch } from "../../shared/api/http-client";
+import { apiFetch, ApiError } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AuthContext } from "../auth/hooks/AuthContext";
 import { CampaignDetailScreen } from "./CampaignDetailScreen";
@@ -167,6 +167,76 @@ describe("CampaignDetailScreen", () => {
         }),
       }),
     ));
+  });
+
+  it("muestra 'Código inválido' cuando el step-up responde 401 (código TOTP incorrecto)", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1" && !options) return Promise.resolve(campaign);
+      if (path === "/campaigns/c1/events") return Promise.resolve([lotteryEventDue]);
+      if (path === "/campaigns/c1/events/e1/draw" && !options) return Promise.resolve(undefined);
+      if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(401, "código TOTP inválido"));
+      return Promise.reject(new Error(`ruta no mockeada en el test: ${path} ${options?.method ?? "GET"}`));
+    });
+    const user = userEvent.setup();
+    renderScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar resultado" })).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Registrar resultado" }));
+    await user.type(screen.getByLabelText(copy.lottery.winningNumberLabel), "07");
+    await user.type(screen.getByLabelText(copy.lottery.officialUrlLabel), "https://loterianacional.example/resultados");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.lottery.stepUpCodeLabel), "000000");
+    await user.click(screen.getByRole("button", { name: copy.lottery.stepUpConfirm }));
+
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpInvalidCode)).toBeInTheDocument());
+  });
+
+  it("muestra un mensaje de rate limit cuando el step-up responde 429", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1" && !options) return Promise.resolve(campaign);
+      if (path === "/campaigns/c1/events") return Promise.resolve([lotteryEventDue]);
+      if (path === "/campaigns/c1/events/e1/draw" && !options) return Promise.resolve(undefined);
+      if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(429, "ThrottlerException: Too Many Requests"));
+      return Promise.reject(new Error(`ruta no mockeada en el test: ${path} ${options?.method ?? "GET"}`));
+    });
+    const user = userEvent.setup();
+    renderScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar resultado" })).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Registrar resultado" }));
+    await user.type(screen.getByLabelText(copy.lottery.winningNumberLabel), "07");
+    await user.type(screen.getByLabelText(copy.lottery.officialUrlLabel), "https://loterianacional.example/resultados");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.lottery.stepUpCodeLabel), "123456");
+    await user.click(screen.getByRole("button", { name: copy.lottery.stepUpConfirm }));
+
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpRateLimited)).toBeInTheDocument());
+    expect(screen.queryByText(copy.lottery.stepUpInvalidCode)).not.toBeInTheDocument();
+  });
+
+  it("muestra un mensaje genérico cuando el step-up falla por un error de servidor/red (no 401 ni 429)", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1" && !options) return Promise.resolve(campaign);
+      if (path === "/campaigns/c1/events") return Promise.resolve([lotteryEventDue]);
+      if (path === "/campaigns/c1/events/e1/draw" && !options) return Promise.resolve(undefined);
+      if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(500, "internal error"));
+      return Promise.reject(new Error(`ruta no mockeada en el test: ${path} ${options?.method ?? "GET"}`));
+    });
+    const user = userEvent.setup();
+    renderScreen();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Registrar resultado" })).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: "Registrar resultado" }));
+    await user.type(screen.getByLabelText(copy.lottery.winningNumberLabel), "07");
+    await user.type(screen.getByLabelText(copy.lottery.officialUrlLabel), "https://loterianacional.example/resultados");
+    await user.click(screen.getByRole("button", { name: "Continuar" }));
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.lottery.stepUpCodeLabel), "123456");
+    await user.click(screen.getByRole("button", { name: copy.lottery.stepUpConfirm }));
+
+    await waitFor(() => expect(screen.getByText(copy.lottery.stepUpGenericError)).toBeInTheDocument());
   });
 
   it("muestra el resumen de solo lectura cuando el sorteo ya está COMPLETADO, sin el botón de registrar", async () => {

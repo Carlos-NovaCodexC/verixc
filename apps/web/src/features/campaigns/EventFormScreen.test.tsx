@@ -9,7 +9,8 @@ vi.mock("../../shared/api/http-client", async () => {
   return { ...actual, apiFetch: vi.fn() };
 });
 
-import { apiFetch } from "../../shared/api/http-client";
+import { apiFetch, ApiError } from "../../shared/api/http-client";
+import { copy } from "../../shared/copy";
 import { AuthContext } from "../auth/hooks/AuthContext";
 import { EventFormScreen } from "./EventFormScreen";
 
@@ -184,6 +185,82 @@ describe("EventFormScreen", () => {
       ),
     );
     await waitFor(() => expect(screen.queryByLabelText(/código de autenticación/i)).not.toBeInTheDocument());
+  });
+
+  it("muestra 'Código inválido' cuando el step-up responde 401 (código TOTP incorrecto)", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1/events/e1" && !options) {
+        return Promise.resolve({
+          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
+          eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+        });
+      }
+      if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(401, "código TOTP inválido"));
+      throw new Error(`ruta no mockeada: ${path}`);
+    });
+    renderScreen("/campaigns/c1/events/e1/edit");
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
+    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(/código de autenticación/i), "000000");
+    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(screen.getByText(copy.events.stepUpInvalidCode)).toBeInTheDocument());
+  });
+
+  it("muestra un mensaje de rate limit cuando el step-up responde 429", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1/events/e1" && !options) {
+        return Promise.resolve({
+          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
+          eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+        });
+      }
+      if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(429, "ThrottlerException: Too Many Requests"));
+      throw new Error(`ruta no mockeada: ${path}`);
+    });
+    renderScreen("/campaigns/c1/events/e1/edit");
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
+    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(/código de autenticación/i), "123456");
+    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(screen.getByText(copy.events.stepUpRateLimited)).toBeInTheDocument());
+    expect(screen.queryByText(copy.events.stepUpInvalidCode)).not.toBeInTheDocument();
+  });
+
+  it("muestra un mensaje genérico cuando el step-up falla por un error de servidor/red (no 401 ni 429)", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1/events/e1" && !options) {
+        return Promise.resolve({
+          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
+          eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+        });
+      }
+      if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(500, "internal error"));
+      throw new Error(`ruta no mockeada: ${path}`);
+    });
+    renderScreen("/campaigns/c1/events/e1/edit");
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
+    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(/código de autenticación/i), "123456");
+    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+
+    await waitFor(() => expect(screen.getByText(copy.events.stepUpGenericError)).toBeInTheDocument());
   });
 
   it("cancelar el modal de step-up a mitad de camino no llama a ningún endpoint de wallet ni de step-up", async () => {

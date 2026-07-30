@@ -116,6 +116,8 @@ export const copy = {
     stepUpCancel: "Cancelar",
     stepUpConfirm: "Confirmar",
     lotteryNameLabel: "Nombre de la lotería (opcional)",
+    stepUpRateLimited: "Demasiados intentos, espera un minuto e intenta de nuevo.",
+    stepUpGenericError: "Ocurrió un error, intenta de nuevo.",
   },
   orders: {
     listTitle: "Órdenes",
@@ -218,6 +220,8 @@ export const copy = {
     screenshotLabel: "Captura de pantalla (opcional)",
     uploadingScreenshot: "Subiendo…",
     screenshotUploadError: "No se pudo subir la captura.",
+    stepUpRateLimited: "Demasiados intentos, espera un minuto e intenta de nuevo.",
+    stepUpGenericError: "Ocurrió un error, intenta de nuevo.",
     submitButton: "Continuar",
     submitting: "Guardando…",
     stepUpTitle: "Confirma tu identidad para registrar el resultado",
