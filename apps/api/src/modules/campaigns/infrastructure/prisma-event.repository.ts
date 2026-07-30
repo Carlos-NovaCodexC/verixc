@@ -45,6 +45,13 @@ export class PrismaEventRepository implements EventRepository {
     return toDomainEvent(event) as unknown as Event;
   }
 
+  async findDueForBlockchainDraw(now: Date): Promise<Event[]> {
+    const events = await this.prisma.event.findMany({
+      where: { status: "ACTIVA", selectionMethod: "BLOCKCHAIN", eventDate: { lte: now } },
+    });
+    return events.map((e) => toDomainEvent(e)) as unknown as Event[];
+  }
+
   async delete(id: string): Promise<void> {
     await this.prisma.event.delete({ where: { id } });
   }

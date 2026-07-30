@@ -8,5 +8,6 @@ export interface EventRepository {
   listByCampaign(campaignId: string): Promise<Event[]>;
   update(id: string, patch: Partial<UpdatableEventFields>): Promise<Event>;
   updateReceivingWalletAddress(id: string, address: string): Promise<Event>;
+  findDueForBlockchainDraw(now: Date): Promise<Event[]>;
   delete(id: string): Promise<void>;
 }

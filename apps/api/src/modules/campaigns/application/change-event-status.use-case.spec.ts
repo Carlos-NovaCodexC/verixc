@@ -21,7 +21,7 @@ function makeDeps() {
   const eventRepository = {
     create: jest.fn(), findById: jest.fn().mockResolvedValue({ ...baseEvent, status: "BORRADOR" }),
     listByCampaign: jest.fn(), update: jest.fn().mockResolvedValue({ ...baseEvent, status: "ACTIVA" }),
-    updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
+    updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(),
   } as jest.Mocked<EventRepository>;
   const campaignRepository = {
     create: jest.fn(), findById: jest.fn().mockResolvedValue({ ...baseCampaign, status: "ACTIVA" }),

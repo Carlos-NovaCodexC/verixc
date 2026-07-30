@@ -13,7 +13,7 @@ const baseEvent = {
 function makeDeps(numbersRows: { number: number; orderStatus: string; orderExpiresAt: Date }[]) {
   const eventRepository = {
     create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent),
-    listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
+    listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(),
   } as jest.Mocked<EventRepository>;
   const orderRepository = {
     reserveOrder: jest.fn(), findById: jest.fn(), findByAccessToken: jest.fn(), listByEvent: jest.fn(),

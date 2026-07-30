@@ -12,7 +12,7 @@ describe("GetActiveEventUseCase", () => {
   it("devuelve el evento si está ACTIVA", async () => {
     const eventRepository = {
       create: jest.fn(), findById: jest.fn().mockResolvedValue(activeEvent),
-      listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
+      listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(),
     } as jest.Mocked<EventRepository>;
 
     const useCase = new GetActiveEventUseCase(eventRepository);
@@ -22,7 +22,7 @@ describe("GetActiveEventUseCase", () => {
   it("lanza NotFoundException si no existe o no está ACTIVA", async () => {
     const eventRepository = {
       create: jest.fn(), findById: jest.fn().mockResolvedValue({ ...activeEvent, status: "BORRADOR" }),
-      listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
+      listByCampaign: jest.fn(), update: jest.fn(), updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(),
     } as jest.Mocked<EventRepository>;
 
     const useCase = new GetActiveEventUseCase(eventRepository);

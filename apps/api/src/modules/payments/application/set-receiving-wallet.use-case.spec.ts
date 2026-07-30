@@ -20,7 +20,7 @@ function makeDeps() {
   const eventRepository = {
     create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent),
     listByCampaign: jest.fn(), update: jest.fn(),
-    updateReceivingWalletAddress: jest.fn().mockResolvedValue({ ...baseEvent, receivingWalletAddress: VALID_ADDRESS }),
+    updateReceivingWalletAddress: jest.fn().mockResolvedValue({ ...baseEvent, receivingWalletAddress: VALID_ADDRESS }), findDueForBlockchainDraw: jest.fn(),
     delete: jest.fn(),
   } as jest.Mocked<EventRepository>;
   const userRepository = {

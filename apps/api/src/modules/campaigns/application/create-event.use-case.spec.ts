@@ -19,7 +19,7 @@ function makeDeps() {
       id: "event-1", ...input, status: "BORRADOR", createdAt: new Date(), updatedAt: new Date(),
     })),
     findById: jest.fn(), listByCampaign: jest.fn(), update: jest.fn(),
-    updateReceivingWalletAddress: jest.fn(), delete: jest.fn(),
+    updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(),
   };
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
   return { campaignRepository, eventRepository, recordAuditEvent };
