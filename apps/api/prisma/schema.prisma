@@ -138,7 +138,8 @@ model Event {
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
 
-  orders Order[]
+  orders    Order[]
+  eventDraw EventDraw?
 
   @@index([campaignId])
   @@index([status])
@@ -189,7 +190,8 @@ model Order {
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
-  numbers     OrderNumber[]
+  numbers         OrderNumber[]
+  eventDrawWinner EventDrawWinner?
 
   @@index([eventId, status])
   @@index([accessToken])
@@ -206,4 +208,47 @@ model OrderNumber {
   createdAt DateTime @default(now())
 
   @@index([eventId, number])
+}
+
+enum EventDrawStatus {
+  PENDIENTE
+  SIN_GANADOR_REINTENTANDO
+  COMPLETADO
+}
+
+model EventDraw {
+  id                String          @id @default(uuid())
+  eventId           String          @unique
+  event             Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  method            SelectionMethod
+  status            EventDrawStatus @default(PENDIENTE)
+
+  winningNumber     String?
+  blockNumber       BigInt?
+  blockHash         String?
+  sha256Hash        String?
+  attemptCount      Int             @default(0)
+  nextAttemptAt     DateTime?
+
+  manualReference   String?
+  enteredByUserId   String?
+
+  drawnAt           DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  winners           EventDrawWinner[]
+
+  @@index([status, nextAttemptAt])
+}
+
+model EventDrawWinner {
+  id          String    @id @default(uuid())
+  eventDrawId String
+  eventDraw   EventDraw @relation(fields: [eventDrawId], references: [id], onDelete: Cascade)
+  orderId     String    @unique
+  order       Order     @relation(fields: [orderId], references: [id])
+  createdAt   DateTime  @default(now())
+
+  @@index([eventDrawId])
 }
