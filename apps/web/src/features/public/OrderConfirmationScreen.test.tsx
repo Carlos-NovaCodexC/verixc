@@ -83,6 +83,13 @@ describe("OrderConfirmationScreen", () => {
     await waitFor(() => expect(screen.getByText("No se encontró la orden.")).toBeInTheDocument());
   });
 
+  it("distingue un error de servidor (500) de una orden inexistente (404) — hallazgo real del checkpoint: ambos mostraban el mismo mensaje engañoso", async () => {
+    mockApiByPath({ "/orders/token-123": () => new ApiError(500, "internal server error") });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText("Ocurrió un error al cargar la orden. Intenta de nuevo en unos momentos.")).toBeInTheDocument());
+    expect(screen.queryByText("No se encontró la orden.")).not.toBeInTheDocument();
+  });
+
   it("permite enviar el hash cuando la orden está RESERVADA, y refresca el estado", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
       const key = options?.method === "POST" ? `${path}_POST` : path;

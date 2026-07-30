@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import QRCode from "qrcode";
-import { apiFetch } from "../../shared/api/http-client";
+import { apiFetch, ApiError } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "./PublicShell";
 
@@ -123,9 +123,15 @@ export function OrderConfirmationScreen() {
   }
 
   if (orderQuery.isError) {
+    // Hallazgo real del checkpoint manual (Módulo 4): un 500 real (bug de
+    // serialización) y un 404 legítimo mostraban el mismo mensaje "No se
+    // encontró la orden.", ocultando que la orden en realidad existía.
+    const isNotFound = orderQuery.error instanceof ApiError && orderQuery.error.status === 404;
     return (
       <PublicShell>
-        <p className="text-text-secondary">{copy.orders.orderNotFound}</p>
+        <p className="text-text-secondary">
+          {isNotFound ? copy.orders.orderNotFound : copy.orders.orderLoadError}
+        </p>
       </PublicShell>
     );
   }

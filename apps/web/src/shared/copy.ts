@@ -133,6 +133,7 @@ export const copy = {
     selectedNumbersLabel: "Números seleccionados",
     viewOrdersLink: "Ver órdenes",
     orderNotFound: "No se encontró la orden.",
+    orderLoadError: "Ocurrió un error al cargar la orden. Intenta de nuevo en unos momentos.",
     statusNames: {
       RESERVADA: "Reservada",
       PAGO_EN_VERIFICACION: "Pago en verificación",

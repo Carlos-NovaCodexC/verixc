@@ -47,6 +47,12 @@ describe("PrismaOrderRepository (integración) — operaciones básicas", () => 
   });
 
   afterAll(async () => {
+    // Order.eventId -> Event es onDelete: Restrict — borrar la Campaign
+    // directo deja las Orders huérfanas en silencio (el .catch() se comía
+    // el error) y filtra datos de una corrida a la siguiente. Mismo patrón
+    // ya corregido en prisma-payment.repository.integration-spec.ts
+    // (Módulo 4, Tarea 7) — este archivo no lo tenía.
+    await prisma.order.deleteMany({ where: { eventId } }).catch(() => undefined);
     await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
@@ -90,6 +96,41 @@ describe("PrismaOrderRepository (integración) — operaciones básicas", () => 
     expect(expired.some((o) => o.id === orderId)).toBe(true);
     await prisma.order.update({ where: { id: orderId }, data: { expiresAt: new Date(Date.now() + 15 * 60_000) } });
   });
+
+  // Hallazgo real del checkpoint manual de Módulo 4 (2026-07-30): una vez
+  // que Order.paymentBlockNumber queda seteado (cualquier pago validado
+  // contra la blockchain, aprobado o no), GET /orders/:accessToken y
+  // GET /events/:eventId/orders (panel admin) tiraban 500 real —
+  // "TypeError: Do not know how to serialize a BigInt" — porque
+  // toDomainOrder() hacía un spread crudo de la fila de Prisma sin filtrar
+  // los campos de pago, que el dominio Order (Tarea 3 de Módulo 4)
+  // deliberadamente no declara. El frontend mostraba "No se encontró la
+  // orden" para CUALQUIER error, no solo 404, ocultando que era un 500.
+  it("no filtra paymentBlockNumber (bigint) hacia el objeto de dominio, ni rompe JSON.stringify, una vez que el pago fue validado on-chain", async () => {
+    // Hash único por corrida — evita colisionar con la columna @unique si
+    // una corrida anterior falló antes de llegar al reset de abajo.
+    const uniqueHash = `0xblocknumber-leak-test-${orderId}`;
+    try {
+      await prisma.order.update({
+        where: { id: orderId },
+        data: { status: "APROBADA", paymentBlockNumber: 123456789n, paymentTxHash: uniqueHash },
+      });
+
+      const byToken = await repository.findByAccessToken((await repository.findById(orderId))!.accessToken);
+      const byEvent = await repository.listByEvent(eventId);
+      const foundByEvent = byEvent.find((o) => o.id === orderId);
+
+      expect(byToken).not.toHaveProperty("paymentBlockNumber");
+      expect(foundByEvent).not.toHaveProperty("paymentBlockNumber");
+      expect(() => JSON.stringify(byToken)).not.toThrow();
+      expect(() => JSON.stringify(foundByEvent)).not.toThrow();
+    } finally {
+      await prisma.order.update({
+        where: { id: orderId },
+        data: { status: "RESERVADA", paymentBlockNumber: null, paymentTxHash: null },
+      });
+    }
+  });
 });
 
 describe("PrismaOrderRepository.reserveOrder", () => {
@@ -110,6 +151,11 @@ describe("PrismaOrderRepository.reserveOrder", () => {
   });
 
   afterAll(async () => {
+    // Mismo fix que el describe anterior — este bloque crea varios eventos
+    // (uno por test, vía createEvent()) bajo la misma campaña, así que hay
+    // que borrar las Orders de TODOS esos eventos antes de la Campaign.
+    const events = await prisma.event.findMany({ where: { campaignId }, select: { id: true } });
+    await prisma.order.deleteMany({ where: { eventId: { in: events.map((e) => e.id) } } }).catch(() => undefined);
     await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
     await prisma.$disconnect();
   });
