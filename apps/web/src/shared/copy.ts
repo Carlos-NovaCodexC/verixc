@@ -115,6 +115,7 @@ export const copy = {
     stepUpInvalidCode: "Código inválido.",
     stepUpCancel: "Cancelar",
     stepUpConfirm: "Confirmar",
+    lotteryNameLabel: "Nombre de la lotería (opcional)",
   },
   orders: {
     listTitle: "Órdenes",
@@ -164,6 +165,7 @@ export const copy = {
       `Este número ya fue elegido por ${count} de ${max} cupos disponibles.`,
     salesClosedTitle: "Ventas cerradas",
     salesClosedMessage: "Las ventas para este evento ya cerraron.",
+    lotteryInfoLabel: (name: string) => `Sorteo realizado por: ${name}`,
   },
   payments: {
     txHashLabel: "Hash de la transacción",
@@ -207,5 +209,20 @@ export const copy = {
     reviewNotePlaceholder: "Nota (obligatoria para rechazar)",
     reviewNoteRequired: "Se requiere una nota para rechazar manualmente.",
     noPendingReviews: "No hay pagos en esta categoría.",
+  },
+  lottery: {
+    registerResultButton: "Registrar resultado",
+    winningNumberLabel: "Número ganador",
+    referenceLabel: "Referencia / fuente del resultado oficial",
+    submitButton: "Continuar",
+    submitting: "Guardando…",
+    stepUpTitle: "Confirma tu identidad para registrar el resultado",
+    stepUpCodeLabel: "Código de autenticación",
+    stepUpCancel: "Cancelar",
+    stepUpConfirm: "Confirmar",
+    stepUpInvalidCode: "Código inválido.",
+    noWinnersSummary: (winningNumber: string) => `Número ganador: ${winningNumber} — sin ganadores`,
+    winnersSummary: (winningNumber: string, winnersCount: number) => `Número ganador: ${winningNumber} — ${winnersCount} ganador(es)`,
+    retryingSummary: (nextAttemptAt: string) => `Reintentando — próximo intento: ${nextAttemptAt}`,
   },
 } as const;

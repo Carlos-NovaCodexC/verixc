@@ -15,6 +15,8 @@ interface ActiveEvent {
   maxBuyersPerNumber: number;
   eventDate: string;
   salesCutoffMinutes: number;
+  selectionMethod: "BLOCKCHAIN" | "LOTTERY";
+  lotteryName: string | null;
 }
 
 interface NumberOccupancy {
@@ -163,7 +165,12 @@ export function PublicEventScreen() {
   return (
     <PublicShell>
       <h1 className="mb-2 text-xl font-bold text-text-primary">{activeEvent.name}</h1>
-      <p className="mb-6 text-text-secondary">{activeEvent.prizeDescription}</p>
+      <p className={activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName ? "mb-2 text-text-secondary" : "mb-6 text-text-secondary"}>
+        {activeEvent.prizeDescription}
+      </p>
+      {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
+        <p className="mb-6 text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
+      )}
 
       {salesClosed ? (
         <p className="rounded bg-surface-secondary p-4 text-text-primary">{copy.public.salesClosedMessage}</p>

@@ -258,4 +258,37 @@ describe("PublicEventScreen", () => {
     expect(screen.queryByText(/las ventas para este evento ya cerraron/i)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/nombre público/i)).toBeInTheDocument();
   });
+
+  it("muestra el nombre de la lotería declarado cuando selectionMethod es LOTTERY", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({ ...activeEventFixture, selectionMethod: "LOTTERY", lotteryName: "Lotería Nacional" }),
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.getByText("Sorteo realizado por: Lotería Nacional")).toBeInTheDocument();
+  });
+
+  it("no muestra información de lotería cuando selectionMethod es BLOCKCHAIN", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({ ...activeEventFixture, selectionMethod: "BLOCKCHAIN", lotteryName: null }),
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.queryByText(/sorteo realizado por/i)).not.toBeInTheDocument();
+  });
+
+  it("no muestra información de lotería si es LOTTERY pero lotteryName no fue declarado", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({ ...activeEventFixture, selectionMethod: "LOTTERY", lotteryName: null }),
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.queryByText(/sorteo realizado por/i)).not.toBeInTheDocument();
+  });
 });

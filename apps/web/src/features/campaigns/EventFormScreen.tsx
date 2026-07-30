@@ -20,6 +20,7 @@ interface Event {
   salesCutoffMinutes: number;
   maxBuyersPerNumber: number;
   receivingWalletAddress: string | null;
+  lotteryName: string | null;
 }
 
 export function EventFormScreen() {
@@ -43,6 +44,7 @@ export function EventFormScreen() {
   const [salesCutoffMinutes, setSalesCutoffMinutes] = useState(120);
   const [maxBuyersPreset, setMaxBuyersPreset] = useState<string>("1");
   const [customMaxBuyers, setCustomMaxBuyers] = useState(1);
+  const [lotteryName, setLotteryName] = useState("");
 
   const [walletInput, setWalletInput] = useState("");
   const [walletSaved, setWalletSaved] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export function EventFormScreen() {
       }
       setWalletSaved(event.receivingWalletAddress);
       setWalletInput(event.receivingWalletAddress ?? "");
+      setLotteryName(event.lotteryName ?? "");
     }
   }, [eventQuery.data]);
 
@@ -85,6 +88,7 @@ export function EventFormScreen() {
         numberPrice,
         salesCutoffMinutes,
         maxBuyersPerNumber,
+        lotteryName: selectionMethod === "LOTTERY" ? (lotteryName.trim() || null) : null,
       });
       return isEditing
         ? apiFetch<Event>(`/campaigns/${campaignId}/events/${eventId}`, { method: "PATCH", body })
@@ -218,6 +222,19 @@ export function EventFormScreen() {
             <option value="LOTTERY">Lotería oficial</option>
           </select>
         </div>
+        {selectionMethod === "LOTTERY" && (
+          <div>
+            <label className="mb-1 block text-sm text-text-secondary" htmlFor="lotteryName">
+              {copy.events.lotteryNameLabel}
+            </label>
+            <input
+              id="lotteryName"
+              value={lotteryName}
+              onChange={(e) => setLotteryName(e.target.value)}
+              className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            />
+          </div>
+        )}
         <div>
           <label className="mb-1 block text-sm text-text-secondary" htmlFor="digitCount">
             {copy.events.digitCountLabel}

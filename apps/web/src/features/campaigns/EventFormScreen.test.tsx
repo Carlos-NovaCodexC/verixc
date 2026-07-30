@@ -77,8 +77,36 @@ describe("EventFormScreen", () => {
           numberPrice: 2,
           salesCutoffMinutes: 120,
           maxBuyersPerNumber: 5,
+          lotteryName: null,
         }),
       }),
+    );
+  });
+
+  it("el campo de nombre de lotería solo aparece con selectionMethod LOTTERY, y viaja en el body al guardar", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "e1", campaignId: "c1" });
+    renderScreen();
+    const user = userEvent.setup();
+
+    expect(screen.queryByLabelText(/nombre de la lotería/i)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^nombre$/i), "Evento 1");
+    await user.type(screen.getByLabelText(/premio/i), "100 USDT");
+    await user.type(screen.getByLabelText(/^fecha$/i), "2026-12-01");
+    await user.type(screen.getByLabelText(/^hora$/i), "20:00");
+    await user.selectOptions(screen.getByLabelText(/método de selección/i), "LOTTERY");
+    const numberPriceInput = screen.getByLabelText(/precio por número/i);
+    await user.clear(numberPriceInput);
+    await user.type(numberPriceInput, "2");
+
+    await user.type(screen.getByLabelText(/nombre de la lotería/i), "Lotería Nacional");
+    await user.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/campaigns/c1/events",
+        expect.objectContaining({ body: expect.stringContaining('"lotteryName":"Lotería Nacional"') }),
+      ),
     );
   });
 
