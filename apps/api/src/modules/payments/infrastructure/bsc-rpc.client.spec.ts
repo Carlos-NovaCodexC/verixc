@@ -91,3 +91,59 @@ describe("BscRpcClient", () => {
     expect(result).toEqual({ kind: "pending-finality" });
   });
 });
+
+function makeBlockProvider(overrides: Partial<jest.Mocked<BscProviderClient>> = {}): jest.Mocked<BscProviderClient> {
+  return { getTransfer: jest.fn(), getLatestFinalizedBlock: jest.fn(), ...overrides };
+}
+
+describe("BscRpcClient.getLatestFinalizedBlockCrossChecked", () => {
+  it("devuelve confirmed cuando Ankr y Chainstack coinciden", async () => {
+    const ankr = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: true, blockNumber: 100n, blockHash: "0xabc" }) });
+    const chainstack = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: true, blockNumber: 100n, blockHash: "0xabc" }) });
+    const client = new BscRpcClient(ankr, chainstack);
+
+    const result = await client.getLatestFinalizedBlockCrossChecked();
+
+    expect(result).toEqual({ kind: "confirmed", blockNumber: 100n, blockHash: "0xabc" });
+  });
+
+  it("devuelve anomaly cuando Ankr y Chainstack difieren en el bloque", async () => {
+    const ankr = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: true, blockNumber: 100n, blockHash: "0xabc" }) });
+    const chainstack = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: true, blockNumber: 99n, blockHash: "0xdef" }) });
+    const client = new BscRpcClient(ankr, chainstack);
+
+    const result = await client.getLatestFinalizedBlockCrossChecked();
+
+    expect(result.kind).toBe("anomaly");
+  });
+
+  it("devuelve confirmed usando el único proveedor disponible si el otro falla", async () => {
+    const ankr = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: true, blockNumber: 100n, blockHash: "0xabc" }) });
+    const chainstack = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockRejectedValue(new Error("timeout")) });
+    const client = new BscRpcClient(ankr, chainstack);
+
+    const result = await client.getLatestFinalizedBlockCrossChecked();
+
+    expect(result).toEqual({ kind: "confirmed", blockNumber: 100n, blockHash: "0xabc" });
+  });
+
+  it("devuelve unavailable si ambos proveedores fallan", async () => {
+    const ankr = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockRejectedValue(new Error("timeout")) });
+    const chainstack = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockRejectedValue(new Error("timeout")) });
+    const client = new BscRpcClient(ankr, chainstack);
+
+    const result = await client.getLatestFinalizedBlockCrossChecked();
+
+    expect(result).toEqual({ kind: "unavailable" });
+  });
+
+  it("devuelve unavailable si ambos proveedores responden available:false", async () => {
+    const ankr = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: false }) });
+    const chainstack = makeBlockProvider({ getLatestFinalizedBlock: jest.fn().mockResolvedValue({ available: false }) });
+    const client = new BscRpcClient(ankr, chainstack);
+
+    const result = await client.getLatestFinalizedBlockCrossChecked();
+
+    expect(result).toEqual({ kind: "unavailable" });
+  });
+});

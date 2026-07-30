@@ -5,6 +5,11 @@ import { TransferLookupResult } from "../domain/payment-validation-result";
 export const ANKR_PROVIDER_CLIENT = Symbol("AnkrProviderClient");
 export const CHAINSTACK_PROVIDER_CLIENT = Symbol("ChainstackProviderClient");
 
+export type DrawBlockLookupResult =
+  | { kind: "confirmed"; blockNumber: bigint; blockHash: string }
+  | { kind: "anomaly"; ankrSummary: string; chainstackSummary: string }
+  | { kind: "unavailable" };
+
 function summarize(result: RawTransferLookup): string {
   if (!result.found) return "no encontrada";
   if (!result.blockIsFinal) return `bloque ${result.blockNumber} aún no final`;
@@ -62,5 +67,35 @@ export class BscRpcClient {
       tokenContract: primary.tokenContract,
       amount: primary.amount,
     };
+  }
+
+  async getLatestFinalizedBlockCrossChecked(): Promise<DrawBlockLookupResult> {
+    const [ankrSettled, chainstackSettled] = await Promise.allSettled([
+      this.ankr.getLatestFinalizedBlock(),
+      this.chainstack.getLatestFinalizedBlock(),
+    ]);
+
+    const ankr = ankrSettled.status === "fulfilled" ? ankrSettled.value : null;
+    const chainstack = chainstackSettled.status === "fulfilled" ? chainstackSettled.value : null;
+
+    const ankrAvailable = ankr?.available === true ? ankr : null;
+    const chainstackAvailable = chainstack?.available === true ? chainstack : null;
+
+    if (!ankrAvailable && !chainstackAvailable) return { kind: "unavailable" };
+
+    if (ankrAvailable && chainstackAvailable) {
+      const match = ankrAvailable.blockNumber === chainstackAvailable.blockNumber
+        && ankrAvailable.blockHash.toLowerCase() === chainstackAvailable.blockHash.toLowerCase();
+      if (!match) {
+        return {
+          kind: "anomaly",
+          ankrSummary: `bloque ${ankrAvailable.blockNumber}, hash=${ankrAvailable.blockHash}`,
+          chainstackSummary: `bloque ${chainstackAvailable.blockNumber}, hash=${chainstackAvailable.blockHash}`,
+        };
+      }
+    }
+
+    const primary = ankrAvailable ?? chainstackAvailable!;
+    return { kind: "confirmed", blockNumber: primary.blockNumber, blockHash: primary.blockHash };
   }
 }

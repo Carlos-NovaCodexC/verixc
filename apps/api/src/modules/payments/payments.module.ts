@@ -54,5 +54,6 @@ import { PaymentsReviewController } from "./presentation/payments-review.control
     ListPaymentReviewQueueUseCase,
     GetPaymentStatusUseCase,
   ],
+  exports: [BscRpcClient],
 })
 export class PaymentsModule {}
