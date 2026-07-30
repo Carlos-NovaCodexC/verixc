@@ -2475,7 +2475,7 @@ git commit -m "feat: add EventDrawController (manual LOTTERY registration + read
 
 **Nota:** revisión simple para esta tarea (CLAUDE.md §2.1 — pantalla sin lógica de negocio propia), pero igual con TDD real y verificación manual en el navegador antes de darla por cerrada.
 
-- [ ] **Step 1: Copy nuevo**
+- [x] **Step 1: Copy nuevo**
 
 En `apps/web/src/shared/copy.ts`, agregar un namespace nuevo `lottery` (junto a `payments`, mismo nivel):
 
@@ -2497,7 +2497,7 @@ En `apps/web/src/shared/copy.ts`, agregar un namespace nuevo `lottery` (junto a 
   },
 ```
 
-- [ ] **Step 2: Escribir el test que falla**
+- [x] **Step 2: Escribir el test que falla**
 
 ```ts
 // apps/web/src/features/campaigns/CampaignDetailScreen.test.tsx (agregar a los tests ya existentes, o crear el archivo si no existe todavía)
@@ -2598,12 +2598,12 @@ describe("CampaignDetailScreen — registro manual LOTTERY", () => {
 });
 ```
 
-- [ ] **Step 3: Confirmar que falla**
+- [x] **Step 3: Confirmar que falla**
 
 Run: `cd apps/web && npx vitest run src/features/campaigns/CampaignDetailScreen.test.tsx`
 Expected: FAIL — el botón "Registrar resultado" no existe todavía.
 
-- [ ] **Step 4: Implementar**
+- [x] **Step 4: Implementar**
 
 En `apps/web/src/features/campaigns/CampaignDetailScreen.tsx`, extender `EventSummary` con `selectionMethod`, y agregar un subcomponente `EventDrawSection` que cada fila de evento renderiza (necesario porque cada fila necesita su propio `useQuery`/`useMutation` — no se pueden llamar hooks dentro de un `.map()` inline, hace falta un componente propio por fila):
 
@@ -2757,17 +2757,17 @@ En el `<li>` de cada evento dentro de `CampaignDetailScreen`, agregar `<EventDra
 
 Nota: el botón "Confirmar" del formulario de captura y el del modal de step-up usan el mismo texto (`copy.lottery.submitButton`/`copy.lottery.stepUpConfirm`, ambos "Confirmar") — el test del Step 2 los distingue por orden de aparición (`user.click` toma el primero disponible en cada momento del flujo, ya que el segundo "Confirmar" solo existe una vez que se abrió el modal). Si `@testing-library` se queja de ambigüedad al haber dos elementos con el mismo texto visibles simultáneamente en algún punto del test, usar `screen.getAllByRole("button", { name: "Confirmar" })` y tomar el último, o renombrar `copy.lottery.stepUpConfirm` a un texto distinto (ej. "Verificar") — decisión reversible sin impacto, ajustar según lo que el test real requiera.
 
-- [ ] **Step 5: Confirmar que pasa**
+- [x] **Step 5: Confirmar que pasa**
 
 Run: `npx vitest run src/features/campaigns/CampaignDetailScreen.test.tsx`
 Expected: PASS — los 3 tests en verde.
 
-- [ ] **Step 6: Correr la suite completa de frontend para confirmar que no hay regresión**
+- [x] **Step 6: Correr la suite completa de frontend para confirmar que no hay regresión**
 
 Run: `npx vitest run`
 Expected: PASS — toda la suite, sin regresión en pantallas de Módulos 2-4.
 
-- [ ] **Step 7: Verificación manual en el navegador**
+- [x] **Step 7: Verificación manual en el navegador**
 
 Con el stack de desarrollo corriendo (API + frontend + Postgres), crear una campaña ACTIVA con un evento `LOTTERY` cuya `eventDate` ya haya pasado (se puede setear directo en la DB para esta verificación, ya que el formulario de creación no permite fechas pasadas). Confirmar en el navegador real:
 - El botón "Registrar resultado" aparece.
@@ -2776,7 +2776,7 @@ Con el stack de desarrollo corriendo (API + frontend + Postgres), crear una camp
 - Con un código TOTP real (Super Admin ya enrolado) o un backup code, el registro se completa y el resumen de ganador/sin ganadores aparece sin recargar la página.
 - Un segundo intento de registrar (recargando la pantalla) ya no muestra el botón — solo el resumen de solo lectura.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/web/src/shared/copy.ts apps/web/src/features/campaigns/CampaignDetailScreen.tsx apps/web/src/features/campaigns/CampaignDetailScreen.test.tsx
@@ -2838,7 +2838,7 @@ Rigor de revisión: simple (una sola ronda, contra el sistema real) para las Tar
 **Interfaces:**
 - Produce: columnas `Event.lotteryName String?`, `EventDraw.lotteryName String?`, `EventDraw.officialUrl String?`, `EventDraw.screenshotUrl String?`; elimina `EventDraw.manualReference`.
 
-- [ ] **Step 1: Editar schema.prisma**
+- [x] **Step 1: Editar schema.prisma**
 
 En `model Event`, agregar (junto a `receivingWalletAddress`):
 ```prisma
@@ -2852,7 +2852,7 @@ En `model EventDraw`, reemplazar `manualReference String?` por:
   screenshotUrl     String?
 ```
 
-- [ ] **Step 2: Generar el SQL de la migración**
+- [x] **Step 2: Generar el SQL de la migración**
 
 Run (patrón CLAUDE.md §2.2, `SHADOW_DATABASE_URL` apuntando a `verixc_shadow`, nunca a la DB real):
 ```bash
@@ -2860,12 +2860,12 @@ cd apps/api && npx prisma migrate diff --from-migrations prisma/migrations --to-
 ```
 Escribir el SQL resultante en `prisma/migrations/<timestamp>_add_lottery_evidence_fields/migration.sql`.
 
-- [ ] **Step 3: Aplicar**
+- [x] **Step 3: Aplicar**
 
 Run: `npx prisma migrate deploy` (no interactivo, seguro).
 Expected: migración aplicada, `npx prisma validate` sin errores.
 
-- [ ] **Step 4: Commit**
+- [x] **Step 4: Commit**
 
 ```bash
 git add apps/api/prisma/schema.prisma apps/api/prisma/migrations
@@ -2888,7 +2888,7 @@ git commit -m "feat: add Event.lotteryName and structured EventDraw evidence fie
 - Consumes: columnas de la Tarea 15.
 - Produce: `EventDraw.lotteryName/officialUrl/screenshotUrl: string | null`; `RecordManualDrawResultInput` con `lotteryName: string`, `officialUrl: string`, `screenshotUrl: string | null` (reemplaza `reference`); `FinalizeEventDrawInput` con los mismos 3 campos + `eventDeclaredLotteryName?: string | null` (reemplaza `manualReference`).
 
-- [ ] **Step 1: Actualizar los specs existentes que usan `reference`/`manualReference` (rojo esperado)**
+- [x] **Step 1: Actualizar los specs existentes que usan `reference`/`manualReference` (rojo esperado)**
 
 En `record-manual-draw-result.use-case.spec.ts`, reemplazar en cada llamada `reference: "ref"` por `lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null`, y en el test de éxito, además de lo anterior, cambiar la aserción final:
 ```ts
@@ -2934,7 +2934,7 @@ En `event-draw.e2e-spec.ts`, reemplazar el body del `PATCH .../draw/manual` en l
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest record-manual-draw-result.use-case.spec finalize-event-draw.use-case.spec -- --runInBand`
 Expected: FAIL — el código de producción todavía usa `reference`/`manualReference`.
 
-- [ ] **Step 2: Implementar — dominio y repositorio**
+- [x] **Step 2: Implementar — dominio y repositorio**
 
 `event-draw.ts`: en `EventDraw` y `CompleteDrawInput`, reemplazar `manualReference: string | null` por:
 ```ts
@@ -2945,7 +2945,7 @@ Expected: FAIL — el código de producción todavía usa `reference`/`manualRef
 
 `prisma-event-draw.repository.ts`: en `EVENT_DRAW_SELECT` reemplazar `manualReference: true,` por `lotteryName: true, officialUrl: true, screenshotUrl: true,`; en `toDomainEventDraw` reemplazar `manualReference: row.manualReference,` por los 3 campos equivalentes; en `completeDraw`, reemplazar `manualReference: input.manualReference,` por los 3 campos.
 
-- [ ] **Step 3: Implementar — `FinalizeEventDrawUseCase`**
+- [x] **Step 3: Implementar — `FinalizeEventDrawUseCase`**
 
 `FinalizeEventDrawInput`: reemplazar `manualReference?: string;` por:
 ```ts
@@ -2965,11 +2965,11 @@ En `execute`, reemplazar el uso de `manualReference` en `completeDraw` por los 3
           : null,
 ```
 
-- [ ] **Step 4: Implementar — `RecordManualDrawResultUseCase`**
+- [x] **Step 4: Implementar — `RecordManualDrawResultUseCase`**
 
 `RecordManualDrawResultInput`: reemplazar `reference: string;` por `lotteryName: string; officialUrl: string; screenshotUrl: string | null;`. En `execute`, pasar a `finalizeEventDraw.execute` los 3 campos más `eventDeclaredLotteryName: event.lotteryName` en vez de `manualReference: input.reference`.
 
-- [ ] **Step 5: Implementar — DTO del controller**
+- [x] **Step 5: Implementar — DTO del controller**
 
 En `event-draw.controller.ts`, reemplazar en `RecordManualDrawResultDto`:
 ```ts
@@ -2983,17 +2983,17 @@ class RecordManualDrawResultDto {
 ```
 (agregar `IsOptional`, `IsUrl`, `MaxLength` al import de `class-validator`). En `recordManual`, reemplazar `reference: dto.reference` por `lotteryName: dto.lotteryName, officialUrl: dto.officialUrl, screenshotUrl: dto.screenshotUrl ?? null`.
 
-- [ ] **Step 6: Confirmar que los tests pasan**
+- [x] **Step 6: Confirmar que los tests pasan**
 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest record-manual-draw-result.use-case.spec finalize-event-draw.use-case.spec event-draw.e2e-spec -- --runInBand`
 Expected: PASS.
 
-- [ ] **Step 7: Regresión completa del backend**
+- [x] **Step 7: Regresión completa del backend**
 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest -- --runInBand`
 Expected: PASS, sin regresión.
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
@@ -3018,7 +3018,7 @@ git commit -m "feat: replace free-text draw reference with structured lottery ev
 - Consumes: `LocalImageStorageService` (Módulo 2), `EVENT_REPOSITORY` (Tarea 15's columna).
 - Produce: `Event.lotteryName: string | null`; `POST /campaigns/:campaignId/events/:eventId/draw/screenshot` → `{ screenshotUrl: string }`.
 
-- [ ] **Step 1: `Event.lotteryName` — dominio, DTO, use cases (TDD)**
+- [x] **Step 1: `Event.lotteryName` — dominio, DTO, use cases (TDD)**
 
 En `event.ts`, agregar `lotteryName: string | null;` a `Event`, `NewEvent`, `UpdatableEventFields`.
 
@@ -3044,7 +3044,7 @@ En `events.controller.ts`, agregar a `EventBodyDto`: `@IsOptional() @IsString() 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest create-event.use-case.spec update-event.use-case.spec -- --runInBand`
 Expected: PASS.
 
-- [ ] **Step 2: `LocalImageStorageService.saveEventDrawScreenshot` (TDD)**
+- [x] **Step 2: `LocalImageStorageService.saveEventDrawScreenshot` (TDD)**
 
 En `local-image-storage.service.spec.ts`, agregar (siguiendo el mismo patrón que el test existente de `saveCampaignImage`):
 ```ts
@@ -3080,7 +3080,7 @@ En `local-image-storage.service.ts`, agregar:
 ```
 Run: confirmar que pasa.
 
-- [ ] **Step 3: `UploadEventDrawScreenshotUseCase` (TDD)**
+- [x] **Step 3: `UploadEventDrawScreenshotUseCase` (TDD)**
 
 Crear `upload-event-draw-screenshot.use-case.spec.ts` (mismo patrón que `upload-campaign-image.use-case.spec.ts`): rechaza si el evento no existe (`NotFoundException`), rechaza si supera 2MB (`PayloadTooLargeException`), éxito devuelve `{ screenshotUrl }`. Run: confirmar rojo.
 
@@ -3113,7 +3113,7 @@ export class UploadEventDrawScreenshotUseCase {
 ```
 Run: confirmar que pasa.
 
-- [ ] **Step 4: Wiring — módulo y endpoint**
+- [x] **Step 4: Wiring — módulo y endpoint**
 
 En `campaigns.module.ts`, agregar `LocalImageStorageService` a `exports`.
 
@@ -3131,19 +3131,19 @@ En `event-draw.controller.ts`, agregar el endpoint (mismo patrón `FileIntercept
 ```
 (agregar los imports correspondientes — `Post`, `UploadedFile`, `UseInterceptors`, `FileInterceptor`, `memoryStorage` — y `UploadEventDrawScreenshotUseCase` al constructor del controller.)
 
-- [ ] **Step 5: e2e del endpoint de captura**
+- [x] **Step 5: e2e del endpoint de captura**
 
 Agregar a `event-draw.e2e-spec.ts` un test: sube un PNG real (mismo buffer mínimo válido que ya usan los tests de imagen de campaña, si existen — si no, generar uno con `sharp` directo en el test), confirma `200` y `screenshotUrl` con el formato esperado; confirma `401` sin token.
 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest event-draw.e2e-spec -- --runInBand`
 Expected: PASS.
 
-- [ ] **Step 6: Regresión completa del backend**
+- [x] **Step 6: Regresión completa del backend**
 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest -- --runInBand`
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/modules/campaigns apps/api/src/modules/lottery
@@ -3162,29 +3162,29 @@ git commit -m "feat: add Event.lotteryName and LOTTERY draw screenshot upload en
 **Interfaces:**
 - Consumes: `Event.lotteryName` (Tarea 17), ya incluido sin cambios en las respuestas existentes de `GET /campaigns/:id/events/:eventId` y `GET /public/events/:id` (ambas devuelven el objeto `Event` completo).
 
-- [ ] **Step 1: Copy**
+- [x] **Step 1: Copy**
 
 En `events` namespace de `copy.ts`, agregar `lotteryNameLabel: "Nombre de la lotería (opcional)"`. En `public` namespace, agregar `lotteryInfoLabel: (name: string) => \`Sorteo realizado por: ${name}\`` `.
 
-- [ ] **Step 2: Test que falla — `EventFormScreen`**
+- [x] **Step 2: Test que falla — `EventFormScreen`**
 
 Agregar a `EventFormScreen.test.tsx` un test: al elegir `selectionMethod=LOTTERY`, aparece el input de nombre de lotería; al escribir un valor y guardar, el body del POST/PATCH incluye `lotteryName`; al elegir `BLOCKCHAIN`, el input no aparece y `lotteryName` no viaja en el body (o viaja `null`).
 
 Run: confirmar que falla.
 
-- [ ] **Step 3: Implementar en `EventFormScreen.tsx`**
+- [x] **Step 3: Implementar en `EventFormScreen.tsx`**
 
 Agregar estado `const [lotteryName, setLotteryName] = useState("");`, precargar en el `useEffect` existente (`setLotteryName(event.lotteryName ?? "")`), incluir en el body de `saveMutation` (`lotteryName: selectionMethod === "LOTTERY" ? (lotteryName.trim() || null) : null`), y renderizar el input condicionalmente (`{selectionMethod === "LOTTERY" && (...)}`) inmediatamente después del `<select>` de `selectionMethod`.
 
 Run: confirmar que pasa.
 
-- [ ] **Step 4: Test que falla — `PublicEventScreen`**
+- [x] **Step 4: Test que falla — `PublicEventScreen`**
 
 Agregar a `PublicEventScreen.test.tsx` un test: cuando el evento devuelto tiene `selectionMethod: "LOTTERY"` y `lotteryName: "Lotería Nacional"`, se muestra el texto `copy.public.lotteryInfoLabel("Lotería Nacional")`; cuando `selectionMethod: "BLOCKCHAIN"` o `lotteryName: null`, no se muestra.
 
 Run: confirmar que falla.
 
-- [ ] **Step 5: Implementar en `PublicEventScreen.tsx`**
+- [x] **Step 5: Implementar en `PublicEventScreen.tsx`**
 
 Extender `ActiveEvent` con `selectionMethod: "BLOCKCHAIN" | "LOTTERY"; lotteryName: string | null;`. Renderizar, justo debajo de `prizeDescription`:
 ```tsx
@@ -3194,12 +3194,12 @@ Extender `ActiveEvent` con `selectionMethod: "BLOCKCHAIN" | "LOTTERY"; lotteryNa
 ```
 Run: confirmar que pasa.
 
-- [ ] **Step 6: Regresión completa de frontend**
+- [x] **Step 6: Regresión completa de frontend**
 
 Run: `cd apps/web && npx vitest run`
 Expected: PASS.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/shared/copy.ts apps/web/src/features/campaigns/EventFormScreen.tsx apps/web/src/features/campaigns/EventFormScreen.test.tsx apps/web/src/features/public/PublicEventScreen.tsx apps/web/src/features/public/PublicEventScreen.test.tsx
@@ -3217,7 +3217,7 @@ git commit -m "feat: capture and display anticipated lottery name (EventFormScre
 **Interfaces:**
 - Consumes: `PATCH .../draw/manual` con `{ stepUpToken, winningNumber, lotteryName, officialUrl, screenshotUrl }` (Tarea 16); `POST .../draw/screenshot` (Tarea 17); `EventSummary.lotteryName` (mismo objeto `Event` que ya devuelve `GET .../events`).
 
-- [ ] **Step 1: Copy**
+- [x] **Step 1: Copy**
 
 En `lottery` namespace, reemplazar `referenceLabel: "Referencia / fuente del resultado oficial"` por:
 ```ts
@@ -3228,13 +3228,13 @@ En `lottery` namespace, reemplazar `referenceLabel: "Referencia / fuente del res
     screenshotUploadError: "No se pudo subir la captura.",
 ```
 
-- [ ] **Step 2: Test que falla**
+- [x] **Step 2: Test que falla**
 
 En `CampaignDetailScreen.test.tsx`, actualizar el test "completa el flujo" (mock `mockImplementation`): agregar el handler para `/campaigns/c1/events/e1/draw/screenshot` (POST, sin `options?.method === "PATCH"`) devolviendo `{ screenshotUrl: "/uploads/events/e1/draw-screenshots/x.webp" }`, reemplazar el `user.type` sobre `copy.lottery.referenceLabel` por dos: `copy.lottery.lotteryNameLabel` (texto `"Lotería Nacional"`) y `copy.lottery.officialUrlLabel` (texto `"https://loterianacional.example/resultados"`), y actualizar la aserción final del `PATCH` body a `{ stepUpToken: "step-up-token-real", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null }` (sin adjuntar archivo en este test — la subida de captura se cubre en un test aparte más simple, dado que simular un `<input type="file">` con `userEvent.upload` añade complejidad no esencial para este flujo). Agregar `lotteryName` a `lotteryEventDue` (ej. `"Lotería Nacional"`) y confirmar en el test 1 ("muestra el botón...") que el input de nombre aparece prellenado con ese valor.
 
 Run: confirmar que falla.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `CampaignDetailScreen.tsx`:
 - Extender `EventSummary` con `lotteryName: string | null;`.
@@ -3256,12 +3256,12 @@ En `CampaignDetailScreen.tsx`:
 
 En el `<li>` del evento, pasar `event` ya incluye `lotteryName` desde el fetch existente de `GET .../events` (sin cambios en la query).
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `cd apps/web && npx vitest run src/features/campaigns/CampaignDetailScreen.test.tsx`
 Expected: PASS.
 
-- [ ] **Step 5: Regresión completa de frontend**
+- [x] **Step 5: Regresión completa de frontend**
 
 Run: `cd apps/web && npx vitest run`
 Expected: PASS.
@@ -3270,7 +3270,7 @@ Expected: PASS.
 
 Con el stack corriendo: crear un evento LOTTERY con nombre de lotería desde `EventFormScreen`, confirmar que aparece en `/participar` (`PublicEventScreen`), y registrar el resultado desde `CampaignDetailScreen` con los 3 campos estructurados (incluida una captura real), confirmando el prellenado del nombre y el registro exitoso.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/web/src/shared/copy.ts apps/web/src/features/campaigns/CampaignDetailScreen.tsx apps/web/src/features/campaigns/CampaignDetailScreen.test.tsx
