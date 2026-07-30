@@ -121,6 +121,11 @@ describe("EventsController (e2e)", () => {
       .set("Authorization", `Bearer ${superAdminToken}`)
       .send(validEventBody);
     const eventId = createRes.body.id;
+    // La wallet receptora solo es escribible por el endpoint dedicado con
+    // step-up de Módulo 4 (Tarea 9, todavía no implementada en este punto
+    // del plan) — se setea directo en la DB, ajeno a lo que este test
+    // verifica (la transición de estado depende de la campaña ACTIVA).
+    await prisma.event.update({ where: { id: eventId }, data: { receivingWalletAddress: "0xWallet0000000000000000000000000000000" } });
 
     const activateRes = await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${eventId}/status`)
@@ -151,6 +156,10 @@ describe("EventsController (e2e)", () => {
       .post(`/campaigns/${campaign.id}/events`)
       .set("Authorization", `Bearer ${superAdminToken}`)
       .send(validEventBody);
+    await prisma.event.update({
+      where: { id: secondEventRes.body.id },
+      data: { receivingWalletAddress: "0xWallet0000000000000000000000000000000" },
+    });
     await request(app.getHttpServer())
       .patch(`/campaigns/${campaign.id}/events/${secondEventRes.body.id}/status`)
       .set("Authorization", `Bearer ${superAdminToken}`)

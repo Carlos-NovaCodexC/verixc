@@ -24,6 +24,9 @@ export class ChangeEventStatusUseCase {
       if (!campaign || campaign.status !== "ACTIVA") {
         throw new ConflictException("la campaña debe estar ACTIVA para activar el evento");
       }
+      if (!event.receivingWalletAddress) {
+        throw new ConflictException("el evento debe tener una wallet receptora configurada para activarse");
+      }
     }
 
     const updated = await this.eventRepository.update(eventId, { status });

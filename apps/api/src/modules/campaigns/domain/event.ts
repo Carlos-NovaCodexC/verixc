@@ -12,6 +12,7 @@ export interface Event {
   maxBuyersPerNumber: number;
   numberPrice: number;
   salesCutoffMinutes: number;
+  receivingWalletAddress: string | null;
   status: EventStatus;
   createdAt: Date;
   updatedAt: Date;

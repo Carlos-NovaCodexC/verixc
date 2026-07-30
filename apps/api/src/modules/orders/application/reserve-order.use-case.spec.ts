@@ -10,6 +10,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(Date.now() + 24 * 60 * 60_000), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
   maxBuyersPerNumber: 1, numberPrice: 2, salesCutoffMinutes: 120,
+  receivingWalletAddress: "0xWallet0000000000000000000000000000000",
   status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
