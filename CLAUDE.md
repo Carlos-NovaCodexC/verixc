@@ -55,6 +55,20 @@ El Módulo 1 (fundación técnica) se ejecutó con Subagent-Driven Development y
 
 ---
 
+### 2.3 Nota técnica: `VITE_API_URL` y las pruebas Playwright de `apps/web` (vigente desde Módulo 4, Tarea 15)
+
+El `.env` de la raíz del monorepo (usado por Docker/Nginx en producción, donde frontend y API comparten origen) define `VITE_API_URL=/api` — una ruta relativa. `apps/web/.env` define, correctamente para desarrollo local, `VITE_API_URL=http://localhost:3000` (frontend y API en puertos separados). Vite da prioridad a las variables ya presentes en `process.env` sobre las de su propio `.env` — así que si se ejecuta `cd apps/web && set -a && source ../../.env && set +a` antes de `npx playwright test` (el patrón ya establecido para levantar `DATABASE_URL` en los scripts de seed de `apps/api`), el `VITE_API_URL=/api` de la raíz sobreescribe silenciosamente el valor correcto de `apps/web/.env`. El servidor de Vite que Playwright levanta hereda ese valor incorrecto, y **todas** las llamadas de `apiFetch` en el navegador quedan mal resueltas contra el propio origen del frontend (`http://localhost:5173/api/...`) en vez de la API real — sin ningún error explícito, solo respuestas 404/HTML inesperadas que rompen cualquier test que dependa de datos reales.
+
+**Patrón correcto para correr Playwright de `apps/web` con el stack local:**
+
+```bash
+cd apps/web && set -a && source ../../.env && set +a && unset VITE_API_URL && npx playwright test
+```
+
+`unset VITE_API_URL` después de `source` deja intactas las demás variables que sí necesitan los scripts de seed (`DATABASE_URL`, etc., invocados vía `execSync` dentro de los specs), y permite que Vite vuelva a leer el valor correcto directamente de `apps/web/.env`.
+
+---
+
 ## 3. Regla de umbral de preguntas (IMPORTANTE)
 
 El usuario NO quiere ser interrumpido con preguntas de bajo impacto. Aplica este criterio estrictamente:
