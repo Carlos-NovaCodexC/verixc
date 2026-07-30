@@ -1025,7 +1025,7 @@ git commit -m "feat: add existsApprovedByEvent and findApprovedByEventAndNumber 
 - Consumes: `Event` existente.
 - Produces: `EventRepository.findDueForBlockchainDraw(now: Date): Promise<Event[]>` — consumido por `EventDrawScheduler` (Tarea 11). **Deliberadamente no sabe nada de `EventDraw`** (respeta el límite entre `campaigns` y `lottery`, ver Global Constraints) — devuelve `ACTIVA` + `selectionMethod === "BLOCKCHAIN"` + `eventDate <= now`, sin filtrar por si ya tiene o no una fila `EventDraw`; es `RunEventDrawUseCase` (vía `claimAttempt`) quien decide si hay trabajo real que hacer ahora mismo.
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 Agregar al `prisma-event.repository.integration-spec.ts` existente (mismo `beforeAll`/`campaignId` ya declarados en el archivo — leer el archivo primero para usar los nombres exactos de sus helpers):
 
@@ -1072,12 +1072,12 @@ Agregar al `prisma-event.repository.integration-spec.ts` existente (mismo `befor
   });
 ```
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest prisma-event.repository.integration-spec.ts`
 Expected: FAIL — `repository.findDueForBlockchainDraw is not a function`.
 
-- [ ] **Step 3: Extender la interfaz**
+- [x] **Step 3: Extender la interfaz**
 
 En `apps/api/src/modules/campaigns/domain/event.repository.ts`:
 
@@ -1093,7 +1093,7 @@ export interface EventRepository {
 }
 ```
 
-- [ ] **Step 4: Implementar en `PrismaEventRepository`**
+- [x] **Step 4: Implementar en `PrismaEventRepository`**
 
 ```ts
   async findDueForBlockchainDraw(now: Date): Promise<Event[]> {
@@ -1104,12 +1104,12 @@ export interface EventRepository {
   }
 ```
 
-- [ ] **Step 5: Confirmar que pasa, incluida la suite completa (regresión)**
+- [x] **Step 5: Confirmar que pasa, incluida la suite completa (regresión)**
 
 Run: `npx jest prisma-event.repository.integration-spec.ts`
 Expected: PASS — todos los tests del archivo, incluidos los ya existentes de Módulos 2-4.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/modules/campaigns
