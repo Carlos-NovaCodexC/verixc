@@ -1130,7 +1130,7 @@ git commit -m "feat: add findDueForBlockchainDraw to EventRepository"
 - Consumes: `EventDrawRepository` (Tarea 5), `OrderRepository.findApprovedByEventAndNumber` (Tarea 6), `EventRepository.update` (ya existente), `RecordAuditEventUseCase` (ya existente, Módulo 1).
 - Produces: `FinalizeEventDrawUseCase.execute(input): Promise<{ winnersCount: number }>` — consumido por `RunEventDrawUseCase` (Tarea 9) y `RecordManualDrawResultUseCase` (Tarea 10). **Ambos** deben haber validado ya `event.status === "ACTIVA"` antes de llamar a este use-case — no lo revalida (helper interno, no expuesto en ningún controller).
 
-- [ ] **Step 1: Escribir los tests que fallan**
+- [x] **Step 1: Escribir los tests que fallan**
 
 ```ts
 // apps/api/src/modules/lottery/application/finalize-event-draw.use-case.spec.ts
@@ -1256,12 +1256,12 @@ describe("FinalizeEventDrawUseCase", () => {
 });
 ```
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && npx jest finalize-event-draw.use-case.spec.ts`
 Expected: FAIL — `Cannot find module './finalize-event-draw.use-case'`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 ```ts
 // apps/api/src/modules/lottery/application/finalize-event-draw.use-case.ts
@@ -1334,12 +1334,12 @@ export class FinalizeEventDrawUseCase {
 }
 ```
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `npx jest finalize-event-draw.use-case.spec.ts`
 Expected: PASS — los 4 tests en verde.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
