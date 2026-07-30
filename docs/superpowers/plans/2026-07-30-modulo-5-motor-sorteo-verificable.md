@@ -1653,7 +1653,7 @@ git commit -m "feat: add RunEventDrawUseCase (automatic BLOCKCHAIN draw attempt)
 - Consumes: `EventRepository.findById` (existente), `EventDrawRepository` (Tarea 5, extendida aquí con `ensureExistsForManualEntry`), `FinalizeEventDrawUseCase` (Tarea 8).
 - Produces: `RecordManualDrawResultUseCase.execute(input): Promise<{ winnersCount: number }>` — consumido por `EventDrawController` (Tarea 12).
 
-- [ ] **Step 1: Extender `EventDrawRepository` — `ensureExistsForManualEntry`**
+- [x] **Step 1: Extender `EventDrawRepository` — `ensureExistsForManualEntry`**
 
 En `apps/api/src/modules/lottery/domain/event-draw.repository.ts`, agregar a la interfaz:
 
@@ -1697,7 +1697,7 @@ Agregar un test de integración en `prisma-event-draw.repository.integration-spe
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest prisma-event-draw.repository.integration-spec.ts`
 Expected: primero FAIL (`ensureExistsForManualEntry is not a function`), luego PASS tras implementar.
 
-- [ ] **Step 2: Escribir los tests que fallan para `RecordManualDrawResultUseCase`**
+- [x] **Step 2: Escribir los tests que fallan para `RecordManualDrawResultUseCase`**
 
 ```ts
 // apps/api/src/modules/lottery/application/record-manual-draw-result.use-case.spec.ts
@@ -1828,12 +1828,12 @@ describe("RecordManualDrawResultUseCase", () => {
 });
 ```
 
-- [ ] **Step 3: Confirmar que falla**
+- [x] **Step 3: Confirmar que falla**
 
 Run: `npx jest record-manual-draw-result.use-case.spec.ts`
 Expected: FAIL — `Cannot find module './record-manual-draw-result.use-case'`.
 
-- [ ] **Step 4: Implementar**
+- [x] **Step 4: Implementar**
 
 ```ts
 // apps/api/src/modules/lottery/application/record-manual-draw-result.use-case.ts
@@ -1895,12 +1895,12 @@ export class RecordManualDrawResultUseCase {
 }
 ```
 
-- [ ] **Step 5: Confirmar que pasa**
+- [x] **Step 5: Confirmar que pasa**
 
 Run: `npx jest record-manual-draw-result.use-case.spec.ts`
 Expected: PASS — los 7 tests en verde.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
