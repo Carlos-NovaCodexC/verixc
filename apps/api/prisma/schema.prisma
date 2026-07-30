@@ -122,20 +122,21 @@ model Campaign {
 }
 
 model Event {
-  id                 String          @id @default(uuid())
-  campaignId         String
-  campaign           Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
-  name               String
-  prizeDescription   String
-  eventDate          DateTime
-  selectionMethod    SelectionMethod
-  digitCount         Int
-  maxBuyersPerNumber Int
-  numberPrice        Decimal         @db.Decimal(18, 6)
-  salesCutoffMinutes Int             @default(120)
-  status             EventStatus     @default(BORRADOR)
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  id                     String          @id @default(uuid())
+  campaignId             String
+  campaign               Campaign        @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  name                   String
+  prizeDescription       String
+  eventDate              DateTime
+  selectionMethod        SelectionMethod
+  digitCount             Int
+  maxBuyersPerNumber     Int
+  numberPrice            Decimal         @db.Decimal(18, 6)
+  salesCutoffMinutes     Int             @default(120)
+  receivingWalletAddress String?
+  status                 EventStatus     @default(BORRADOR)
+  createdAt              DateTime        @default(now())
+  updatedAt              DateTime        @updatedAt
 
   orders Order[]
 
