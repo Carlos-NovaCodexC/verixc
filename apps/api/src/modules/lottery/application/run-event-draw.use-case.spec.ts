@@ -16,7 +16,7 @@ const baseEvent = {
 function makeEventDrawRepository(overrides: Partial<jest.Mocked<EventDrawRepository>> = {}): jest.Mocked<EventDrawRepository> {
   return {
     claimAttempt: jest.fn().mockResolvedValue(true), findByEventId: jest.fn(),
-    rescheduleWithoutProgress: jest.fn(), recordFailedAttempt: jest.fn(), completeDraw: jest.fn(), ...overrides,
+    rescheduleWithoutProgress: jest.fn(), recordFailedAttempt: jest.fn(), completeDraw: jest.fn(), ensureExistsForManualEntry: jest.fn(), ...overrides,
   };
 }
 

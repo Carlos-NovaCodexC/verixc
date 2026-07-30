@@ -167,4 +167,17 @@ describe("PrismaEventDrawRepository (integración)", () => {
     const draws = await prisma.eventDraw.findMany({ where: { eventId: event.id } });
     expect(draws).toHaveLength(1);
   });
+
+  it("ensureExistsForManualEntry crea la fila LOTTERY solo si no existe, es idempotente", async () => {
+    const event = await createActiveBlockchainEvent(); // método/nombre reutilizado solo por la fixture, el method real que se guarda es LOTTERY
+
+    await repository.ensureExistsForManualEntry(event.id);
+    await repository.ensureExistsForManualEntry(event.id);
+
+    const draw = await prisma.eventDraw.findUnique({ where: { eventId: event.id } });
+    expect(draw).not.toBeNull();
+    expect(draw!.method).toBe("LOTTERY");
+    const count = await prisma.eventDraw.count({ where: { eventId: event.id } });
+    expect(count).toBe(1);
+  });
 });

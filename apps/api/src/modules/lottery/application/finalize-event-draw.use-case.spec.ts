@@ -7,7 +7,7 @@ import { FinalizeEventDrawUseCase } from "./finalize-event-draw.use-case";
 function makeEventDrawRepository(overrides: Partial<jest.Mocked<EventDrawRepository>> = {}): jest.Mocked<EventDrawRepository> {
   return {
     claimAttempt: jest.fn(), findByEventId: jest.fn(), rescheduleWithoutProgress: jest.fn(),
-    recordFailedAttempt: jest.fn(), completeDraw: jest.fn(), ...overrides,
+    recordFailedAttempt: jest.fn(), completeDraw: jest.fn(), ensureExistsForManualEntry: jest.fn(), ...overrides,
   };
 }
 

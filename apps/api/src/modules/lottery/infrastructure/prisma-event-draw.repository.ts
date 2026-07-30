@@ -86,6 +86,14 @@ export class PrismaEventDrawRepository implements EventDrawRepository {
     });
   }
 
+  async ensureExistsForManualEntry(eventId: string): Promise<void> {
+    await this.prisma.eventDraw.upsert({
+      where: { eventId },
+      create: { eventId, method: "LOTTERY", status: "PENDIENTE" },
+      update: {},
+    });
+  }
+
   async completeDraw(eventId: string, input: CompleteDrawInput): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const updated = await tx.eventDraw.update({

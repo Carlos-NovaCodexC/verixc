@@ -14,4 +14,9 @@ export interface EventDrawRepository {
   // Se consultó un bloque real y nadie tenía el número — attemptCount++.
   recordFailedAttempt(eventId: string, evidence: FailedAttemptEvidence, nextAttemptAt: Date): Promise<void>;
   completeDraw(eventId: string, input: CompleteDrawInput): Promise<void>;
+  // LOTTERY: garantiza que exista la fila antes del registro manual — a
+  // diferencia de BLOCKCHAIN (claimAttempt), aquí no hay scheduler que la
+  // reclame antes; el propio caso de uso manual la crea en su primer uso.
+  // Idempotente (upsert por eventId, que es @unique).
+  ensureExistsForManualEntry(eventId: string): Promise<void>;
 }
