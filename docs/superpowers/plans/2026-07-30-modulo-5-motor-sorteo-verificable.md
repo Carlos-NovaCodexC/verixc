@@ -35,7 +35,7 @@
 - Consumes: modelos `Event`, `Order` existentes (sin tocarlos salvo la relación inversa en `Order`).
 - Produces: tablas `EventDraw`/`EventDrawWinner` + enum `EventDrawStatus` — consumidas por `EventDrawRepository`/`PrismaEventDrawRepository` (Tarea 5) en adelante.
 
-- [ ] **Step 1: Agregar el modelo al schema**
+- [x] **Step 1: Agregar el modelo al schema**
 
 En `apps/api/prisma/schema.prisma`, agregar después del modelo `Order` (antes de `enum CampaignStatus` o donde ya terminen los modelos existentes — mantener el orden: enums de dominio, luego modelos):
 
@@ -98,7 +98,7 @@ En `model Order { ... }`, agregar la relación inversa junto a `numbers OrderNum
   eventDrawWinner EventDrawWinner?
 ```
 
-- [ ] **Step 2: Generar el SQL de la migración contra la base de datos shadow**
+- [x] **Step 2: Generar el SQL de la migración contra la base de datos shadow**
 
 Run (desde `apps/api`, con el `.env` de desarrollo cargado, y con `verixc-dev-postgres-1` corriendo):
 ```bash
@@ -107,11 +107,11 @@ cat /tmp/verixc-migration-draft.sql
 ```
 Expected: SQL que crea el enum `EventDrawStatus`, las tablas `EventDraw`/`EventDrawWinner`, sus índices, sus foreign keys, y `ALTER TABLE "Order" ADD COLUMN` **no aparece** (la relación inversa en `Order`/`Event` no agrega columnas, solo son campos virtuales de Prisma) — confirmar que el diff no toca `Event` ni `Order` con ningún `ALTER TABLE` que agregue columnas ahí.
 
-- [ ] **Step 3: Escribir manualmente el archivo de migración**
+- [x] **Step 3: Escribir manualmente el archivo de migración**
 
 Crear `apps/api/prisma/migrations/<timestamp>_add_event_draw/migration.sql` (timestamp real del momento, formato `YYYYMMDDHHmmss`, mismo formato que las migraciones ya existentes en el directorio) con el contenido exacto generado en el Step 2.
 
-- [ ] **Step 4: Aplicar la migración**
+- [x] **Step 4: Aplicar la migración**
 
 Run:
 ```bash
@@ -119,7 +119,7 @@ npx prisma migrate deploy
 ```
 Expected: `1 migration found... Applied`. Confirmar que `npx prisma generate` corrió (parte de `migrate deploy`) y el cliente Prisma expone `prisma.eventDraw`/`prisma.eventDrawWinner`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/prisma/schema.prisma apps/api/prisma/migrations
