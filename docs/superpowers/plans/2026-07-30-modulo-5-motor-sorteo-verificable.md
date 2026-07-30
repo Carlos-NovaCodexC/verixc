@@ -2824,3 +2824,457 @@ git commit -m "feat: add manual LOTTERY draw registration and draw visibility to
 Una vez completados los Casos 1-3 (y el 4 si aplicó), el usuario da el visto bueno explícito — este paso no se puede saltar ni sustituir por resultados de tests automáticos, sin importar cuántos pasen (CLAUDE.md §9). Solo entonces se considera cerrado el Módulo 5.
 
 ---
+
+## Fase 9 — Addendum (decidido durante el checkpoint manual, ver spec §11)
+
+Rigor de revisión: simple (una sola ronda, contra el sistema real) para las Tareas 15-19 — ninguna toca dinero, wallets, criptografía/blockchain ni auth (CLAUDE.md §2.1, ver spec §11 nota de rigor).
+
+### Tarea 15: Migración aditiva — `Event.lotteryName` + evidencia estructurada de `EventDraw`
+
+**Files:**
+- Modify: `apps/api/prisma/schema.prisma`
+- Create: `apps/api/prisma/migrations/<timestamp>_add_lottery_evidence_fields/migration.sql`
+
+**Interfaces:**
+- Produce: columnas `Event.lotteryName String?`, `EventDraw.lotteryName String?`, `EventDraw.officialUrl String?`, `EventDraw.screenshotUrl String?`; elimina `EventDraw.manualReference`.
+
+- [ ] **Step 1: Editar schema.prisma**
+
+En `model Event`, agregar (junto a `receivingWalletAddress`):
+```prisma
+  lotteryName            String?
+```
+
+En `model EventDraw`, reemplazar `manualReference String?` por:
+```prisma
+  lotteryName       String?
+  officialUrl       String?
+  screenshotUrl     String?
+```
+
+- [ ] **Step 2: Generar el SQL de la migración**
+
+Run (patrón CLAUDE.md §2.2, `SHADOW_DATABASE_URL` apuntando a `verixc_shadow`, nunca a la DB real):
+```bash
+cd apps/api && npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --script
+```
+Escribir el SQL resultante en `prisma/migrations/<timestamp>_add_lottery_evidence_fields/migration.sql`.
+
+- [ ] **Step 3: Aplicar**
+
+Run: `npx prisma migrate deploy` (no interactivo, seguro).
+Expected: migración aplicada, `npx prisma validate` sin errores.
+
+- [ ] **Step 4: Commit**
+
+```bash
+git add apps/api/prisma/schema.prisma apps/api/prisma/migrations
+git commit -m "feat: add Event.lotteryName and structured EventDraw evidence fields"
+```
+
+---
+
+### Tarea 16: Backend — evidencia estructurada en `EventDraw` (dominio, repositorio, `FinalizeEventDrawUseCase`, `RecordManualDrawResultUseCase`, endpoint)
+
+**Files:**
+- Modify: `apps/api/src/modules/lottery/domain/event-draw.ts`
+- Modify: `apps/api/src/modules/lottery/infrastructure/prisma-event-draw.repository.ts`
+- Modify: `apps/api/src/modules/lottery/application/finalize-event-draw.use-case.ts` (+ `.spec.ts`)
+- Modify: `apps/api/src/modules/lottery/application/record-manual-draw-result.use-case.ts` (+ `.spec.ts`)
+- Modify: `apps/api/src/modules/lottery/presentation/event-draw.controller.ts`
+- Modify: `apps/api/src/modules/lottery/presentation/event-draw.e2e-spec.ts`
+
+**Interfaces:**
+- Consumes: columnas de la Tarea 15.
+- Produce: `EventDraw.lotteryName/officialUrl/screenshotUrl: string | null`; `RecordManualDrawResultInput` con `lotteryName: string`, `officialUrl: string`, `screenshotUrl: string | null` (reemplaza `reference`); `FinalizeEventDrawInput` con los mismos 3 campos + `eventDeclaredLotteryName?: string | null` (reemplaza `manualReference`).
+
+- [ ] **Step 1: Actualizar los specs existentes que usan `reference`/`manualReference` (rojo esperado)**
+
+En `record-manual-draw-result.use-case.spec.ts`, reemplazar en cada llamada `reference: "ref"` por `lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null`, y en el test de éxito, además de lo anterior, cambiar la aserción final:
+```ts
+expect(finalizeEventDraw.execute).toHaveBeenCalledWith(expect.objectContaining({
+  eventId: "event-1", winningNumber: "07", method: "LOTTERY",
+  lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null,
+  eventDeclaredLotteryName: null, enteredByUserId: "admin-1",
+  actorUserId: "admin-1", ip: "127.0.0.1", userAgent: "test",
+}));
+```
+Agregar un test nuevo para la discrepancia:
+```ts
+it("cuando lotteryName difiere del declarado en Event, pasa eventDeclaredLotteryName y lo deja auditable (no bloquea)", async () => {
+  const eventRepository = makeEventRepository({ findById: jest.fn().mockResolvedValue({ ...baseEvent, lotteryName: "Lotería Nacional" }) });
+  const eventDrawRepository = makeEventDrawRepository();
+  const finalizeEventDraw = { execute: jest.fn().mockResolvedValue({ winnersCount: 0 }) } as unknown as FinalizeEventDrawUseCase;
+  const useCase = new RecordManualDrawResultUseCase(eventRepository, eventDrawRepository, finalizeEventDraw);
+
+  await useCase.execute({
+    campaignId: "campaign-1", eventId: "event-1", winningNumber: "07",
+    lotteryName: "Lotería Nacional (corregido)", officialUrl: "https://x.example/r", screenshotUrl: null,
+    actorUserId: "admin-1", ip: null, userAgent: null,
+  });
+
+  expect(finalizeEventDraw.execute).toHaveBeenCalledWith(expect.objectContaining({
+    lotteryName: "Lotería Nacional (corregido)", eventDeclaredLotteryName: "Lotería Nacional",
+  }));
+});
+```
+Nota: `baseEvent` en este archivo necesita `lotteryName: null` agregado a su definición para que el resto de los tests seleccione el caso "sin declaración previa" por defecto.
+
+En `finalize-event-draw.use-case.spec.ts`, en el test LOTTERY, reemplazar `manualReference: "Lotería Nacional, sorteo #123"` por `lotteryName: "Lotería Nacional", officialUrl: "https://x.example/r", screenshotUrl: null, eventDeclaredLotteryName: "Lotería Nacional"`, y extender la aserción de metadata:
+```ts
+metadata: expect.objectContaining({
+  winnerOrderIds: [], winnersCount: 0,
+  lotteryName: "Lotería Nacional", officialUrl: "https://x.example/r", screenshotUrl: null,
+  eventDeclaredLotteryName: "Lotería Nacional", lotteryNameMismatch: false,
+}),
+```
+
+En `event-draw.e2e-spec.ts`, reemplazar el body del `PATCH .../draw/manual` en los 4 tests que lo envían: `reference: "ref"` → `lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados"` (sin `screenshotUrl`, opcional).
+
+Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest record-manual-draw-result.use-case.spec finalize-event-draw.use-case.spec -- --runInBand`
+Expected: FAIL — el código de producción todavía usa `reference`/`manualReference`.
+
+- [ ] **Step 2: Implementar — dominio y repositorio**
+
+`event-draw.ts`: en `EventDraw` y `CompleteDrawInput`, reemplazar `manualReference: string | null` por:
+```ts
+  lotteryName: string | null;
+  officialUrl: string | null;
+  screenshotUrl: string | null;
+```
+
+`prisma-event-draw.repository.ts`: en `EVENT_DRAW_SELECT` reemplazar `manualReference: true,` por `lotteryName: true, officialUrl: true, screenshotUrl: true,`; en `toDomainEventDraw` reemplazar `manualReference: row.manualReference,` por los 3 campos equivalentes; en `completeDraw`, reemplazar `manualReference: input.manualReference,` por los 3 campos.
+
+- [ ] **Step 3: Implementar — `FinalizeEventDrawUseCase`**
+
+`FinalizeEventDrawInput`: reemplazar `manualReference?: string;` por:
+```ts
+  lotteryName?: string;
+  officialUrl?: string;
+  screenshotUrl?: string | null;
+  eventDeclaredLotteryName?: string | null;
+```
+En `execute`, reemplazar el uso de `manualReference` en `completeDraw` por los 3 campos (`?? null` cada uno), y en el metadata de auditoría reemplazar `manualReference: input.manualReference ?? null,` por:
+```ts
+        lotteryName: input.lotteryName ?? null,
+        officialUrl: input.officialUrl ?? null,
+        screenshotUrl: input.screenshotUrl ?? null,
+        eventDeclaredLotteryName: input.eventDeclaredLotteryName ?? null,
+        lotteryNameMismatch: input.method === "LOTTERY"
+          ? (input.eventDeclaredLotteryName ?? null) !== null && input.eventDeclaredLotteryName !== input.lotteryName
+          : null,
+```
+
+- [ ] **Step 4: Implementar — `RecordManualDrawResultUseCase`**
+
+`RecordManualDrawResultInput`: reemplazar `reference: string;` por `lotteryName: string; officialUrl: string; screenshotUrl: string | null;`. En `execute`, pasar a `finalizeEventDraw.execute` los 3 campos más `eventDeclaredLotteryName: event.lotteryName` en vez de `manualReference: input.reference`.
+
+- [ ] **Step 5: Implementar — DTO del controller**
+
+En `event-draw.controller.ts`, reemplazar en `RecordManualDrawResultDto`:
+```ts
+class RecordManualDrawResultDto {
+  @IsString() @IsNotEmpty() stepUpToken!: string;
+  @IsString() @Matches(/^\d+$/) winningNumber!: string;
+  @IsString() @IsNotEmpty() @MaxLength(200) lotteryName!: string;
+  @IsUrl() officialUrl!: string;
+  @IsOptional() @IsString() screenshotUrl?: string;
+}
+```
+(agregar `IsOptional`, `IsUrl`, `MaxLength` al import de `class-validator`). En `recordManual`, reemplazar `reference: dto.reference` por `lotteryName: dto.lotteryName, officialUrl: dto.officialUrl, screenshotUrl: dto.screenshotUrl ?? null`.
+
+- [ ] **Step 6: Confirmar que los tests pasan**
+
+Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest record-manual-draw-result.use-case.spec finalize-event-draw.use-case.spec event-draw.e2e-spec -- --runInBand`
+Expected: PASS.
+
+- [ ] **Step 7: Regresión completa del backend**
+
+Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest -- --runInBand`
+Expected: PASS, sin regresión.
+
+- [ ] **Step 8: Commit**
+
+```bash
+git add apps/api/src/modules/lottery
+git commit -m "feat: replace free-text draw reference with structured lottery evidence (name, URL, screenshot)"
+```
+
+---
+
+### Tarea 17: Backend — `Event.lotteryName` (crear/editar evento) + subida de captura de pantalla
+
+**Files:**
+- Modify: `apps/api/src/modules/campaigns/domain/event.ts`
+- Modify: `apps/api/src/modules/campaigns/presentation/events.controller.ts`
+- Modify: `apps/api/src/modules/campaigns/application/create-event.use-case.ts` (+ `.spec.ts`), `update-event.use-case.ts` (+ `.spec.ts`)
+- Modify: `apps/api/src/modules/campaigns/infrastructure/local-image-storage.service.ts` (+ `.spec.ts`)
+- Modify: `apps/api/src/modules/campaigns/campaigns.module.ts` (exportar `LocalImageStorageService`)
+- Create: `apps/api/src/modules/lottery/application/upload-event-draw-screenshot.use-case.ts` (+ `.spec.ts`)
+- Modify: `apps/api/src/modules/lottery/presentation/event-draw.controller.ts`
+- Modify: `apps/api/src/modules/lottery/lottery.module.ts`
+
+**Interfaces:**
+- Consumes: `LocalImageStorageService` (Módulo 2), `EVENT_REPOSITORY` (Tarea 15's columna).
+- Produce: `Event.lotteryName: string | null`; `POST /campaigns/:campaignId/events/:eventId/draw/screenshot` → `{ screenshotUrl: string }`.
+
+- [ ] **Step 1: `Event.lotteryName` — dominio, DTO, use cases (TDD)**
+
+En `event.ts`, agregar `lotteryName: string | null;` a `Event`, `NewEvent`, `UpdatableEventFields`.
+
+En `create-event.use-case.spec.ts` y `update-event.use-case.spec.ts`, extender el input de sus tests existentes con `lotteryName: null` (o un valor real en al menos un test nuevo que confirme que se persiste). Ejemplo de test nuevo en `create-event.use-case.spec.ts`:
+```ts
+it("persiste lotteryName cuando se provee", async () => {
+  const eventRepository = makeEventRepository();
+  const campaignRepository = makeCampaignRepository();
+  const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
+  const useCase = new CreateEventUseCase(eventRepository, campaignRepository, recordAuditEvent);
+
+  await useCase.execute({ ...baseInput, selectionMethod: "LOTTERY", lotteryName: "Lotería Nacional" }, "admin-1");
+
+  expect(eventRepository.create).toHaveBeenCalledWith(expect.objectContaining({ lotteryName: "Lotería Nacional" }));
+});
+```
+Run: confirmar que falla (rojo) antes de implementar.
+
+En `create-event.use-case.ts`/`update-event.use-case.ts`, agregar `lotteryName: string | null;` a `CreateEventInput`/`UpdateEventInput` — no requiere lógica adicional, ya se pasa tal cual a `eventRepository.create`/`.update`.
+
+En `events.controller.ts`, agregar a `EventBodyDto`: `@IsOptional() @IsString() @MaxLength(200) lotteryName?: string;`. En `create`/`update`, pasar `lotteryName: dto.lotteryName ?? null`.
+
+Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest create-event.use-case.spec update-event.use-case.spec -- --runInBand`
+Expected: PASS.
+
+- [ ] **Step 2: `LocalImageStorageService.saveEventDrawScreenshot` (TDD)**
+
+En `local-image-storage.service.spec.ts`, agregar (siguiendo el mismo patrón que el test existente de `saveCampaignImage`):
+```ts
+it("guarda una captura de resultado LOTTERY bajo uploads/events/{eventId}/draw-screenshots", async () => {
+  const service = new LocalImageStorageService();
+  const buffer = await sharp({ create: { width: 10, height: 10, channels: 3, background: "red" } }).png().toBuffer();
+
+  const url = await service.saveEventDrawScreenshot("event-1", buffer);
+
+  expect(url).toMatch(/^\/uploads\/events\/event-1\/draw-screenshots\/[a-f0-9-]+\.webp$/);
+});
+```
+Run: confirmar que falla.
+
+En `local-image-storage.service.ts`, agregar:
+```ts
+  async saveEventDrawScreenshot(eventId: string, buffer: Buffer): Promise<string> {
+    let resized: Buffer;
+    try {
+      resized = await sharp(buffer).resize({ width: MAX_WIDTH, withoutEnlargement: true }).webp().toBuffer();
+    } catch {
+      throw new UnprocessableEntityException("el archivo no es una imagen válida");
+    }
+
+    const uploadsRoot = join(process.cwd(), process.env.UPLOADS_DIR ?? "uploads", "events");
+    const dir = join(uploadsRoot, eventId, "draw-screenshots");
+    await mkdir(dir, { recursive: true });
+    const filename = `${randomUUID()}.webp`;
+    await writeFile(join(dir, filename), resized);
+
+    return `/uploads/events/${eventId}/draw-screenshots/${filename}`;
+  }
+```
+Run: confirmar que pasa.
+
+- [ ] **Step 3: `UploadEventDrawScreenshotUseCase` (TDD)**
+
+Crear `upload-event-draw-screenshot.use-case.spec.ts` (mismo patrón que `upload-campaign-image.use-case.spec.ts`): rechaza si el evento no existe (`NotFoundException`), rechaza si supera 2MB (`PayloadTooLargeException`), éxito devuelve `{ screenshotUrl }`. Run: confirmar rojo.
+
+Crear `upload-event-draw-screenshot.use-case.ts`:
+```ts
+import { Inject, Injectable, NotFoundException, PayloadTooLargeException } from "@nestjs/common";
+import { EVENT_REPOSITORY, EventRepository } from "../../campaigns/domain/event.repository";
+import { LocalImageStorageService } from "../../campaigns/infrastructure/local-image-storage.service";
+
+const MAX_SCREENSHOT_BYTES = 2 * 1024 * 1024;
+
+@Injectable()
+export class UploadEventDrawScreenshotUseCase {
+  constructor(
+    @Inject(EVENT_REPOSITORY) private readonly eventRepository: EventRepository,
+    private readonly imageStorage: LocalImageStorageService,
+  ) {}
+
+  async execute(eventId: string, fileBuffer: Buffer): Promise<{ screenshotUrl: string }> {
+    const event = await this.eventRepository.findById(eventId);
+    if (!event) throw new NotFoundException("evento no encontrado");
+    if (fileBuffer.length > MAX_SCREENSHOT_BYTES) {
+      throw new PayloadTooLargeException("la captura no puede superar 2MB");
+    }
+
+    const screenshotUrl = await this.imageStorage.saveEventDrawScreenshot(eventId, fileBuffer);
+    return { screenshotUrl };
+  }
+}
+```
+Run: confirmar que pasa.
+
+- [ ] **Step 4: Wiring — módulo y endpoint**
+
+En `campaigns.module.ts`, agregar `LocalImageStorageService` a `exports`.
+
+En `lottery.module.ts`, agregar `UploadEventDrawScreenshotUseCase` a `providers` (ya importa `CampaignsModule`, que ahora exporta `LocalImageStorageService`).
+
+En `event-draw.controller.ts`, agregar el endpoint (mismo patrón `FileInterceptor` que `campaigns.controller.ts`):
+```ts
+  @Post("screenshot")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.SUPER_ADMIN)
+  @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } }))
+  uploadScreenshot(@Param("eventId") eventId: string, @UploadedFile() file: Express.Multer.File) {
+    return this.uploadEventDrawScreenshot.execute(eventId, file.buffer);
+  }
+```
+(agregar los imports correspondientes — `Post`, `UploadedFile`, `UseInterceptors`, `FileInterceptor`, `memoryStorage` — y `UploadEventDrawScreenshotUseCase` al constructor del controller.)
+
+- [ ] **Step 5: e2e del endpoint de captura**
+
+Agregar a `event-draw.e2e-spec.ts` un test: sube un PNG real (mismo buffer mínimo válido que ya usan los tests de imagen de campaña, si existen — si no, generar uno con `sharp` directo en el test), confirma `200` y `screenshotUrl` con el formato esperado; confirma `401` sin token.
+
+Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest event-draw.e2e-spec -- --runInBand`
+Expected: PASS.
+
+- [ ] **Step 6: Regresión completa del backend**
+
+Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest -- --runInBand`
+Expected: PASS.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add apps/api/src/modules/campaigns apps/api/src/modules/lottery
+git commit -m "feat: add Event.lotteryName and LOTTERY draw screenshot upload endpoint"
+```
+
+---
+
+### Tarea 18: Frontend — `EventFormScreen` (declaración anticipada) + `PublicEventScreen` (visibilidad pública)
+
+**Files:**
+- Modify: `apps/web/src/shared/copy.ts`
+- Modify: `apps/web/src/features/campaigns/EventFormScreen.tsx` (+ `.test.tsx`)
+- Modify: `apps/web/src/features/public/PublicEventScreen.tsx` (+ `.test.tsx`)
+
+**Interfaces:**
+- Consumes: `Event.lotteryName` (Tarea 17), ya incluido sin cambios en las respuestas existentes de `GET /campaigns/:id/events/:eventId` y `GET /public/events/:id` (ambas devuelven el objeto `Event` completo).
+
+- [ ] **Step 1: Copy**
+
+En `events` namespace de `copy.ts`, agregar `lotteryNameLabel: "Nombre de la lotería (opcional)"`. En `public` namespace, agregar `lotteryInfoLabel: (name: string) => \`Sorteo realizado por: ${name}\`` `.
+
+- [ ] **Step 2: Test que falla — `EventFormScreen`**
+
+Agregar a `EventFormScreen.test.tsx` un test: al elegir `selectionMethod=LOTTERY`, aparece el input de nombre de lotería; al escribir un valor y guardar, el body del POST/PATCH incluye `lotteryName`; al elegir `BLOCKCHAIN`, el input no aparece y `lotteryName` no viaja en el body (o viaja `null`).
+
+Run: confirmar que falla.
+
+- [ ] **Step 3: Implementar en `EventFormScreen.tsx`**
+
+Agregar estado `const [lotteryName, setLotteryName] = useState("");`, precargar en el `useEffect` existente (`setLotteryName(event.lotteryName ?? "")`), incluir en el body de `saveMutation` (`lotteryName: selectionMethod === "LOTTERY" ? (lotteryName.trim() || null) : null`), y renderizar el input condicionalmente (`{selectionMethod === "LOTTERY" && (...)}`) inmediatamente después del `<select>` de `selectionMethod`.
+
+Run: confirmar que pasa.
+
+- [ ] **Step 4: Test que falla — `PublicEventScreen`**
+
+Agregar a `PublicEventScreen.test.tsx` un test: cuando el evento devuelto tiene `selectionMethod: "LOTTERY"` y `lotteryName: "Lotería Nacional"`, se muestra el texto `copy.public.lotteryInfoLabel("Lotería Nacional")`; cuando `selectionMethod: "BLOCKCHAIN"` o `lotteryName: null`, no se muestra.
+
+Run: confirmar que falla.
+
+- [ ] **Step 5: Implementar en `PublicEventScreen.tsx`**
+
+Extender `ActiveEvent` con `selectionMethod: "BLOCKCHAIN" | "LOTTERY"; lotteryName: string | null;`. Renderizar, justo debajo de `prizeDescription`:
+```tsx
+{activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
+  <p className="mb-6 text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
+)}
+```
+Run: confirmar que pasa.
+
+- [ ] **Step 6: Regresión completa de frontend**
+
+Run: `cd apps/web && npx vitest run`
+Expected: PASS.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add apps/web/src/shared/copy.ts apps/web/src/features/campaigns/EventFormScreen.tsx apps/web/src/features/campaigns/EventFormScreen.test.tsx apps/web/src/features/public/PublicEventScreen.tsx apps/web/src/features/public/PublicEventScreen.test.tsx
+git commit -m "feat: capture and display anticipated lottery name (EventFormScreen, PublicEventScreen)"
+```
+
+---
+
+### Tarea 19: Frontend — `CampaignDetailScreen` (formulario estructurado + captura + prellenado)
+
+**Files:**
+- Modify: `apps/web/src/shared/copy.ts`
+- Modify: `apps/web/src/features/campaigns/CampaignDetailScreen.tsx` (+ `.test.tsx`)
+
+**Interfaces:**
+- Consumes: `PATCH .../draw/manual` con `{ stepUpToken, winningNumber, lotteryName, officialUrl, screenshotUrl }` (Tarea 16); `POST .../draw/screenshot` (Tarea 17); `EventSummary.lotteryName` (mismo objeto `Event` que ya devuelve `GET .../events`).
+
+- [ ] **Step 1: Copy**
+
+En `lottery` namespace, reemplazar `referenceLabel: "Referencia / fuente del resultado oficial"` por:
+```ts
+    lotteryNameLabel: "Nombre de la lotería",
+    officialUrlLabel: "URL oficial del resultado",
+    screenshotLabel: "Captura de pantalla (opcional)",
+    uploadingScreenshot: "Subiendo…",
+    screenshotUploadError: "No se pudo subir la captura.",
+```
+
+- [ ] **Step 2: Test que falla**
+
+En `CampaignDetailScreen.test.tsx`, actualizar el test "completa el flujo" (mock `mockImplementation`): agregar el handler para `/campaigns/c1/events/e1/draw/screenshot` (POST, sin `options?.method === "PATCH"`) devolviendo `{ screenshotUrl: "/uploads/events/e1/draw-screenshots/x.webp" }`, reemplazar el `user.type` sobre `copy.lottery.referenceLabel` por dos: `copy.lottery.lotteryNameLabel` (texto `"Lotería Nacional"`) y `copy.lottery.officialUrlLabel` (texto `"https://loterianacional.example/resultados"`), y actualizar la aserción final del `PATCH` body a `{ stepUpToken: "step-up-token-real", winningNumber: "07", lotteryName: "Lotería Nacional", officialUrl: "https://loterianacional.example/resultados", screenshotUrl: null }` (sin adjuntar archivo en este test — la subida de captura se cubre en un test aparte más simple, dado que simular un `<input type="file">` con `userEvent.upload` añade complejidad no esencial para este flujo). Agregar `lotteryName` a `lotteryEventDue` (ej. `"Lotería Nacional"`) y confirmar en el test 1 ("muestra el botón...") que el input de nombre aparece prellenado con ese valor.
+
+Run: confirmar que falla.
+
+- [ ] **Step 3: Implementar**
+
+En `CampaignDetailScreen.tsx`:
+- Extender `EventSummary` con `lotteryName: string | null;`.
+- Extender `EventDrawView`... (sin cambios — no expone estos campos al formulario, solo el envío).
+- En `EventDrawSection`, reemplazar `reference` por `lotteryName` (inicializado con `event.lotteryName ?? ""`) y `officialUrl`, agregar `screenshotUrl: string | null` y `screenshotFile: File | null` como estado nuevo.
+- Agregar una mutación de subida:
+```ts
+  const uploadScreenshotMutation = useMutation({
+    mutationFn: (file: File) => {
+      const formData = new FormData();
+      formData.append("file", file);
+      return apiFetch<{ screenshotUrl: string }>(`/campaigns/${campaignId}/events/${event.id}/draw/screenshot`, { method: "POST", body: formData });
+    },
+    onSuccess: (data) => setScreenshotUrl(data.screenshotUrl),
+  });
+```
+- Reemplazar el `mutationFn` de `recordManualMutation` para enviar `{ stepUpToken, winningNumber, lotteryName, officialUrl, screenshotUrl }` en vez de `{ stepUpToken, winningNumber, reference }`.
+- En el JSX del formulario, reemplazar el input de `reference` por dos inputs (`lotteryName`, `officialUrl`, mismo patrón visual) más un `<input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && uploadScreenshotMutation.mutate(e.target.files[0])} />` con su label (`copy.lottery.screenshotLabel`) y un indicador de subida (`uploadScreenshotMutation.isPending && copy.lottery.uploadingScreenshot`).
+
+En el `<li>` del evento, pasar `event` ya incluye `lotteryName` desde el fetch existente de `GET .../events` (sin cambios en la query).
+
+- [ ] **Step 4: Confirmar que pasa**
+
+Run: `cd apps/web && npx vitest run src/features/campaigns/CampaignDetailScreen.test.tsx`
+Expected: PASS.
+
+- [ ] **Step 5: Regresión completa de frontend**
+
+Run: `cd apps/web && npx vitest run`
+Expected: PASS.
+
+- [ ] **Step 6: Verificación manual en el navegador**
+
+Con el stack corriendo: crear un evento LOTTERY con nombre de lotería desde `EventFormScreen`, confirmar que aparece en `/participar` (`PublicEventScreen`), y registrar el resultado desde `CampaignDetailScreen` con los 3 campos estructurados (incluida una captura real), confirmando el prellenado del nombre y el registro exitoso.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add apps/web/src/shared/copy.ts apps/web/src/features/campaigns/CampaignDetailScreen.tsx apps/web/src/features/campaigns/CampaignDetailScreen.test.tsx
+git commit -m "feat: structured LOTTERY result form (name, official URL, screenshot) with anticipated-name prefill"
+```
+
+---
