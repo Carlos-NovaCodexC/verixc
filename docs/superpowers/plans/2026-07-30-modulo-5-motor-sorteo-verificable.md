@@ -140,7 +140,7 @@ git commit -m "feat: add EventDraw/EventDrawWinner tables (additive migration)"
 - Consumes: nada (función pura, sin dependencias de RPC/DB).
 - Produces: `computeWinningNumber(blockHash: string, eventId: string, digitCount: number): { winningNumber: string; sha256Hash: string }` — consumida por `RunEventDrawUseCase` (Tarea 9), que persiste **ambos** valores (`EventDraw.winningNumber` y `EventDraw.sha256Hash` son columnas separadas, ver Tarea 1 — el hash es evidencia verificable independientemente del número derivado de él, no solo un paso intermedio descartable).
 
-- [ ] **Step 1: Escribir los tests que fallan**
+- [x] **Step 1: Escribir los tests que fallan**
 
 ```ts
 // apps/api/src/modules/lottery/domain/draw-formula.spec.ts
@@ -192,12 +192,12 @@ describe("computeWinningNumber", () => {
 });
 ```
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && npx jest draw-formula.spec.ts`
 Expected: FAIL — `Cannot find module './draw-formula'`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 ```ts
 // apps/api/src/modules/lottery/domain/draw-formula.ts
@@ -226,12 +226,12 @@ export function computeWinningNumber(blockHash: string, eventId: string, digitCo
 }
 ```
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `npx jest draw-formula.spec.ts`
 Expected: PASS — los 5 tests en verde.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
