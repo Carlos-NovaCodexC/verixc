@@ -2107,7 +2107,7 @@ git commit -m "feat: add EventDrawScheduler and wire LotteryModule into AppModul
 - Consumes: `EventDrawRepository.findByEventId` (Tarea 5), `RecordManualDrawResultUseCase` (Tarea 10), `StepUpGuard`/`JwtAuthGuard`/`RolesGuard` (Módulo 1, ya existentes).
 - Produces: `PATCH /campaigns/:campaignId/events/:eventId/draw/manual`, `GET /campaigns/:campaignId/events/:eventId/draw`.
 
-- [ ] **Step 1: `GetEventDrawUseCase` — test que falla**
+- [x] **Step 1: `GetEventDrawUseCase` — test que falla**
 
 ```ts
 // apps/api/src/modules/lottery/application/get-event-draw.use-case.spec.ts
@@ -2186,7 +2186,7 @@ export class GetEventDrawUseCase {
 
 Run: `npx jest get-event-draw.use-case.spec.ts` → PASS.
 
-- [ ] **Step 2: `EventDrawController` + DTOs**
+- [x] **Step 2: `EventDrawController` + DTOs**
 
 ```ts
 // apps/api/src/modules/lottery/presentation/event-draw.controller.ts
@@ -2242,7 +2242,7 @@ export class EventDrawController {
 
 (`StepUpGuard` requiere el guard `JwtAuthGuard` ya haya poblado `request.user` — el orden `[JwtAuthGuard, RolesGuard, StepUpGuard]` es el mismo ya usado en `EventReceivingWalletController`, Módulo 4, no cambiar el orden.)
 
-- [ ] **Step 3: Extender `lottery.module.ts`**
+- [x] **Step 3: Extender `lottery.module.ts`**
 
 ```ts
 import { EventDrawController } from "./presentation/event-draw.controller";
@@ -2267,7 +2267,7 @@ export class LotteryModule {}
 
 **`StepUpGuard` necesita `AuthModule`** para resolver `STEP_UP_TOKEN_REPOSITORY` — confirmar que `AuthModule` ya llega transitivamente (vía `CampaignsModule`/`OrdersModule`/`PaymentsModule`, que ya lo importan) o agregarlo explícito a `imports` si NestJS se queja al arrancar (mismo tipo de ajuste que ya documentó Módulo 4 para `StepUpGuard` como provider propio de `PaymentsModule` — si aparece el mismo problema aquí, declarar `StepUpGuard` también como provider de `LotteryModule`).
 
-- [ ] **Step 4: Escribir los e2e reales que fallan**
+- [x] **Step 4: Escribir los e2e reales que fallan**
 
 ```ts
 // apps/api/src/modules/lottery/presentation/event-draw.e2e-spec.ts
@@ -2399,7 +2399,16 @@ describe("EventDrawController (e2e)", () => {
       .get(`/campaigns/${campaign.id}/events/${event.id}/draw`)
       .set("Authorization", `Bearer ${superAdminToken}`);
     expect(beforeGet.status).toBe(200);
-    expect(beforeGet.body).toBeNull();
+    // NestJS trata un valor de retorno `null`/`undefined` del controller
+    // como "sin contenido": el body real es una cadena vacía
+    // (content-length: 0, sin content-type), no el literal JSON "null" —
+    // confirmado con un diagnóstico real contra el servidor durante la
+    // ejecución de esta tarea, no supuesto de antemano (el plan original
+    // asumía `toBeNull()`, que es incorrecto). apiFetch (frontend) ya
+    // normaliza esto a `undefined` desde el fix previo de Módulo 5
+    // (PaymentsReviewScreen), así que ningún consumidor aguas abajo
+    // distingue esto de un `null` explícito.
+    expect(beforeGet.text).toBe("");
 
     const stepUpToken = await issueStepUpToken();
     const recordRes = await request(app.getHttpServer())
@@ -2429,7 +2438,7 @@ describe("EventDrawController (e2e)", () => {
 });
 ```
 
-- [ ] **Step 5: Confirmar que falla, luego que pasa**
+- [x] **Step 5: Confirmar que falla, luego que pasa**
 
 Run: `set -a && source ../../.env && set +a && npx jest --config ../../test/jest-e2e.json event-draw.e2e-spec`
 
@@ -2437,12 +2446,12 @@ Run: `set -a && source ../../.env && set +a && npx jest --config ../../test/jest
 
 Expected: primero FAIL (controller no existe), luego PASS — los 5 tests en verde tras completar la implementación.
 
-- [ ] **Step 6: Correr la suite completa de `apps/api` para confirmar que no hay regresión**
+- [x] **Step 6: Correr la suite completa de `apps/api` para confirmar que no hay regresión**
 
 Run: `npx jest && set -a && source ../../.env && set +a && npx jest --config test/jest-e2e.json`
 Expected: PASS en ambas — toda la suite unit+integración y toda la suite e2e, sin regresión en Módulos 1-4.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
