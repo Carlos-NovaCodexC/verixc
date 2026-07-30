@@ -131,6 +131,45 @@ describe("PrismaOrderRepository (integración) — operaciones básicas", () => 
       });
     }
   });
+
+  it("existsApprovedByEvent es false sin órdenes APROBADA, true con al menos una", async () => {
+    expect(await repository.existsApprovedByEvent(eventId)).toBe(false);
+
+    await prisma.order.update({ where: { id: orderId }, data: { status: "APROBADA" } });
+    expect(await repository.existsApprovedByEvent(eventId)).toBe(true);
+
+    await prisma.order.update({ where: { id: orderId }, data: { status: "RESERVADA" } });
+  });
+
+  it("findApprovedByEventAndNumber solo devuelve órdenes APROBADA con ese número exacto", async () => {
+    await prisma.order.update({ where: { id: orderId }, data: { status: "APROBADA" } });
+
+    const winners = await repository.findApprovedByEventAndNumber(eventId, 42);
+    expect(winners.map((o) => o.id)).toEqual([orderId]);
+
+    const noOne = await repository.findApprovedByEventAndNumber(eventId, 999);
+    expect(noOne).toEqual([]);
+
+    await prisma.order.update({ where: { id: orderId }, data: { status: "RESERVADA" } });
+  });
+
+  it("findApprovedByEventAndNumber devuelve varias órdenes cuando varias compraron el mismo número (maxBuyersPerNumber)", async () => {
+    const second = await prisma.order.create({
+      data: {
+        eventId, publicName: "Beto", whatsapp: "+50688887778", quantity: 1, unitPrice: 2, totalValue: 2,
+        currency: "USDT_BEP20", status: "APROBADA", expiresAt: new Date(Date.now() + 15 * 60_000),
+        numbers: { create: [{ eventId, number: 42 }] },
+      },
+    });
+    await prisma.order.update({ where: { id: orderId }, data: { status: "APROBADA" } });
+
+    const winners = await repository.findApprovedByEventAndNumber(eventId, 42);
+
+    expect(winners.map((o) => o.id).sort()).toEqual([orderId, second.id].sort());
+
+    await prisma.order.update({ where: { id: orderId }, data: { status: "RESERVADA" } });
+    await prisma.order.delete({ where: { id: second.id } });
+  });
 });
 
 describe("PrismaOrderRepository.reserveOrder", () => {
