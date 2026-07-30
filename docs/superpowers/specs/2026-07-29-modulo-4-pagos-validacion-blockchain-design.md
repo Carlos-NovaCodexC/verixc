@@ -37,6 +37,7 @@ Fuera de este objetivo: motor de sorteo (Módulo 5), historial completo de walle
 | Wallet de testnet con fondos para el checkpoint manual | El usuario ya cuenta con una wallet de BSC Testnet fondeada — sin bloqueo, se usa directamente al llegar al checkpoint (sección 10). |
 | Protección anti-abuso del endpoint público de envío de hash | Dos capas: rate limiting por IP (`ThrottlerGuard`, mismo mecanismo de Módulo 3) + límite de 5 intentos por orden (`Order.paymentSubmissionAttempts`), sin CAPTCHA — el recurso protegido no es creación (ya pasó por CAPTCHA en Módulo 3), es hostigamiento de una orden puntual, que el límite por orden cubre mejor. |
 | Caso: ambos proveedores RPC coinciden en que la transacción es válida y el monto correcto, pero la wallet destino no coincide con `Event.receivingWalletAddress` | Rechazo automático explícito (`RECHAZADA`), no `REQUIERE_REVISION` ni ningún otro camino por defecto — el dinero nunca llegó a la tesorería de la campaña, no hay ambigüedad que amerite juicio humano (a diferencia de un monto insuficiente, donde el dinero sí llegó a la wallet correcta). Mismo tratamiento para token/contrato incorrecto. |
+| Origen de los decimales de USDT/USDC BEP20 usados para validar montos | Verificados contra BscScan en mainnet (18 en ambos, confirmado directamente en la página del contrato — ver sección 7), pero **no hardcodeados**: se leen on-chain vía `decimals()` y se cachean, porque BSC Testnet no tiene un contrato único oficial (se hallaron 6+ despliegues "USDT" distintos e independientes) y no hay garantía de que el que se use en el checkpoint también sea 18. |
 
 Todas las demás decisiones de este documento son internas, reversibles, y sin impacto en seguridad/dinero/datos públicos — decididas directamente y documentadas con su razonamiento breve a continuación.
 
@@ -83,8 +84,11 @@ Nuevo módulo NestJS `apps/api/src/modules/payments/`, mismo patrón por capas d
 domain/
   payment-validation-result.ts  — tipo de resultado puro: "aprobado" | "rechazado" | "requiere-revision" |
                                    "pendiente-finalidad", con el motivo tipado (no string libre)
-  token-registry.ts             — mapeo CampaignCurrency -> { contractAddress, decimals } por red
-                                   (mainnet/testnet vía variable de entorno, ver sección 7)
+  token-registry.ts             — mapeo CampaignCurrency -> { contractAddress } por red
+                                   (mainnet/testnet vía variable de entorno, ver sección 7). Los
+                                   decimales NO se hardcodean: se leen on-chain vía decimals()
+                                   (ABI estándar ERC20/BEP20) la primera vez que se usa cada
+                                   contrato, y se cachean en memoria — ver sección 7 para el porqué.
 application/
   submit-payment-hash.use-case.ts   — caso de uso crítico, orquesta todo el flujo síncrono (ver abajo)
   set-receiving-wallet.use-case.ts  — protegido por StepUpGuard a nivel de controller, con notificación
@@ -187,10 +191,14 @@ Variables de entorno nuevas (`.env.example`):
 - `BSC_RPC_ANKR_URL` — endpoint RPC primario.
 - `BSC_RPC_CHAINSTACK_URL` — endpoint RPC de respaldo.
 - `BSC_NETWORK` — `mainnet` | `testnet`, selecciona qué mapa de contratos usar.
-- `BSC_USDT_CONTRACT_ADDRESS_MAINNET` / `BSC_USDT_CONTRACT_ADDRESS_TESTNET`
-- `BSC_USDC_CONTRACT_ADDRESS_MAINNET` / `BSC_USDC_CONTRACT_ADDRESS_TESTNET`
+- `BSC_USDT_CONTRACT_ADDRESS_MAINNET=0x55d398326f99059fF775485246999027B3197955` (Binance-Peg BSC-USD — verificado directamente contra BscScan, ver nota abajo).
+- `BSC_USDC_CONTRACT_ADDRESS_MAINNET=0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d` (Binance-Peg USD Coin — verificado directamente contra BscScan, ver nota abajo).
+- `BSC_USDT_CONTRACT_ADDRESS_TESTNET` / `BSC_USDC_CONTRACT_ADDRESS_TESTNET` — vacías en `.env.example`, a completar antes del checkpoint (sección 10) con el contrato real de la wallet de prueba del usuario. **A diferencia de mainnet, BSC Testnet no tiene un contrato oficial único de USDT/USDC** — existen múltiples despliegues de prueba independientes con distinto `totalSupply` y potencialmente distintos decimales (hallazgo confirmado por búsqueda directa en `testnet.bscscan.com`: al menos 6 contratos BEP-20 llamados "USDT" en testnet, de proyectos distintos, ninguno oficial).
 
-Los decimales de USDT/USDC BEP20 (18, en ambos casos — a diferencia de Ethereum mainnet, donde USDT usa 6) se fijan como constante en `token-registry.ts`, no como variable de entorno: es un hecho del protocolo del token, no una configuración de despliegue como sí lo son las direcciones de contrato (que difieren entre testnet y mainnet).
+**Decimales — verificados contra BscScan, no asumidos (petición explícita del usuario):**
+- Mainnet USDT (`0x55d398...97955`): página del contrato indica "18 Decimals", `decimals()` devuelve `0x12` (hex de 18) — verificado 2026-07-29.
+- Mainnet USDC (`0x8AC76a...d580d`): página del contrato indica "Token Contract (WITH 18 Decimals)" — verificado 2026-07-29.
+- Testnet: **no se asume ningún valor fijo**, precisamente porque no hay un contrato único que verificar. `token-registry.ts` no hardcodea decimales en ningún caso (ni mainnet ni testnet) — llama a `decimals()` (función estándar del ABI ERC20/BEP20) sobre el contrato configurado la primera vez que se usa y cachea el resultado en memoria. Es la única forma de que el sistema sea correcto automáticamente sin importar qué contrato de prueba termine usándose en testnet, y sigue siendo correcto en mainnet (ya verificado en 18 para ambos tokens). La tarea de implementación de `token-registry.ts` debe dejar esta verificación (direcciones exactas + resultado) documentada como comentario en el propio código, no solo en este spec.
 
 Sin cambios de infraestructura Docker — el flujo es síncrono dentro del proceso `api` existente, no requiere worker ni cola nueva.
 
