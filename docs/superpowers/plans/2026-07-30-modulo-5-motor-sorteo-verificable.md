@@ -254,7 +254,7 @@ git commit -m "feat: add pure winning-number formula (SHA256(blockHash+eventId) 
 
 **Nota:** `apps/api/src/modules/payments/infrastructure/bsc-provider.client.ts` ya existe (Módulo 4) con la interfaz `BscProviderClient`, el tipo `RawTransferLookup`, y la clase `EthersBscProviderClient` con `getTransfer(txHash, criteria)`. Esta tarea **agrega** un método nuevo a la interfaz y a la clase — no toca `getTransfer` ni `RawTransferLookup`.
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 Si no existe `bsc-provider.client.spec.ts`, crearlo con un mock mínimo de `ethers.Provider` (solo lo que este método usa: `getBlock`). Si ya existe (de Módulo 4), agregar este `describe` al archivo:
 
@@ -288,12 +288,12 @@ describe("EthersBscProviderClient.getLatestFinalizedBlock", () => {
 });
 ```
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && npx jest bsc-provider.client.spec.ts`
 Expected: FAIL — `client.getLatestFinalizedBlock is not a function`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 En `apps/api/src/modules/payments/infrastructure/bsc-provider.client.ts`, agregar el tipo nuevo junto a `RawTransferLookup`:
 
@@ -322,17 +322,17 @@ Agregar el método a `EthersBscProviderClient` (mismo tag nativo `"finalized"` q
   }
 ```
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `npx jest bsc-provider.client.spec.ts`
 Expected: PASS.
 
-- [ ] **Step 5: Correr la suite completa de `payments` para confirmar que no hay regresión**
+- [x] **Step 5: Correr la suite completa de `payments` para confirmar que no hay regresión**
 
 Run: `npx jest src/modules/payments`
 Expected: PASS — todos los specs de Módulo 4 (`getTransfer`, `getConfirmedTransfer`, casos de uso de pago) siguen en verde, sin haber sido tocados por esta tarea.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/modules/payments/infrastructure/bsc-provider.client.ts apps/api/src/modules/payments/infrastructure/bsc-provider.client.spec.ts
