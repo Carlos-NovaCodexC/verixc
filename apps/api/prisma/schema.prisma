@@ -134,6 +134,7 @@ model Event {
   numberPrice            Decimal         @db.Decimal(18, 6)
   salesCutoffMinutes     Int             @default(120)
   receivingWalletAddress String?
+  lotteryName            String?
   status                 EventStatus     @default(BORRADOR)
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
@@ -230,7 +231,9 @@ model EventDraw {
   attemptCount      Int             @default(0)
   nextAttemptAt     DateTime?
 
-  manualReference   String?
+  lotteryName       String?
+  officialUrl       String?
+  screenshotUrl     String?
   enteredByUserId   String?
 
   drawnAt           DateTime?
