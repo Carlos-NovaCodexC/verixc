@@ -100,4 +100,32 @@ describe("PaymentsReviewScreen", () => {
       ),
     );
   });
+
+  // Hallazgo real del checkpoint manual: tras decidir una orden, seguía
+  // apareciendo en "Requieren revisión" con los mismos botones. El backend
+  // ya devuelve el grupo correcto (verificado con la consulta real contra
+  // la DB) — esta prueba reproduce el ciclo completo click→mutación→refetch
+  // tal como lo vive un admin real, con una segunda respuesta de GET que
+  // ya no trae la orden en requiresReview (igual que el backend real).
+  it("tras rechazar una orden, la quita de 'Requieren revisión' y la muestra en 'Rechazadas recientes' sin recargar la página", async () => {
+    const queueAfterDecision = {
+      requiresReview: [],
+      recentlyRejected: [{ ...queue.requiresReview[0], status: "RECHAZADA", staffReviewNote: "hash ilegible" }],
+      stalePendingVerification: [],
+    };
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (options?.method === "PATCH") return Promise.resolve(undefined);
+      return Promise.resolve(apiFetch.mock.calls.filter((c) => !c[1]?.method).length <= 1 ? queue : queueAfterDecision);
+    });
+    renderScreen();
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByText(/Ana/)).toBeInTheDocument());
+
+    await user.type(screen.getByPlaceholderText(/nota/i), "hash ilegible");
+    await user.click(screen.getByRole("button", { name: /rechazar/i }));
+
+    await waitFor(() => expect(screen.getByText("Rechazadas recientes (30 días)")).toBeInTheDocument());
+    const requiresReviewSection = screen.getByText("Requieren revisión").closest("section")!;
+    expect(requiresReviewSection).toHaveTextContent(/no hay/i);
+  });
 });

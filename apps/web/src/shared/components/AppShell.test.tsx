@@ -34,4 +34,14 @@ describe("AppShell", () => {
     renderWithRole("OPERATOR");
     expect(screen.queryByRole("link", { name: "Campañas" })).not.toBeInTheDocument();
   });
+
+  it("muestra el link a Revisión de pagos para SUPER_ADMIN, apuntando a /pagos/revision", () => {
+    renderWithRole("SUPER_ADMIN");
+    expect(screen.getByRole("link", { name: "Revisión de pagos" })).toHaveAttribute("href", "/pagos/revision");
+  });
+
+  it("muestra el link a Revisión de pagos para OPERATOR, apuntando a /pagos/revision", () => {
+    renderWithRole("OPERATOR");
+    expect(screen.getByRole("link", { name: "Revisión de pagos" })).toHaveAttribute("href", "/pagos/revision");
+  });
 });

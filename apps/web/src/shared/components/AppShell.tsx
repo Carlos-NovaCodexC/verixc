@@ -29,6 +29,11 @@ export function AppShell({ children }: PropsWithChildren) {
               </Link>
             </>
           )}
+          {(role === "SUPER_ADMIN" || role === "OPERATOR") && (
+            <Link to="/pagos/revision" className="text-sm text-text-secondary hover:text-text-primary">
+              {copy.shell.paymentsReviewLink}
+            </Link>
+          )}
           <button onClick={handleLogout} className="text-sm text-text-secondary hover:text-text-primary">
             {copy.shell.logout}
           </button>

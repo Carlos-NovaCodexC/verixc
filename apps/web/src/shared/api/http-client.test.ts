@@ -58,6 +58,26 @@ describe("apiFetch", () => {
     expect(options.body).toBe(formData);
   });
 
+  // Hallazgo real del checkpoint manual (Módulo 4, PaymentsReviewScreen):
+  // un PATCH que responde 200 con cuerpo vacío (ej. .../payment-review, cuyo
+  // use-case devuelve Promise<void> sin @HttpCode(204) explícito) hacía que
+  // res.json() lanzara un SyntaxError real de parseo, rechazando la promesa
+  // de apiFetch — lo que en PaymentsReviewScreen hacía fallar silenciosamente
+  // el onSuccess de la mutación (nunca se invalidaba la query), dejando la
+  // orden ya decidida visible con los mismos botones de acción.
+  it("resuelve undefined cuando la respuesta es ok pero el cuerpo está vacío, sin importar el status code exacto", async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new SyntaxError("Unexpected end of JSON input");
+      },
+    });
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiFetch("/orders/order-1/payment-review", { method: "PATCH" })).resolves.toBeUndefined();
+  });
+
   it("expone el cuerpo completo de la respuesta en ApiError.body", async () => {
     const fetchMock = vi.fn().mockResolvedValue({
       ok: false,

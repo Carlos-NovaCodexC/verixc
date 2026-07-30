@@ -56,6 +56,7 @@ export const copy = {
   shell: {
     usersLink: "Usuarios",
     campaignsLink: "Campañas",
+    paymentsReviewLink: "Revisión de pagos",
     logout: "Cerrar sesión",
   },
   dashboard: {

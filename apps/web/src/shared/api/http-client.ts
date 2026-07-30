@@ -29,5 +29,8 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     throw new ApiError(res.status, body.message ?? "error de red", body);
   }
   if (res.status === 204) return undefined as T;
-  return res.json();
+  // Algunos endpoints (ej. use-cases que devuelven Promise<void> sin
+  // @HttpCode(204) explícito) responden 200 con cuerpo vacío — res.json()
+  // lanza un SyntaxError real de parseo en ese caso, no solo en 204.
+  return res.json().catch(() => undefined as T);
 }
