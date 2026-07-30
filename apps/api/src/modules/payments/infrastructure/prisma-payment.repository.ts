@@ -71,6 +71,7 @@ export class PrismaPaymentRepository implements PaymentRepository {
         ...(decision.paymentAmountReceived !== undefined && { paymentAmountReceived: decision.paymentAmountReceived }),
         ...(decision.paymentTokenContract !== undefined && { paymentTokenContract: decision.paymentTokenContract }),
         ...(decision.paymentBlockNumber !== undefined && { paymentBlockNumber: decision.paymentBlockNumber }),
+        ...(decision.rejectionReason !== undefined && { paymentRejectionReason: decision.rejectionReason }),
       },
     });
   }
@@ -101,13 +102,17 @@ export class PrismaPaymentRepository implements PaymentRepository {
   async getPaymentStatus(orderId: string): Promise<PaymentStatusView> {
     const order = await this.prisma.order.findUniqueOrThrow({
       where: { id: orderId },
-      select: { status: true, paymentTxHash: true, paymentAmountReceived: true, staffReviewNote: true },
+      select: {
+        status: true, paymentTxHash: true, paymentAmountReceived: true,
+        staffReviewNote: true, paymentRejectionReason: true,
+      },
     });
     return {
       orderStatus: order.status as PaymentStatusView["orderStatus"],
       paymentTxHash: order.paymentTxHash,
       paymentAmountReceived: order.paymentAmountReceived ? Number(order.paymentAmountReceived) : null,
       staffReviewNote: order.staffReviewNote,
+      paymentRejectionReason: order.paymentRejectionReason,
     };
   }
 }

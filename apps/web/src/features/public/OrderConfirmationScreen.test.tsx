@@ -44,7 +44,10 @@ const baseOrder = {
   numbers: [{ number: 5 }, { number: 12 }],
 };
 
-const noPaymentYet = { orderStatus: "RESERVADA", paymentTxHash: null, paymentAmountReceived: null, staffReviewNote: null };
+const noPaymentYet = {
+  orderStatus: "RESERVADA", paymentTxHash: null, paymentAmountReceived: null,
+  staffReviewNote: null, paymentRejectionReason: null,
+};
 
 describe("OrderConfirmationScreen", () => {
   it("muestra el estado, la cantidad, el total, y los números de la orden", async () => {
@@ -130,5 +133,64 @@ describe("OrderConfirmationScreen", () => {
     });
     renderScreen();
     await waitFor(() => expect(screen.getByText(/monto levemente insuficiente/i)).toBeInTheDocument());
+  });
+
+  it("muestra el motivo específico de rechazo (hash duplicado) en vez del mensaje genérico", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "RECHAZADA" }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "RECHAZADA", paymentRejectionReason: "hash-duplicado" }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/comprobante ya fue utilizado/i)).toBeInTheDocument());
+    expect(screen.queryByText(/verifica el comprobante e inténtalo de nuevo/i)).not.toBeInTheDocument();
+  });
+
+  it("muestra el motivo específico de rechazo (wallet incorrecta)", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "RECHAZADA" }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "RECHAZADA", paymentRejectionReason: "wallet-incorrecta" }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/no se envió a la wallet correcta/i)).toBeInTheDocument());
+  });
+
+  it("muestra el motivo específico de rechazo (token incorrecto)", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "RECHAZADA" }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "RECHAZADA", paymentRejectionReason: "token-incorrecto" }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/token distinto al esperado/i)).toBeInTheDocument());
+  });
+
+  it("muestra el motivo específico de revisión (monto insuficiente) cuando no hay nota manual", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "REQUIERE_REVISION" }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "REQUIERE_REVISION", paymentRejectionReason: "monto-insuficiente" }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/monto recibido fue menor al esperado/i)).toBeInTheDocument());
+  });
+
+  it("la nota manual del staff tiene prioridad sobre el motivo automático cuando ambos existen", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "RECHAZADA" }),
+      "/orders/token-123/payment": () => ({
+        ...noPaymentYet, orderStatus: "RECHAZADA",
+        paymentRejectionReason: "hash-duplicado", staffReviewNote: "revisado manualmente, ver ticket #42",
+      }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/ver ticket #42/i)).toBeInTheDocument());
+    expect(screen.queryByText(/comprobante ya fue utilizado/i)).not.toBeInTheDocument();
+  });
+
+  it("cae al mensaje genérico si el motivo no es uno de los códigos conocidos", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "RECHAZADA" }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "RECHAZADA", paymentRejectionReason: "motivo-nuevo-no-mapeado" }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/verifica el comprobante e inténtalo de nuevo/i)).toBeInTheDocument());
   });
 });

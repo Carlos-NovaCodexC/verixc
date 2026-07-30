@@ -171,6 +171,19 @@ export const copy = {
     excessNotice: "Recibimos un monto mayor al esperado. Es posible que te devolvamos el excedente — contáctanos si tienes dudas.",
     requiresReviewMessage: "Tu pago está en revisión. Si tarda, contacta a soporte.",
     rejectedGenericMessage: "Tu pago fue rechazado. Verifica el comprobante e inténtalo de nuevo, o contacta a soporte.",
+    // Motivos específicos automáticos (SubmitPaymentHashUseCase /
+    // decidePayment) — claves = los códigos exactos que persiste el
+    // backend en Order.paymentRejectionReason. Un código no listado aquí
+    // (ej. uno nuevo agregado a futuro sin su copy) cae al mensaje
+    // genérico correspondiente (rejectedGenericMessage/requiresReviewMessage),
+    // nunca a un texto en blanco.
+    rejectionReasons: {
+      "hash-duplicado": "Este comprobante ya fue utilizado en otra orden.",
+      "wallet-incorrecta": "El pago no se envió a la wallet correcta del evento.",
+      "token-incorrecto": "El pago se realizó con un token distinto al esperado.",
+      "monto-insuficiente": "El monto recibido fue menor al esperado.",
+      "anomalia-proveedores": "No pudimos confirmar el pago automáticamente — un miembro del equipo lo revisará.",
+    } as Record<string, string>,
     reviewTitle: "Revisión de pagos",
     requiresReviewSection: "Requieren revisión",
     recentlyRejectedSection: "Rechazadas recientes (30 días)",

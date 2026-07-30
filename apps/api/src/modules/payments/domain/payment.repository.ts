@@ -22,6 +22,10 @@ export interface PaymentPersistedDecision {
   paymentAmountReceived?: string; // string decimal (evita precisión perdida al pasar por number)
   paymentTokenContract?: string;
   paymentBlockNumber?: bigint;
+  // Código de motivo (ej. "hash-duplicado", "wallet-incorrecta") para
+  // rechazos/revisiones automáticas — nunca una frase ya traducida, el
+  // mapeo a texto localizado vive en copy.ts (arquitectura i18n-ready).
+  rejectionReason?: string;
 }
 
 export type RecordPaymentSubmissionResult = { status: "recorded" } | { status: "duplicate-hash" };
@@ -37,6 +41,7 @@ export interface PaymentStatusView {
   paymentTxHash: string | null;
   paymentAmountReceived: number | null;
   staffReviewNote: string | null;
+  paymentRejectionReason: string | null;
 }
 
 export interface PaymentRepository {

@@ -123,7 +123,9 @@ describe("SubmitPaymentHashUseCase", () => {
     const result = await makeUseCase(deps).execute(validInput);
     expect(result).toEqual({ orderStatus: "RECHAZADA", outcome: "rechazado", reason: "hash-duplicado" });
     expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
-    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", { status: "RECHAZADA" });
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", {
+      status: "RECHAZADA", rejectionReason: "hash-duplicado",
+    });
   });
 
   it("llama a BscRpcClient con el hash y los criterios esperados (wallet del evento + contrato del token)", async () => {
@@ -157,6 +159,9 @@ describe("SubmitPaymentHashUseCase", () => {
     deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ to: "0xOtraWallet00000000000000000000000000" }));
     const result = await makeUseCase(deps).execute(validInput);
     expect(result).toEqual({ orderStatus: "RECHAZADA", outcome: "rechazado", reason: "wallet-incorrecta" });
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith(
+      "order-1", expect.objectContaining({ status: "RECHAZADA", rejectionReason: "wallet-incorrecta" }),
+    );
   });
 
   it("rechaza automáticamente cuando el token no coincide", async () => {
@@ -164,6 +169,9 @@ describe("SubmitPaymentHashUseCase", () => {
     deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ tokenContract: "0xOtroToken000000000000000000000000000" }));
     const result = await makeUseCase(deps).execute(validInput);
     expect(result).toEqual({ orderStatus: "RECHAZADA", outcome: "rechazado", reason: "token-incorrecto" });
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith(
+      "order-1", expect.objectContaining({ status: "RECHAZADA", rejectionReason: "token-incorrecto" }),
+    );
   });
 
   it("requiere revisión cuando el monto es insuficiente", async () => {
@@ -171,6 +179,9 @@ describe("SubmitPaymentHashUseCase", () => {
     deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ amount: new Decimal("5") }));
     const result = await makeUseCase(deps).execute(validInput);
     expect(result).toEqual({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "monto-insuficiente" });
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith(
+      "order-1", expect.objectContaining({ status: "REQUIERE_REVISION", rejectionReason: "monto-insuficiente" }),
+    );
   });
 
   it("aprueba con nota de excedente cuando el monto es mayor al esperado", async () => {
@@ -200,6 +211,9 @@ describe("SubmitPaymentHashUseCase", () => {
     });
     const result = await makeUseCase(deps).execute(validInput);
     expect(result).toEqual({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "anomalia-proveedores" });
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith(
+      "order-1", expect.objectContaining({ status: "REQUIERE_REVISION", rejectionReason: "anomalia-proveedores" }),
+    );
   });
 
   it("registra auditoría en cada transición final", async () => {

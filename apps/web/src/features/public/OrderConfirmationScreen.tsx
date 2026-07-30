@@ -24,6 +24,7 @@ interface PaymentStatus {
   paymentTxHash: string | null;
   paymentAmountReceived: number | null;
   staffReviewNote: string | null;
+  paymentRejectionReason: string | null;
 }
 
 interface SubmitPaymentResult {
@@ -33,6 +34,21 @@ interface SubmitPaymentResult {
 }
 
 const HASH_SUBMISSION_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"];
+
+// Prioridad: nota manual del staff (siempre gana, es una decisión humana
+// explícita) > motivo automático mapeado a copy localizado > mensaje
+// genérico (motivo ausente o código nuevo aún no mapeado en copy.ts).
+function resolveStatusMessage(
+  staffReviewNote: string | null | undefined,
+  paymentRejectionReason: string | null | undefined,
+  genericFallback: string,
+): string {
+  if (staffReviewNote) return staffReviewNote;
+  if (paymentRejectionReason && paymentRejectionReason in copy.payments.rejectionReasons) {
+    return copy.payments.rejectionReasons[paymentRejectionReason];
+  }
+  return genericFallback;
+}
 
 export function OrderConfirmationScreen() {
   const { accessToken } = useParams<{ accessToken: string }>();
@@ -129,13 +145,21 @@ export function OrderConfirmationScreen() {
 
       {order.status === "REQUIERE_REVISION" && (
         <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">
-          {paymentStatus?.staffReviewNote ?? copy.payments.requiresReviewMessage}
+          {resolveStatusMessage(
+            paymentStatus?.staffReviewNote,
+            paymentStatus?.paymentRejectionReason,
+            copy.payments.requiresReviewMessage,
+          )}
         </p>
       )}
 
       {order.status === "RECHAZADA" && (
         <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">
-          {paymentStatus?.staffReviewNote ?? copy.payments.rejectedGenericMessage}
+          {resolveStatusMessage(
+            paymentStatus?.staffReviewNote,
+            paymentStatus?.paymentRejectionReason,
+            copy.payments.rejectedGenericMessage,
+          )}
         </p>
       )}
 

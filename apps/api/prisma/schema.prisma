@@ -184,6 +184,7 @@ model Order {
   paymentValidatedAt        DateTime?
   paymentSubmissionAttempts Int       @default(0)
   staffReviewNote           String?
+  paymentRejectionReason    String?
 
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt

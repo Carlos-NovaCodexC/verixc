@@ -58,7 +58,7 @@ export class SubmitPaymentHashUseCase {
 
     const submission = await this.paymentRepository.recordPaymentSubmission(order.id, input.txHash);
     if (submission.status === "duplicate-hash") {
-      await this.paymentRepository.finalizePaymentDecision(order.id, { status: "RECHAZADA" });
+      await this.paymentRepository.finalizePaymentDecision(order.id, { status: "RECHAZADA", rejectionReason: "hash-duplicado" });
       await this.recordAuditEvent.execute({
         actorUserId: null, action: "PAYMENT_REJECTED", entityType: "Order", entityId: order.id,
         ip: input.ip, userAgent: input.userAgent,
@@ -95,6 +95,9 @@ export class SubmitPaymentHashUseCase {
       persisted.paymentAmountReceived = transfer.amount.toFixed(18);
       persisted.paymentTokenContract = transfer.tokenContract;
       persisted.paymentBlockNumber = transfer.blockNumber;
+    }
+    if (decision.outcome === "rechazado" || decision.outcome === "requiere-revision") {
+      persisted.rejectionReason = decision.reason;
     }
     await this.paymentRepository.finalizePaymentDecision(order.id, persisted);
 

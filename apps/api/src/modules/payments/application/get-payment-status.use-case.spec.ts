@@ -26,7 +26,10 @@ describe("GetPaymentStatusUseCase", () => {
       reserveOrder: jest.fn(), findById: jest.fn(), findByAccessToken: jest.fn().mockResolvedValue(baseOrder),
       listByEvent: jest.fn(), updateStatus: jest.fn(), listNumbersByEvent: jest.fn(), findExpiredReserved: jest.fn(),
     } as unknown as jest.Mocked<OrderRepository>;
-    const status: PaymentStatusView = { orderStatus: "APROBADA", paymentTxHash: "0xhash", paymentAmountReceived: 2.5, staffReviewNote: null };
+    const status: PaymentStatusView = {
+      orderStatus: "APROBADA", paymentTxHash: "0xhash", paymentAmountReceived: 2.5,
+      staffReviewNote: null, paymentRejectionReason: null,
+    };
     const paymentRepository = { getPaymentStatus: jest.fn().mockResolvedValue(status) } as unknown as jest.Mocked<PaymentRepository>;
     const useCase = new GetPaymentStatusUseCase(orderRepository, paymentRepository);
     expect(await useCase.execute("token-1")).toBe(status);

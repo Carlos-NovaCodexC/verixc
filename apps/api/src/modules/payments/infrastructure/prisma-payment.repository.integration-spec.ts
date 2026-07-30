@@ -90,6 +90,14 @@ describe("PrismaPaymentRepository (integración)", () => {
     expect(updated.paymentBlockNumber).toBe(123n);
   });
 
+  it("finalizePaymentDecision persiste el motivo de rechazo/revisión automático cuando se provee", async () => {
+    const order = await createOrder({ status: "PAGO_EN_VERIFICACION" });
+    await repository.finalizePaymentDecision(order.id, { status: "RECHAZADA", rejectionReason: "wallet-incorrecta" });
+    const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(updated.status).toBe("RECHAZADA");
+    expect(updated.paymentRejectionReason).toBe("wallet-incorrecta");
+  });
+
   it("reviewPayment aplica un override manual con nota", async () => {
     const order = await createOrder({ status: "REQUIERE_REVISION" });
     await repository.reviewPayment(order.id, "RECHAZADA", "duplicado detectado manualmente");
@@ -127,7 +135,15 @@ describe("PrismaPaymentRepository (integración)", () => {
     });
     const status = await repository.getPaymentStatus(order.id);
     expect(status).toEqual({
-      orderStatus: "APROBADA", paymentTxHash: null, paymentAmountReceived: 2.5, staffReviewNote: null,
+      orderStatus: "APROBADA", paymentTxHash: null, paymentAmountReceived: 2.5,
+      staffReviewNote: null, paymentRejectionReason: null,
     });
+  });
+
+  it("getPaymentStatus incluye el motivo automático de rechazo cuando existe", async () => {
+    const order = await createOrder({ status: "PAGO_EN_VERIFICACION" });
+    await repository.finalizePaymentDecision(order.id, { status: "RECHAZADA", rejectionReason: "hash-duplicado" });
+    const status = await repository.getPaymentStatus(order.id);
+    expect(status.paymentRejectionReason).toBe("hash-duplicado");
   });
 });
