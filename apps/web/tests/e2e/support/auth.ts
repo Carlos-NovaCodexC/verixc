@@ -20,7 +20,7 @@ export function seedSuperAdmin(email: string): string {
   return match[1];
 }
 
-export async function completeFirstLogin(page: Page, email: string, temporaryPassword: string): Promise<void> {
+export async function completeFirstLogin(page: Page, email: string, temporaryPassword: string): Promise<string> {
   await page.goto("/login");
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Contraseña").fill(temporaryPassword);
@@ -45,4 +45,5 @@ export async function completeFirstLogin(page: Page, email: string, temporaryPas
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("link", { name: "VERIXC" })).toBeVisible();
+  return secret;
 }
