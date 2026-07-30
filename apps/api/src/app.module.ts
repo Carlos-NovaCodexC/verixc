@@ -11,6 +11,7 @@ import { UsersModule } from "./modules/users/users.module";
 import { CampaignsModule } from "./modules/campaigns/campaigns.module";
 import { OrdersModule } from "./modules/orders/orders.module";
 import { PaymentsModule } from "./modules/payments/payments.module";
+import { LotteryModule } from "./modules/lottery/lottery.module";
 
 @Module({
   imports: [
@@ -25,6 +26,7 @@ import { PaymentsModule } from "./modules/payments/payments.module";
     CampaignsModule,
     OrdersModule,
     PaymentsModule,
+    LotteryModule,
   ],
   controllers: [HealthController],
 })
