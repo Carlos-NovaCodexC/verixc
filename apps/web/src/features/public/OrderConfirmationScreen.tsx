@@ -1,6 +1,7 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
+import QRCode from "qrcode";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "./PublicShell";
@@ -25,6 +26,7 @@ interface PaymentStatus {
   paymentAmountReceived: number | null;
   staffReviewNote: string | null;
   paymentRejectionReason: string | null;
+  receivingWalletAddress: string | null;
 }
 
 interface SubmitPaymentResult {
@@ -69,6 +71,8 @@ export function OrderConfirmationScreen() {
   const [txHash, setTxHash] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
+  const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
+  const [addressCopied, setAddressCopied] = useState(false);
 
   useEffect(() => {
     if (!orderQuery.data || orderQuery.data.status !== "RESERVADA") {
@@ -81,6 +85,23 @@ export function OrderConfirmationScreen() {
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [orderQuery.data]);
+
+  const receivingWalletAddress = paymentStatusQuery.data?.receivingWalletAddress ?? null;
+
+  useEffect(() => {
+    if (!receivingWalletAddress) {
+      setQrDataUrl(null);
+      return;
+    }
+    QRCode.toDataURL(receivingWalletAddress).then(setQrDataUrl);
+  }, [receivingWalletAddress]);
+
+  function handleCopyAddress() {
+    if (!receivingWalletAddress) return;
+    navigator.clipboard.writeText(receivingWalletAddress);
+    setAddressCopied(true);
+    setTimeout(() => setAddressCopied(false), 2000);
+  }
 
   const submitPaymentMutation = useMutation({
     mutationFn: () =>
@@ -161,6 +182,31 @@ export function OrderConfirmationScreen() {
             copy.payments.rejectedGenericMessage,
           )}
         </p>
+      )}
+
+      {showHashForm && receivingWalletAddress && (
+        <div className="mb-6 max-w-lg rounded-card bg-surface-secondary p-4">
+          <h2 className="mb-3 text-lg font-bold text-text-primary">{copy.payments.howToPayTitle}</h2>
+
+          <p className="mb-1 text-sm text-text-secondary">{copy.payments.amountToPayLabel}</p>
+          <p className="mb-4 text-lg font-semibold text-text-primary">
+            {order.totalValue} {copy.payments.currencyNetworkNames[order.currency] ?? order.currency}
+          </p>
+
+          <p className="mb-1 text-sm text-text-secondary">{copy.payments.receivingWalletLabel}</p>
+          <div className="mb-4 flex items-center gap-2">
+            <p className="break-all text-sm text-text-primary">{receivingWalletAddress}</p>
+            <button
+              type="button"
+              onClick={handleCopyAddress}
+              className="shrink-0 rounded border border-white/10 px-3 py-1 text-sm text-text-primary"
+            >
+              {addressCopied ? copy.payments.addressCopied : copy.payments.copyAddressButton}
+            </button>
+          </div>
+
+          {qrDataUrl && <img src={qrDataUrl} alt={copy.payments.qrAlt} className="mx-auto h-40 w-40" />}
+        </div>
       )}
 
       {showHashForm && (

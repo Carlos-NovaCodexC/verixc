@@ -105,6 +105,7 @@ export class PrismaPaymentRepository implements PaymentRepository {
       select: {
         status: true, paymentTxHash: true, paymentAmountReceived: true,
         staffReviewNote: true, paymentRejectionReason: true,
+        event: { select: { receivingWalletAddress: true } },
       },
     });
     return {
@@ -113,6 +114,7 @@ export class PrismaPaymentRepository implements PaymentRepository {
       paymentAmountReceived: order.paymentAmountReceived ? Number(order.paymentAmountReceived) : null,
       staffReviewNote: order.staffReviewNote,
       paymentRejectionReason: order.paymentRejectionReason,
+      receivingWalletAddress: order.event.receivingWalletAddress,
     };
   }
 }

@@ -29,6 +29,7 @@ describe("GetPaymentStatusUseCase", () => {
     const status: PaymentStatusView = {
       orderStatus: "APROBADA", paymentTxHash: "0xhash", paymentAmountReceived: 2.5,
       staffReviewNote: null, paymentRejectionReason: null,
+      receivingWalletAddress: "0xWallet0000000000000000000000000000000",
     };
     const paymentRepository = { getPaymentStatus: jest.fn().mockResolvedValue(status) } as unknown as jest.Mocked<PaymentRepository>;
     const useCase = new GetPaymentStatusUseCase(orderRepository, paymentRepository);

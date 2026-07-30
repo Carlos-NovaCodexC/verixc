@@ -9,6 +9,8 @@ vi.mock("../../shared/api/http-client", async () => {
   return { ...actual, apiFetch: vi.fn() };
 });
 
+vi.mock("qrcode", () => ({ default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,FAKE") } }));
+
 import { apiFetch, ApiError } from "../../shared/api/http-client";
 import { OrderConfirmationScreen } from "./OrderConfirmationScreen";
 
@@ -47,6 +49,7 @@ const baseOrder = {
 const noPaymentYet = {
   orderStatus: "RESERVADA", paymentTxHash: null, paymentAmountReceived: null,
   staffReviewNote: null, paymentRejectionReason: null,
+  receivingWalletAddress: "0x799ed1471831fa771844563e340B76469D468a63",
 };
 
 describe("OrderConfirmationScreen", () => {
@@ -192,5 +195,43 @@ describe("OrderConfirmationScreen", () => {
     });
     renderScreen();
     await waitFor(() => expect(screen.getByText(/verifica el comprobante e inténtalo de nuevo/i)).toBeInTheDocument());
+  });
+
+  it("muestra la wallet receptora, el monto con moneda/red, y un QR cuando la orden admite pago", async () => {
+    mockApiByPath({ "/orders/token-123": () => baseOrder, "/orders/token-123/payment": () => noPaymentYet });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("0x799ed1471831fa771844563e340B76469D468a63")).toBeInTheDocument());
+    expect(screen.getByText(/4.*USDT \(BEP20\) sobre BNB Smart Chain/)).toBeInTheDocument();
+    expect(await screen.findByAltText(/código qr/i)).toHaveAttribute("src", "data:image/png;base64,FAKE");
+    expect(screen.getByRole("button", { name: /copiar/i })).toBeInTheDocument();
+  });
+
+  it("el botón copiar copia la dirección de la wallet al portapapeles", async () => {
+    mockApiByPath({ "/orders/token-123": () => baseOrder, "/orders/token-123/payment": () => noPaymentYet });
+    renderScreen();
+    const user = userEvent.setup();
+    // Definido después de userEvent.setup() adrede: user-event v14 instala su
+    // propio stub de navigator.clipboard durante setup() (para simular
+    // copy/paste), pisando cualquier mock definido antes — confirmado
+    // reproduciéndolo de forma aislada antes de este fix.
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+
+    await waitFor(() => expect(screen.getByText("0x799ed1471831fa771844563e340B76469D468a63")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: /copiar/i }));
+
+    expect(writeText).toHaveBeenCalledWith("0x799ed1471831fa771844563e340B76469D468a63");
+  });
+
+  it("no muestra las instrucciones de pago cuando la orden ya está APROBADA", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, status: "APROBADA" }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "APROBADA", paymentAmountReceived: 4 }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/Aprobada/)).toBeInTheDocument());
+    expect(screen.queryByText("0x799ed1471831fa771844563e340B76469D468a63")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /copiar/i })).not.toBeInTheDocument();
   });
 });

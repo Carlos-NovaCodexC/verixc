@@ -137,6 +137,7 @@ describe("PrismaPaymentRepository (integración)", () => {
     expect(status).toEqual({
       orderStatus: "APROBADA", paymentTxHash: null, paymentAmountReceived: 2.5,
       staffReviewNote: null, paymentRejectionReason: null,
+      receivingWalletAddress: "0xWallet0000000000000000000000000000000",
     });
   });
 

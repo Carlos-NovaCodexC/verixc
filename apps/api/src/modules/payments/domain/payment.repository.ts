@@ -42,6 +42,7 @@ export interface PaymentStatusView {
   paymentAmountReceived: number | null;
   staffReviewNote: string | null;
   paymentRejectionReason: string | null;
+  receivingWalletAddress: string | null;
 }
 
 export interface PaymentRepository {

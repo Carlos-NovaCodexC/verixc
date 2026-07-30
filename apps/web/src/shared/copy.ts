@@ -184,6 +184,18 @@ export const copy = {
       "monto-insuficiente": "El monto recibido fue menor al esperado.",
       "anomalia-proveedores": "No pudimos confirmar el pago automáticamente — un miembro del equipo lo revisará.",
     } as Record<string, string>,
+    howToPayTitle: "Cómo pagar",
+    receivingWalletLabel: "Dirección de la wallet receptora",
+    copyAddressButton: "Copiar",
+    addressCopied: "¡Copiada!",
+    amountToPayLabel: "Monto a pagar",
+    qrAlt: "Código QR de la wallet receptora",
+    // Igual criterio que rejectionReasons: si aparece una moneda nueva sin
+    // entrada acá, mejor mostrar el código crudo que un texto vacío.
+    currencyNetworkNames: {
+      USDT_BEP20: "USDT (BEP20) sobre BNB Smart Chain",
+      USDC_BEP20: "USDC (BEP20) sobre BNB Smart Chain",
+    } as Record<string, string>,
     reviewTitle: "Revisión de pagos",
     requiresReviewSection: "Requieren revisión",
     recentlyRejectedSection: "Rechazadas recientes (30 días)",
