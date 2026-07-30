@@ -910,7 +910,7 @@ git commit -m "feat: add EventDrawRepository with optimistic claim and real conc
 
 **Nota:** no confundir `existsApprovedByEvent` (nuevo, filtra por `status === "APROBADA"`) con `existsByEvent` (ya existente desde el fix de `delete-event` de Módulo 4, sin filtro de estado — verifica cualquier orden asociada al evento) — son métodos distintos con propósitos distintos, ambos permanecen en la interfaz.
 
-- [ ] **Step 1: Escribir los tests que fallan**
+- [x] **Step 1: Escribir los tests que fallan**
 
 Agregar al describe existente en `prisma-order.repository.integration-spec.ts` ("PrismaOrderRepository (integración) — operaciones básicas"):
 
@@ -957,12 +957,12 @@ Agregar al describe existente en `prisma-order.repository.integration-spec.ts` (
 
 (Usa el mismo `orderId`/`eventId` ya declarados en el `beforeAll` de ese describe — la orden base ya tiene el número `42` según el fixture existente de la Tarea 3 de Módulo 3. Confirmar el número real leyendo el `beforeAll` del archivo si difiere; ajustar `42` en los tests al número real usado ahí.)
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && set -a && source ../../.env && set +a && npx jest prisma-order.repository.integration-spec.ts`
 Expected: FAIL — `repository.existsApprovedByEvent is not a function`.
 
-- [ ] **Step 3: Extender la interfaz**
+- [x] **Step 3: Extender la interfaz**
 
 En `apps/api/src/modules/orders/domain/order.repository.ts`:
 
@@ -981,7 +981,7 @@ export interface OrderRepository {
 }
 ```
 
-- [ ] **Step 4: Implementar en `PrismaOrderRepository`**
+- [x] **Step 4: Implementar en `PrismaOrderRepository`**
 
 En `apps/api/src/modules/orders/infrastructure/prisma-order.repository.ts`, agregar junto a `existsByEvent` (reutiliza la constante `ORDER_SELECT` ya definida en este archivo desde el fix de Módulo 4):
 
@@ -1000,12 +1000,12 @@ En `apps/api/src/modules/orders/infrastructure/prisma-order.repository.ts`, agre
   }
 ```
 
-- [ ] **Step 5: Confirmar que pasa, incluida la suite completa (regresión)**
+- [x] **Step 5: Confirmar que pasa, incluida la suite completa (regresión)**
 
 Run: `npx jest prisma-order.repository.integration-spec.ts`
 Expected: PASS — todos los tests del archivo, incluidos los ya existentes de Módulos 3-4.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```bash
 git add apps/api/src/modules/orders
