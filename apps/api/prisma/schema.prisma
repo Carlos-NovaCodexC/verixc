@@ -176,6 +176,15 @@ model Order {
   ip          String?
   userAgent   String?
 
+  paymentTxHash             String?   @unique
+  paymentTokenContract      String?
+  paymentAmountReceived     Decimal?  @db.Decimal(30, 18)
+  paymentBlockNumber        BigInt?
+  paymentSubmittedAt        DateTime?
+  paymentValidatedAt        DateTime?
+  paymentSubmissionAttempts Int       @default(0)
+  staffReviewNote           String?
+
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
