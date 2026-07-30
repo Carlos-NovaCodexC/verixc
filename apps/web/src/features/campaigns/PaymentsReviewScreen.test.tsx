@@ -1,0 +1,103 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("../../shared/api/http-client", async () => {
+  const actual = await vi.importActual<typeof import("../../shared/api/http-client")>("../../shared/api/http-client");
+  return { ...actual, apiFetch: vi.fn() };
+});
+
+import { apiFetch } from "../../shared/api/http-client";
+import { AuthContext } from "../auth/hooks/AuthContext";
+import { PaymentsReviewScreen } from "./PaymentsReviewScreen";
+
+function renderScreen() {
+  const queryClient = new QueryClient();
+  const value = {
+    status: "AUTHENTICATED" as const, pendingAuthToken: null, role: "OPERATOR" as const,
+    setPendingAuth: vi.fn(), setAuthenticated: vi.fn(), clearSession: vi.fn(),
+  };
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <AuthContext.Provider value={value}>
+          <PaymentsReviewScreen />
+        </AuthContext.Provider>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+const queue = {
+  requiresReview: [{
+    orderId: "order-1", accessToken: "token-1", publicName: "Ana", eventId: "event-1",
+    totalValue: 10, currency: "USDT_BEP20", status: "REQUIERE_REVISION",
+    paymentTxHash: "0xhash", paymentTokenContract: null, paymentAmountReceived: 8,
+    paymentSubmittedAt: new Date().toISOString(), staffReviewNote: null,
+  }],
+  recentlyRejected: [],
+  stalePendingVerification: [],
+};
+
+describe("PaymentsReviewScreen", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("lista las órdenes que requieren revisión", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(queue);
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/Ana/)).toBeInTheDocument());
+    expect(screen.getByText(/0xhash/)).toBeInTheDocument();
+  });
+
+  it("aprobar llama a PATCH .../payment-review con decision APROBADA", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(queue);
+    renderScreen();
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByText(/Ana/)).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /aprobar/i }));
+
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/orders/order-1/payment-review",
+        expect.objectContaining({ method: "PATCH", body: JSON.stringify({ decision: "APROBADA", note: null }) }),
+      ),
+    );
+  });
+
+  it("rechazar sin nota no llama a la API — exige nota primero", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(queue);
+    const originalAlert = window.alert;
+    window.alert = vi.fn();
+    renderScreen();
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByText(/Ana/)).toBeInTheDocument());
+
+    await user.click(screen.getByRole("button", { name: /rechazar/i }));
+
+    expect(window.alert).toHaveBeenCalled();
+    expect(apiFetch).toHaveBeenCalledTimes(1); // solo el GET inicial, ningún PATCH
+    window.alert = originalAlert;
+  });
+
+  it("rechazar con nota llama a PATCH .../payment-review con decision RECHAZADA y la nota", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(queue);
+    renderScreen();
+    const user = userEvent.setup();
+    await waitFor(() => expect(screen.getByText(/Ana/)).toBeInTheDocument());
+
+    await user.type(screen.getByPlaceholderText(/nota/i), "hash ilegible");
+    await user.click(screen.getByRole("button", { name: /rechazar/i }));
+
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/orders/order-1/payment-review",
+        expect.objectContaining({ method: "PATCH", body: JSON.stringify({ decision: "RECHAZADA", note: "hash ilegible" }) }),
+      ),
+    );
+  });
+});

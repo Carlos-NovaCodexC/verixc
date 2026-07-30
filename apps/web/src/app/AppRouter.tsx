@@ -10,6 +10,7 @@ import { CampaignFormScreen } from "../features/campaigns/CampaignFormScreen";
 import { CampaignDetailScreen } from "../features/campaigns/CampaignDetailScreen";
 import { EventFormScreen } from "../features/campaigns/EventFormScreen";
 import { OrdersListScreen } from "../features/campaigns/OrdersListScreen";
+import { PaymentsReviewScreen } from "../features/campaigns/PaymentsReviewScreen";
 import { PublicCatalogScreen } from "../features/public/PublicCatalogScreen";
 import { PublicCampaignScreen } from "../features/public/PublicCampaignScreen";
 import { PublicEventScreen } from "../features/public/PublicEventScreen";
@@ -87,6 +88,14 @@ function AuthenticatedRoutes() {
           element={
             <RequireRole role={["SUPER_ADMIN", "OPERATOR"]}>
               <OrdersListScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/pagos/revision"
+          element={
+            <RequireRole role={["SUPER_ADMIN", "OPERATOR"]}>
+              <PaymentsReviewScreen />
             </RequireRole>
           }
         />
