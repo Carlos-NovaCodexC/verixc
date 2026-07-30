@@ -153,4 +153,13 @@ export const copy = {
     salesClosedTitle: "Ventas cerradas",
     salesClosedMessage: "Las ventas para este evento ya cerraron.",
   },
+  payments: {
+    txHashLabel: "Hash de la transacción",
+    submitButton: "Enviar comprobante",
+    submitting: "Enviando…",
+    submitError: "No se pudo enviar el comprobante.",
+    excessNotice: "Recibimos un monto mayor al esperado. Es posible que te devolvamos el excedente — contáctanos si tienes dudas.",
+    requiresReviewMessage: "Tu pago está en revisión. Si tarda, contacta a soporte.",
+    rejectedGenericMessage: "Tu pago fue rechazado. Verifica el comprobante e inténtalo de nuevo, o contacta a soporte.",
+  },
 } as const;

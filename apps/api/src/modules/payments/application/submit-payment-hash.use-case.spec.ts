@@ -38,7 +38,7 @@ function makeDeps() {
     incrementSubmissionAttempts: jest.fn().mockResolvedValue(1),
     recordPaymentSubmission: jest.fn().mockResolvedValue({ status: "recorded" }),
     finalizePaymentDecision: jest.fn().mockResolvedValue(undefined),
-    reviewPayment: jest.fn(), listReviewQueue: jest.fn(),
+    reviewPayment: jest.fn(), listReviewQueue: jest.fn(), getPaymentStatus: jest.fn(),
   } as jest.Mocked<PaymentRepository>;
   const bscRpcClient = { getConfirmedTransfer: jest.fn() } as unknown as jest.Mocked<BscRpcClient>;
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;

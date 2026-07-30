@@ -119,4 +119,15 @@ describe("PrismaPaymentRepository (integración)", () => {
     expect(queue.stalePendingVerification.map((r) => r.orderId)).toContain(staleOrder.id);
     expect(queue.stalePendingVerification.map((r) => r.orderId)).not.toContain(freshOrder.id);
   });
+
+  it("getPaymentStatus devuelve el estado de pago actual de la orden", async () => {
+    const order = await createOrder({ status: "APROBADA" });
+    await repository.finalizePaymentDecision(order.id, {
+      status: "APROBADA", paymentAmountReceived: "2.500000000000000000",
+    });
+    const status = await repository.getPaymentStatus(order.id);
+    expect(status).toEqual({
+      orderStatus: "APROBADA", paymentTxHash: null, paymentAmountReceived: 2.5, staffReviewNote: null,
+    });
+  });
 });

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { FormEvent, useEffect, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
@@ -19,15 +19,39 @@ interface OrderDetail {
   numbers: { number: number }[];
 }
 
+interface PaymentStatus {
+  orderStatus: OrderStatus;
+  paymentTxHash: string | null;
+  paymentAmountReceived: number | null;
+  staffReviewNote: string | null;
+}
+
+interface SubmitPaymentResult {
+  orderStatus: OrderStatus;
+  outcome: "aprobado" | "rechazado" | "requiere-revision" | "pendiente";
+  reason?: string;
+}
+
+const HASH_SUBMISSION_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"];
+
 export function OrderConfirmationScreen() {
   const { accessToken } = useParams<{ accessToken: string }>();
+  const queryClient = useQueryClient();
 
   const orderQuery = useQuery({
     queryKey: ["orders", accessToken],
     queryFn: () => apiFetch<OrderDetail>(`/orders/${accessToken}`),
     refetchInterval: 15_000,
   });
+  const paymentStatusQuery = useQuery({
+    queryKey: ["orders", accessToken, "payment"],
+    queryFn: () => apiFetch<PaymentStatus>(`/orders/${accessToken}/payment`),
+    enabled: Boolean(orderQuery.data),
+    refetchInterval: 15_000,
+  });
 
+  const [txHash, setTxHash] = useState("");
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
 
   useEffect(() => {
@@ -41,6 +65,25 @@ export function OrderConfirmationScreen() {
     const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [orderQuery.data]);
+
+  const submitPaymentMutation = useMutation({
+    mutationFn: () =>
+      apiFetch<SubmitPaymentResult>(`/orders/${accessToken}/payment`, {
+        method: "POST",
+        body: JSON.stringify({ txHash }),
+      }),
+    onSuccess: () => {
+      setTxHash("");
+      queryClient.invalidateQueries({ queryKey: ["orders", accessToken] });
+    },
+    onError: (error) => setSubmitError(error instanceof Error ? error.message : copy.payments.submitError),
+  });
+
+  function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    setSubmitError(null);
+    submitPaymentMutation.mutate();
+  }
 
   if (orderQuery.isError) {
     return (
@@ -59,6 +102,10 @@ export function OrderConfirmationScreen() {
   }
 
   const order = orderQuery.data;
+  const paymentStatus = paymentStatusQuery.data;
+  const showHashForm = HASH_SUBMISSION_STATUSES.includes(order.status);
+  const isExcess =
+    order.status === "APROBADA" && paymentStatus?.paymentAmountReceived != null && paymentStatus.paymentAmountReceived > order.totalValue;
 
   return (
     <PublicShell>
@@ -77,6 +124,45 @@ export function OrderConfirmationScreen() {
       </p>
 
       <p className="mb-4 text-text-secondary">{order.numbers.map((n) => n.number).join(", ")}</p>
+
+      {isExcess && <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">{copy.payments.excessNotice}</p>}
+
+      {order.status === "REQUIERE_REVISION" && (
+        <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">
+          {paymentStatus?.staffReviewNote ?? copy.payments.requiresReviewMessage}
+        </p>
+      )}
+
+      {order.status === "RECHAZADA" && (
+        <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">
+          {paymentStatus?.staffReviewNote ?? copy.payments.rejectedGenericMessage}
+        </p>
+      )}
+
+      {showHashForm && (
+        <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
+          <div>
+            <label className="mb-1 block text-sm text-text-secondary" htmlFor="txHash">
+              {copy.payments.txHashLabel}
+            </label>
+            <input
+              id="txHash"
+              value={txHash}
+              onChange={(e) => setTxHash(e.target.value)}
+              className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+              required
+            />
+          </div>
+          {submitError && <p className="text-sm text-warning">{submitError}</p>}
+          <button
+            type="submit"
+            disabled={submitPaymentMutation.isPending}
+            className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
+          >
+            {submitPaymentMutation.isPending ? copy.payments.submitting : copy.payments.submitButton}
+          </button>
+        </form>
+      )}
     </PublicShell>
   );
 }

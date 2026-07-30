@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import {
-  PaymentRepository, PaymentReviewRow, PaymentReviewQueue,
+  PaymentRepository, PaymentReviewRow, PaymentReviewQueue, PaymentStatusView,
   PaymentPersistedDecision, RecordPaymentSubmissionResult,
 } from "../domain/payment.repository";
 
@@ -95,6 +95,19 @@ export class PrismaPaymentRepository implements PaymentRepository {
       requiresReview: requiresReview.map(toReviewRow),
       recentlyRejected: recentlyRejected.map(toReviewRow),
       stalePendingVerification: stalePendingVerification.map(toReviewRow),
+    };
+  }
+
+  async getPaymentStatus(orderId: string): Promise<PaymentStatusView> {
+    const order = await this.prisma.order.findUniqueOrThrow({
+      where: { id: orderId },
+      select: { status: true, paymentTxHash: true, paymentAmountReceived: true, staffReviewNote: true },
+    });
+    return {
+      orderStatus: order.status as PaymentStatusView["orderStatus"],
+      paymentTxHash: order.paymentTxHash,
+      paymentAmountReceived: order.paymentAmountReceived ? Number(order.paymentAmountReceived) : null,
+      staffReviewNote: order.staffReviewNote,
     };
   }
 }

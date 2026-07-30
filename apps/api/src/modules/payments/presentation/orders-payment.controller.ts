@@ -1,4 +1,4 @@
-import { Body, Controller, Headers, Ip, Param, Patch, Post, UseGuards } from "@nestjs/common";
+import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, UseGuards } from "@nestjs/common";
 import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
@@ -8,6 +8,7 @@ import { Role } from "@verixc/shared";
 import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
 import { SubmitPaymentHashUseCase } from "../application/submit-payment-hash.use-case";
 import { ReviewPaymentUseCase } from "../application/review-payment.use-case";
+import { GetPaymentStatusUseCase } from "../application/get-payment-status.use-case";
 
 class SubmitPaymentHashDto {
   @IsString() @IsNotEmpty() txHash!: string;
@@ -23,6 +24,7 @@ export class OrdersPaymentController {
   constructor(
     private readonly submitPaymentHash: SubmitPaymentHashUseCase,
     private readonly reviewPayment: ReviewPaymentUseCase,
+    private readonly getPaymentStatus: GetPaymentStatusUseCase,
   ) {}
 
   @Post(":accessToken/payment")
@@ -50,5 +52,10 @@ export class OrdersPaymentController {
     return this.reviewPayment.execute({
       orderId: id, decision: dto.decision, note: dto.note ?? null, actorUserId: actor.id, ip, userAgent,
     });
+  }
+
+  @Get(":accessToken/payment")
+  getStatus(@Param("accessToken") accessToken: string) {
+    return this.getPaymentStatus.execute(accessToken);
   }
 }

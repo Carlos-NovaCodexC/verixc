@@ -32,10 +32,18 @@ export interface PaymentReviewQueue {
   stalePendingVerification: PaymentReviewRow[];
 }
 
+export interface PaymentStatusView {
+  orderStatus: OrderStatus;
+  paymentTxHash: string | null;
+  paymentAmountReceived: number | null;
+  staffReviewNote: string | null;
+}
+
 export interface PaymentRepository {
   incrementSubmissionAttempts(orderId: string): Promise<number>;
   recordPaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult>;
   finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<void>;
   reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<void>;
   listReviewQueue(now: Date): Promise<PaymentReviewQueue>;
+  getPaymentStatus(orderId: string): Promise<PaymentStatusView>;
 }

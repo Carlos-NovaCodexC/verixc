@@ -14,6 +14,7 @@ import { SubmitPaymentHashUseCase } from "./application/submit-payment-hash.use-
 import { SetReceivingWalletUseCase } from "./application/set-receiving-wallet.use-case";
 import { ReviewPaymentUseCase } from "./application/review-payment.use-case";
 import { ListPaymentReviewQueueUseCase } from "./application/list-payment-review-queue.use-case";
+import { GetPaymentStatusUseCase } from "./application/get-payment-status.use-case";
 import { OrdersPaymentController } from "./presentation/orders-payment.controller";
 import { EventReceivingWalletController } from "./presentation/event-receiving-wallet.controller";
 import { PaymentsReviewController } from "./presentation/payments-review.controller";
@@ -51,6 +52,7 @@ import { PaymentsReviewController } from "./presentation/payments-review.control
     SetReceivingWalletUseCase,
     ReviewPaymentUseCase,
     ListPaymentReviewQueueUseCase,
+    GetPaymentStatusUseCase,
   ],
 })
 export class PaymentsModule {}
