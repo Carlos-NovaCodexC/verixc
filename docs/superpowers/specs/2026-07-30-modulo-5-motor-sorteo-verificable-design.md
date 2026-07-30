@@ -279,3 +279,27 @@ No se cierra el módulo solo con automatizados, sin importar cuántos pasen:
 3. Provocar al menos un intento real de "nadie tenía el número" (evento con pocos números comprados) y confirmar que reintenta ~20 minutos después con un bloque distinto, con evidencia de ambos intentos en auditoría.
 4. Probar el flujo LOTTERY manual completo con step-up 2FA real.
 5. Confirmar que `Event.status` pasa a `FINALIZADA` correctamente al completar, en ambos métodos.
+
+## 11. Addendum (decidido durante el checkpoint manual de la Tarea 13)
+
+Dos ajustes de diseño decididos por el usuario mientras validaba manualmente el flujo LOTTERY en el navegador, antes de cerrar el módulo.
+
+### 11.1 Gap real contra VERIXC.docx §5 (método LOTTERY) — evidencia estructurada
+
+El registro manual de resultado LOTTERY tenía un solo campo de texto libre `reference`/`manualReference`. El spec de VERIXC.docx exige capturar el nombre de la lotería y la URL oficial del resultado como campos estructurados, más una captura de pantalla opcional. `EventDraw.manualReference` se **elimina** (no se conserva como campo legado) y se reemplaza por tres columnas nuevas, todas opcionales a nivel de schema (la obligatoriedad de `lotteryName`/`officialUrl` se aplica en el DTO del endpoint, no en la base de datos):
+
+- `EventDraw.lotteryName String?` — nombre de la lotería que decidió el resultado.
+- `EventDraw.officialUrl String?` — URL de la fuente oficial del resultado (validado como URL en el DTO).
+- `EventDraw.screenshotUrl String?` — URL de una captura de pantalla subida por el Super Admin como evidencia adicional (opcional). Reutiliza el mismo patrón de `LocalImageStorageService` (Módulo 2, `sharp` para validar/normalizar a webp, límite 2MB) mediante un método nuevo `saveEventDrawScreenshot`, y un endpoint propio `POST /campaigns/:campaignId/events/:eventId/draw/screenshot` (mismo guard que la subida de imagen de campaña: JWT + rol SUPER_ADMIN, **sin** step-up — el step-up sigue protegiendo únicamente el `PATCH .../draw/manual` que fija el resultado).
+
+`FinalizeEventDrawUseCase` recibe estos tres campos en vez de `manualReference`, y los persiste + audita igual que antes (siempre explícitos en `AuditLog.metadata`, incluyendo `null` cuando no aplican — mismo criterio ya usado para `winnersCount`).
+
+### 11.2 Mejora de transparencia — declaración anticipada del nombre de la lotería
+
+`Event.lotteryName String?` (nuevo campo, solo relevante cuando `selectionMethod=LOTTERY`) se completa opcionalmente al **crear/editar** el evento, para que el nombre de la lotería que decidirá el ganador se conozca públicamente desde antes del sorteo:
+
+- `EventFormScreen` (Módulo 2): campo visible/editable solo cuando `selectionMethod=LOTTERY`.
+- `PublicEventScreen` (Módulo 3): se muestra al participante antes de comprar, si el evento es LOTTERY y el campo está completo.
+- Al registrar el resultado (`CampaignDetailScreen`, Tarea 13): el campo "Nombre de la lotería" del formulario se prellena con `Event.lotteryName` si existe, pero el Super Admin puede cambiarlo al momento de registrar. `Event.lotteryName` (declaración anticipada) y `EventDraw.lotteryName` (evidencia final) son campos independientes — no se fusionan. Si difieren, `RecordManualDrawResultUseCase` incluye en el `AuditLog` de `MANUAL_DRAW_RECORDED` los campos `eventDeclaredLotteryName` (el valor declarado al crear el evento) y `lotteryNameMismatch: boolean`, dejando la discrepancia auditable sin bloquear el registro — el Super Admin es la autoridad final sobre la evidencia real.
+
+**Rigor de revisión (CLAUDE.md §2.1):** ninguna de las dos piezas de este addendum maneja dinero, wallets, criptografía/blockchain ni autenticación/autorización (la subida de captura reutiliza un patrón de archivo ya revisado en Módulo 2, y el `PATCH .../draw/manual` sigue protegido por el step-up ya existente sin cambios) — revisión simple (una ronda, contra el sistema real) para ambos ajustes.
