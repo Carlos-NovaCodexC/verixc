@@ -11,6 +11,7 @@ const CRITERIA: ExpectedTransferCriteria = {
 function makeProvider(result: RawTransferLookup | Error): BscProviderClient {
   return {
     getTransfer: jest.fn().mockImplementation(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result))),
+    getLatestFinalizedBlock: jest.fn(),
   };
 }
 

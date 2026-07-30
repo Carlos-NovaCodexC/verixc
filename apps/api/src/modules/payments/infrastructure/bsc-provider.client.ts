@@ -14,8 +14,13 @@ export interface ExpectedTransferCriteria {
   tokenContract: string;
 }
 
+export type LatestFinalizedBlockLookup =
+  | { available: true; blockNumber: bigint; blockHash: string }
+  | { available: false };
+
 export interface BscProviderClient {
   getTransfer(txHash: string, criteria: ExpectedTransferCriteria): Promise<RawTransferLookup>;
+  getLatestFinalizedBlock(): Promise<LatestFinalizedBlockLookup>;
 }
 
 interface TransferLogLike {
@@ -78,6 +83,12 @@ export class EthersBscProviderClient implements BscProviderClient {
     const amount = new Decimal(rawAmount.toString()).div(new Decimal(10).pow(decimals));
 
     return { found: true, blockIsFinal: true, blockNumber, to, tokenContract, amount };
+  }
+
+  async getLatestFinalizedBlock(): Promise<LatestFinalizedBlockLookup> {
+    const block = await this.provider.getBlock("finalized");
+    if (!block) return { available: false };
+    return { available: true, blockNumber: BigInt(block.number), blockHash: block.hash! };
   }
 
   private async getDecimals(contractAddress: string): Promise<number> {

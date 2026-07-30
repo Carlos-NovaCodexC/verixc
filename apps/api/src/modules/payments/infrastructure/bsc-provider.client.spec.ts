@@ -152,3 +152,28 @@ describe("EthersBscProviderClient", () => {
     expect(result.amount.toString()).toBe("1"); // el primer log (unrelatedLogA), no el segundo
   });
 });
+
+describe("EthersBscProviderClient.getLatestFinalizedBlock", () => {
+  it("devuelve available:true con el número y hash del bloque 'finalized'", async () => {
+    const provider = {
+      getBlock: jest.fn().mockResolvedValue({ number: 123456, hash: "0xblockhashabc" }),
+    } as unknown as ethers.Provider;
+    const client = new EthersBscProviderClient(provider);
+
+    const result = await client.getLatestFinalizedBlock();
+
+    expect(provider.getBlock).toHaveBeenCalledWith("finalized");
+    expect(result).toEqual({ available: true, blockNumber: 123456n, blockHash: "0xblockhashabc" });
+  });
+
+  it("devuelve available:false si el proveedor no puede resolver el bloque finalizado", async () => {
+    const provider = {
+      getBlock: jest.fn().mockResolvedValue(null),
+    } as unknown as ethers.Provider;
+    const client = new EthersBscProviderClient(provider);
+
+    const result = await client.getLatestFinalizedBlock();
+
+    expect(result).toEqual({ available: false });
+  });
+});
