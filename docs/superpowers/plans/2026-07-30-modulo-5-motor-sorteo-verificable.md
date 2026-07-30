@@ -511,7 +511,7 @@ git commit -m "feat: add cross-checked latest-finalized-block lookup, export Bsc
 - Consumes: tablas `EventDraw`/`EventDrawWinner` (Tarea 1).
 - Produces: `EventDrawRepository` (interfaz + símbolo `EVENT_DRAW_REPOSITORY`) con `claimAttempt`, `findByEventId`, `rescheduleWithoutProgress`, `recordFailedAttempt`, `completeDraw` — consumidos por `FinalizeEventDrawUseCase` (Tarea 8), `RunEventDrawUseCase` (Tarea 9), `RecordManualDrawResultUseCase` (Tarea 10), `GetEventDrawUseCase` (Tarea 12).
 
-- [ ] **Step 1: Tipos de dominio**
+- [x] **Step 1: Tipos de dominio**
 
 ```ts
 // apps/api/src/modules/lottery/domain/event-draw.ts
@@ -558,7 +558,7 @@ export interface FailedAttemptEvidence {
 }
 ```
 
-- [ ] **Step 2: Interfaz del repositorio**
+- [x] **Step 2: Interfaz del repositorio**
 
 ```ts
 // apps/api/src/modules/lottery/domain/event-draw.repository.ts
@@ -581,7 +581,7 @@ export interface EventDrawRepository {
 }
 ```
 
-- [ ] **Step 3: Escribir los tests de integración que fallan (Postgres real)**
+- [x] **Step 3: Escribir los tests de integración que fallan (Postgres real)**
 
 ```ts
 // apps/api/src/modules/lottery/infrastructure/prisma-event-draw.repository.integration-spec.ts
@@ -757,12 +757,12 @@ describe("PrismaEventDrawRepository (integración)", () => {
 });
 ```
 
-- [ ] **Step 4: Confirmar que falla**
+- [x] **Step 4: Confirmar que falla**
 
 Run: `set -a && source ../../.env && set +a && npx jest prisma-event-draw.repository.integration-spec.ts`
 Expected: FAIL — `Cannot find module './prisma-event-draw.repository'`.
 
-- [ ] **Step 5: Implementar `PrismaEventDrawRepository`**
+- [x] **Step 5: Implementar `PrismaEventDrawRepository`**
 
 ```ts
 // apps/api/src/modules/lottery/infrastructure/prisma-event-draw.repository.ts
@@ -881,12 +881,12 @@ export class PrismaEventDrawRepository implements EventDrawRepository {
 }
 ```
 
-- [ ] **Step 6: Confirmar que pasa**
+- [x] **Step 6: Confirmar que pasa**
 
 Run: `npx jest prisma-event-draw.repository.integration-spec.ts`
 Expected: PASS — los 9 tests en verde, incluida la prueba de concurrencia real.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery
