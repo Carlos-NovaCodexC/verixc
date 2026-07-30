@@ -1923,7 +1923,7 @@ git commit -m "feat: add RecordManualDrawResultUseCase for LOTTERY manual entry"
 - Consumes: `EventRepository.findDueForBlockchainDraw` (Tarea 7), `RunEventDrawUseCase` (Tarea 9).
 - Produces: `EventDrawScheduler` corriendo cada minuto (`@Cron(CronExpression.EVERY_MINUTE)`) dentro de `LotteryModule`, registrado en `AppModule`. `lottery.module.ts` se extiende en la Tarea 12 con `controllers: [EventDrawController]` — en esta tarea queda sin controllers (arranca igual, NestJS no lo exige).
 
-- [ ] **Step 1: Escribir el test que falla**
+- [x] **Step 1: Escribir el test que falla**
 
 ```ts
 // apps/api/src/modules/lottery/infrastructure/event-draw.scheduler.spec.ts
@@ -1972,12 +1972,12 @@ describe("EventDrawScheduler", () => {
 });
 ```
 
-- [ ] **Step 2: Confirmar que falla**
+- [x] **Step 2: Confirmar que falla**
 
 Run: `cd apps/api && npx jest event-draw.scheduler.spec.ts`
 Expected: FAIL — `Cannot find module './event-draw.scheduler'`.
 
-- [ ] **Step 3: Implementar**
+- [x] **Step 3: Implementar**
 
 ```ts
 // apps/api/src/modules/lottery/infrastructure/event-draw.scheduler.ts
@@ -2010,12 +2010,12 @@ export class EventDrawScheduler {
 }
 ```
 
-- [ ] **Step 4: Confirmar que pasa**
+- [x] **Step 4: Confirmar que pasa**
 
 Run: `npx jest event-draw.scheduler.spec.ts`
 Expected: PASS — los 2 tests en verde.
 
-- [ ] **Step 5: Crear `lottery.module.ts`**
+- [x] **Step 5: Crear `lottery.module.ts`**
 
 ```ts
 // apps/api/src/modules/lottery/lottery.module.ts
@@ -2046,7 +2046,7 @@ export class LotteryModule {}
 
 (Sin `forwardRef` en ningún import — `LotteryModule` depende de `CampaignsModule`/`OrdersModule`/`PaymentsModule` de forma unidireccional, ver Global Constraints. `BscRpcClient` llega a `RunEventDrawUseCase` a través de `PaymentsModule` ya exportándolo, Tarea 4 — no necesita un provider propio aquí.)
 
-- [ ] **Step 6: Registrar `LotteryModule` en `AppModule`**
+- [x] **Step 6: Registrar `LotteryModule` en `AppModule`**
 
 En `apps/api/src/app.module.ts`, agregar el import y sumarlo al arreglo `imports`, después de `PaymentsModule`:
 
@@ -2071,18 +2071,21 @@ import { LotteryModule } from "./modules/lottery/lottery.module";
   ],
 ```
 
-- [ ] **Step 7: Confirmar que la app arranca sin errores**
+- [x] **Step 7: Confirmar que la app arranca sin errores**
 
 Run (con Postgres corriendo):
 ```bash
-set -a && source ../../.env && set +a && npx nest build && node dist/apps/api/src/main.js &
-sleep 3
+set -a && source ../../.env && set +a && npx nest start > /tmp/verixc-boot-check.log 2>&1 &
+sleep 6
 curl -s -o /dev/null -w "status: %{http_code}\n" http://localhost:3000/health
+grep -i "LotteryModule\|Error\|Cannot resolve" /tmp/verixc-boot-check.log
 kill %1
 ```
-Expected: `status: 200` — confirma que `LotteryModule` resuelve todas sus dependencias (incluida `BscRpcClient` vía `PaymentsModule` exportado) sin errores de DI al arrancar.
+Expected: `status: 200`, y el log contiene `LotteryModule dependencies initialized` sin ninguna línea de error — confirma que `LotteryModule` resuelve todas sus dependencias (incluida `BscRpcClient` vía `PaymentsModule` exportado) sin errores de DI al arrancar.
 
-- [ ] **Step 8: Commit**
+**Corrección real encontrada al ejecutar esta tarea:** `node dist/apps/api/src/main.js` (el comando originalmente planeado) falla con `Cannot find module '@verixc/shared'` — el `dist/` compilado no resuelve el paquete del workspace pnpm cuando se invoca `node` directo, a diferencia de `npx nest start`, que sí lo resuelve correctamente (mismo comando ya usado como `npm run dev` en este proyecto). Usar siempre `npx nest start` para este chequeo, nunca invocar `main.js` compilado directo.
+
+- [x] **Step 8: Commit**
 
 ```bash
 git add apps/api/src/modules/lottery apps/api/src/app.module.ts
