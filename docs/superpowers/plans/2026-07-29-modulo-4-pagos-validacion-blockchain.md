@@ -582,6 +582,8 @@ git commit -m "feat: add token-registry and decidePayment domain logic for payme
 - Consumes: nada de tareas anteriores (tipos propios).
 - Produces: `RawTransferLookup` (tipo), `BscProviderClient` (interfaz con `getTransfer(txHash): Promise<RawTransferLookup>`), `EthersBscProviderClient` (implementación) — consumidos por `BscRpcClient` (Tarea 6), que se instancia dos veces (una por Ankr, una por Chainstack) sobre la misma clase.
 
+**Corrección aplicada durante la ejecución (hallazgo señalado por el usuario en el checkpoint de la Fase 1, corregido de inmediato en vez de diferirlo):** el código de abajo (tal como quedó escrito en el plan original) tomaba el *primer* log `Transfer` del recibo sin más criterio — si una transacción real emite varios (ej. un swap que termina en el pago), podía tomar el equivocado. **El archivo real ya no es este código tal cual** — se corrigió agregando un segundo parámetro `criteria: ExpectedTransferCriteria` (`{ to: string; tokenContract: string }`) a `getTransfer`, y una función `selectTransferLog` que prioriza: coincide en wallet+token > solo wallet > solo token > si nada coincide, el primer log (mismo comportamiento que el código de abajo, preservado como fallback). La Tarea 6 y la Tarea 8 reciben y propagan `criteria`. Ver el archivo real (`bsc-provider.client.ts`) para la versión vigente — el bloque de código de este documento se deja como referencia histórica de la primera pasada, no como la fuente de verdad.
+
 - [ ] **Step 1: Agregar `ethers` como dependencia**
 
 ```bash
@@ -768,7 +770,7 @@ git commit -m "feat: add EthersBscProviderClient (single-provider BEP20 transfer
 
 **Interfaces:**
 - Consumes: `BscProviderClient`/`RawTransferLookup` de la Tarea 4, `TransferLookupResult` de la Tarea 3.
-- Produces: `BscRpcClient.getConfirmedTransfer(txHash): Promise<TransferLookupResult>`, símbolos `ANKR_PROVIDER_CLIENT`/`CHAINSTACK_PROVIDER_CLIENT` — consumido por `submit-payment-hash.use-case.ts` (Tarea 8), instanciado en `payments.module.ts` (Tarea 11).
+- Produces: `BscRpcClient.getConfirmedTransfer(txHash, criteria): Promise<TransferLookupResult>` — **firma corregida durante la ejecución, ver nota en la Tarea 5**: recibe y reenvía `criteria: ExpectedTransferCriteria` a ambos proveedores — símbolos `ANKR_PROVIDER_CLIENT`/`CHAINSTACK_PROVIDER_CLIENT` — consumido por `submit-payment-hash.use-case.ts` (Tarea 8, debe pasar `{ to: event.receivingWalletAddress, tokenContract: <resuelto antes de llamar> }`), instanciado en `payments.module.ts` (Tarea 11).
 
 - [ ] **Step 1: Agregar variables de entorno nuevas**
 

@@ -1,5 +1,5 @@
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
-import { BscProviderClient, RawTransferLookup } from "./bsc-provider.client";
+import { BscProviderClient, ExpectedTransferCriteria, RawTransferLookup } from "./bsc-provider.client";
 import { TransferLookupResult } from "../domain/payment-validation-result";
 
 export const ANKR_PROVIDER_CLIENT = Symbol("AnkrProviderClient");
@@ -35,10 +35,10 @@ export class BscRpcClient {
     @Inject(CHAINSTACK_PROVIDER_CLIENT) private readonly chainstack: BscProviderClient,
   ) {}
 
-  async getConfirmedTransfer(txHash: string): Promise<TransferLookupResult> {
+  async getConfirmedTransfer(txHash: string, criteria: ExpectedTransferCriteria): Promise<TransferLookupResult> {
     const [ankrSettled, chainstackSettled] = await Promise.allSettled([
-      this.ankr.getTransfer(txHash),
-      this.chainstack.getTransfer(txHash),
+      this.ankr.getTransfer(txHash, criteria),
+      this.chainstack.getTransfer(txHash, criteria),
     ]);
 
     const ankr = ankrSettled.status === "fulfilled" ? ankrSettled.value : null;

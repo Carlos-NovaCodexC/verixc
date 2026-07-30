@@ -9,8 +9,41 @@ export type RawTransferLookup =
   | { found: true; blockIsFinal: false; blockNumber: bigint }
   | { found: true; blockIsFinal: true; blockNumber: bigint; to: string; tokenContract: string; amount: Decimal };
 
+export interface ExpectedTransferCriteria {
+  to: string;
+  tokenContract: string;
+}
+
 export interface BscProviderClient {
-  getTransfer(txHash: string): Promise<RawTransferLookup>;
+  getTransfer(txHash: string, criteria: ExpectedTransferCriteria): Promise<RawTransferLookup>;
+}
+
+interface TransferLogLike {
+  address: string;
+  topics: readonly string[];
+  data: string;
+}
+
+function decodeToAddress(log: TransferLogLike): string {
+  return ethers.getAddress("0x" + log.topics[2].slice(-40));
+}
+
+// Una transacción puede emitir varios eventos Transfer (ej. un swap que
+// termina en el pago real) — nunca asumir que el primero por posición es el
+// pago esperado. Prioridad: coincide en wallet+token (el pago real) > solo
+// wallet > solo token > si nada coincide, cae al primer log (mismo
+// comportamiento previo a este fix — decidePayment lo rechazará igual por
+// wallet/token incorrectos, sin cambiar el resultado final).
+function selectTransferLog(logs: readonly TransferLogLike[], criteria: ExpectedTransferCriteria): TransferLogLike {
+  const walletMatches = (log: TransferLogLike) => decodeToAddress(log).toLowerCase() === criteria.to.toLowerCase();
+  const tokenMatches = (log: TransferLogLike) => log.address.toLowerCase() === criteria.tokenContract.toLowerCase();
+
+  return (
+    logs.find((log) => walletMatches(log) && tokenMatches(log)) ??
+    logs.find(walletMatches) ??
+    logs.find(tokenMatches) ??
+    logs[0]
+  );
 }
 
 // Finalidad se verifica contra el tag de bloque "finalized" nativo de BSC
@@ -24,19 +57,21 @@ export class EthersBscProviderClient implements BscProviderClient {
 
   constructor(private readonly provider: ethers.Provider) {}
 
-  async getTransfer(txHash: string): Promise<RawTransferLookup> {
+  async getTransfer(txHash: string, criteria: ExpectedTransferCriteria): Promise<RawTransferLookup> {
     const receipt = await this.provider.getTransactionReceipt(txHash);
     if (!receipt) return { found: false };
 
-    const transferLog = receipt.logs.find((log) => log.topics[0] === TRANSFER_EVENT_TOPIC);
-    if (!transferLog) return { found: false };
+    const transferLogs = receipt.logs.filter((log) => log.topics[0] === TRANSFER_EVENT_TOPIC);
+    if (transferLogs.length === 0) return { found: false };
+
+    const transferLog = selectTransferLog(transferLogs, criteria);
 
     const blockNumber = BigInt(receipt.blockNumber);
     const finalizedBlock = await this.provider.getBlock("finalized");
     const blockIsFinal = finalizedBlock !== null && BigInt(finalizedBlock.number) >= blockNumber;
     if (!blockIsFinal) return { found: true, blockIsFinal: false, blockNumber };
 
-    const to = ethers.getAddress("0x" + transferLog.topics[2].slice(-40));
+    const to = decodeToAddress(transferLog);
     const tokenContract = transferLog.address;
     const rawAmount = BigInt(transferLog.data);
     const decimals = await this.getDecimals(tokenContract);
