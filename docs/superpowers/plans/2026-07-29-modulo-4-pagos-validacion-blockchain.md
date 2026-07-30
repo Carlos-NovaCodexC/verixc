@@ -3633,6 +3633,8 @@ git add apps/web/src/shared/copy.ts apps/web/src/app/AppRouter.tsx apps/web/src/
 git commit -m "feat: add PaymentsReviewScreen for manual payment review queue"
 ```
 
+**Corrección aplicada durante la ejecución:** el código de test del Step 2 (arriba) no incluye `vi.clearAllMocks()` en un `beforeEach`, a diferencia de `EventFormScreen.test.tsx` (Tarea 13). Como `apiFetch` es un mock compartido a nivel de módulo (`vi.mock` una sola vez por archivo), las llamadas se acumulan entre tests en el mismo `describe` — el 3er test ("rechazar sin nota...") esperaba `toHaveBeenCalledTimes(1)` pero veía 5 llamadas acumuladas de los tests anteriores, sin relación con ningún bug del componente. El archivo real agrega `beforeEach(() => { vi.clearAllMocks(); })`, mismo patrón ya establecido.
+
 ---
 
 ### Task 15: Playwright e2e — flujo de step-up real, y envío de hash con red interceptada
