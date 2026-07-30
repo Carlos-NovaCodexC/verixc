@@ -24,4 +24,21 @@ export class LocalImageStorageService {
 
     return `/uploads/campaigns/${campaignId}/${filename}`;
   }
+
+  async saveEventDrawScreenshot(eventId: string, buffer: Buffer): Promise<string> {
+    let resized: Buffer;
+    try {
+      resized = await sharp(buffer).resize({ width: MAX_WIDTH, withoutEnlargement: true }).webp().toBuffer();
+    } catch {
+      throw new UnprocessableEntityException("el archivo no es una imagen válida");
+    }
+
+    const uploadsRoot = join(process.cwd(), process.env.UPLOADS_DIR ?? "uploads", "events");
+    const dir = join(uploadsRoot, eventId, "draw-screenshots");
+    await mkdir(dir, { recursive: true });
+    const filename = `${randomUUID()}.webp`;
+    await writeFile(join(dir, filename), resized);
+
+    return `/uploads/events/${eventId}/draw-screenshots/${filename}`;
+  }
 }

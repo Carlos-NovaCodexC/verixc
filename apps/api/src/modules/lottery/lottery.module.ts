@@ -12,6 +12,7 @@ import { FinalizeEventDrawUseCase } from "./application/finalize-event-draw.use-
 import { RunEventDrawUseCase } from "./application/run-event-draw.use-case";
 import { RecordManualDrawResultUseCase } from "./application/record-manual-draw-result.use-case";
 import { GetEventDrawUseCase } from "./application/get-event-draw.use-case";
+import { UploadEventDrawScreenshotUseCase } from "./application/upload-event-draw-screenshot.use-case";
 import { EventDrawController } from "./presentation/event-draw.controller";
 
 @Module({
@@ -31,6 +32,7 @@ import { EventDrawController } from "./presentation/event-draw.controller";
     RunEventDrawUseCase,
     RecordManualDrawResultUseCase,
     GetEventDrawUseCase,
+    UploadEventDrawScreenshotUseCase,
   ],
 })
 export class LotteryModule {}

@@ -35,6 +35,7 @@ const validInput = {
   maxBuyersPerNumber: 5,
   numberPrice: 2,
   salesCutoffMinutes: 120,
+  lotteryName: null,
 };
 
 describe("CreateEventUseCase", () => {
@@ -65,6 +66,17 @@ describe("CreateEventUseCase", () => {
 
     await expect(useCase.execute({ ...validInput, digitCount: 5 }, "actor-1")).rejects.toThrow(
       "digitCount debe ser 2, 3 o 4",
+    );
+  });
+
+  it("persiste lotteryName cuando se provee", async () => {
+    const { campaignRepository, eventRepository, recordAuditEvent } = makeDeps();
+    const useCase = new CreateEventUseCase(eventRepository, campaignRepository, recordAuditEvent);
+
+    await useCase.execute({ ...validInput, selectionMethod: "LOTTERY", lotteryName: "Lotería Nacional" }, "super-admin-1");
+
+    expect(eventRepository.create).toHaveBeenCalledWith(
+      expect.objectContaining({ lotteryName: "Lotería Nacional" }),
     );
   });
 });

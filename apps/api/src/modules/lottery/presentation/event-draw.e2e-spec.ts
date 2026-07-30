@@ -1,6 +1,8 @@
 import { randomBytes } from "crypto";
+import { join } from "path";
 import { Test } from "@nestjs/testing";
-import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { ValidationPipe } from "@nestjs/common";
+import { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { Role } from "@verixc/shared";
 import { AppModule } from "../../../app.module";
@@ -9,8 +11,10 @@ import { PrismaService } from "../../../core/prisma/prisma.service";
 import { hashOpaqueToken } from "../../../shared/security/hash-opaque-token";
 import { STEP_UP_TOKEN_REPOSITORY, StepUpTokenRepository } from "../../auth/domain/step-up-token.repository";
 
+const SAMPLE_IMAGE = join(__dirname, "../../campaigns/infrastructure/__fixtures__/sample.png");
+
 describe("EventDrawController (e2e)", () => {
-  let app: INestApplication;
+  let app: NestExpressApplication;
   let prisma: PrismaService;
   let accessTokenService: AccessTokenService;
   let stepUpTokenRepository: StepUpTokenRepository;
@@ -21,8 +25,13 @@ describe("EventDrawController (e2e)", () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
-    app = moduleRef.createNestApplication();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    // main.ts registra useStaticAssets en bootstrap(), pero este test construye
+    // su propia instancia de Nest directamente desde AppModule sin pasar por
+    // bootstrap() — hay que replicarlo aquí o /uploads/... nunca se sirve
+    // (mismo ajuste ya usado en campaigns.controller.e2e-spec.ts).
+    app.useStaticAssets(join(process.cwd(), process.env.UPLOADS_DIR ?? "uploads"), { prefix: "/uploads" });
     await app.init();
 
     accessTokenService = moduleRef.get(AccessTokenService);
@@ -159,5 +168,24 @@ describe("EventDrawController (e2e)", () => {
 
     const eventAfter = await prisma.event.findUnique({ where: { id: event.id } });
     expect(eventAfter!.status).toBe("FINALIZADA");
+  });
+
+  it("POST .../draw/screenshot: sube una captura real y devuelve screenshotUrl; 401 sin token", async () => {
+    const { campaign, event } = await createLotteryEvent();
+
+    const noToken = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/draw/screenshot`)
+      .attach("file", SAMPLE_IMAGE);
+    expect(noToken.status).toBe(401);
+
+    const uploadRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/draw/screenshot`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .attach("file", SAMPLE_IMAGE);
+    expect(uploadRes.status).toBe(201);
+    expect(uploadRes.body.screenshotUrl).toMatch(/^\/uploads\/events\/.+\/draw-screenshots\/.+\.webp$/);
+
+    const staticRes = await request(app.getHttpServer()).get(uploadRes.body.screenshotUrl);
+    expect(staticRes.status).toBe(200);
   });
 });

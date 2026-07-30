@@ -29,6 +29,7 @@ export interface NewEvent {
   maxBuyersPerNumber: number;
   numberPrice: number;
   salesCutoffMinutes: number;
+  lotteryName: string | null;
 }
 
 export interface UpdatableEventFields {
@@ -40,6 +41,7 @@ export interface UpdatableEventFields {
   maxBuyersPerNumber: number;
   numberPrice: number;
   salesCutoffMinutes: number;
+  lotteryName: string | null;
   status: EventStatus;
 }
 

@@ -6,14 +6,14 @@ import { UpdateEventUseCase } from "./update-event.use-case";
 const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "old", prizeDescription: "old",
   eventDate: new Date("2026-01-01"), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
-  maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120, status: "BORRADOR" as const,
-  createdAt: new Date(), updatedAt: new Date(),
+  maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120, receivingWalletAddress: null,
+  lotteryName: null, status: "BORRADOR" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 const updateInput = {
   name: "nuevo", prizeDescription: "old", eventDate: new Date("2026-01-01"),
   selectionMethod: "BLOCKCHAIN" as const, digitCount: 3, maxBuyersPerNumber: 5, numberPrice: 2,
-  salesCutoffMinutes: 120,
+  salesCutoffMinutes: 120, lotteryName: null,
 };
 
 function makeRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {
@@ -52,5 +52,15 @@ describe("UpdateEventUseCase", () => {
     const useCase = new UpdateEventUseCase(eventRepository, recordAuditEvent);
 
     await expect(useCase.execute("campaign-1", "event-1", updateInput, "actor-1")).rejects.toThrow(NotFoundException);
+  });
+
+  it("persiste lotteryName cuando se provee", async () => {
+    const eventRepository = makeRepository();
+    const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
+    const useCase = new UpdateEventUseCase(eventRepository, recordAuditEvent);
+
+    await useCase.execute("campaign-1", "event-1", { ...updateInput, lotteryName: "Lotería Nacional" }, "super-admin-1");
+
+    expect(eventRepository.update).toHaveBeenCalledWith("event-1", expect.objectContaining({ lotteryName: "Lotería Nacional" }));
   });
 });

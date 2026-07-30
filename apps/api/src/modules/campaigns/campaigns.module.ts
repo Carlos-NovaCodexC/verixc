@@ -44,6 +44,6 @@ import { EventsController } from "./presentation/events.controller";
     GetEventUseCase,
     DeleteEventUseCase,
   ],
-  exports: [CAMPAIGN_REPOSITORY, EVENT_REPOSITORY],
+  exports: [CAMPAIGN_REPOSITORY, EVENT_REPOSITORY, LocalImageStorageService],
 })
 export class CampaignsModule {}

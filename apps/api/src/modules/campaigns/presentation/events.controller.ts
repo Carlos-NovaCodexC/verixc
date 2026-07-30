@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsNumber, IsString, Min, MaxLength } from "class-validator";
+import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, MaxLength } from "class-validator";
 import { Role } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
@@ -22,6 +22,7 @@ class EventBodyDto {
   @IsInt() @Min(1) maxBuyersPerNumber!: number;
   @IsNumber() @Min(0.000001) numberPrice!: number;
   @IsInt() @Min(0) salesCutoffMinutes!: number;
+  @IsOptional() @IsString() @MaxLength(200) lotteryName?: string;
 }
 
 class ChangeEventStatusDto {
@@ -48,7 +49,10 @@ export class EventsController {
 
   @Post()
   create(@Param("campaignId") campaignId: string, @Body() dto: EventBodyDto, @CurrentUser() actor: AuthenticatedUser) {
-    return this.createEvent.execute({ campaignId, ...dto, eventDate: new Date(dto.eventDate) }, actor.id);
+    return this.createEvent.execute(
+      { campaignId, ...dto, eventDate: new Date(dto.eventDate), lotteryName: dto.lotteryName ?? null },
+      actor.id,
+    );
   }
 
   @Get(":eventId")
@@ -63,7 +67,11 @@ export class EventsController {
     @Body() dto: EventBodyDto,
     @CurrentUser() actor: AuthenticatedUser,
   ) {
-    return this.updateEvent.execute(campaignId, eventId, { ...dto, eventDate: new Date(dto.eventDate) }, actor.id);
+    return this.updateEvent.execute(
+      campaignId, eventId,
+      { ...dto, eventDate: new Date(dto.eventDate), lotteryName: dto.lotteryName ?? null },
+      actor.id,
+    );
   }
 
   @Patch(":eventId/status")

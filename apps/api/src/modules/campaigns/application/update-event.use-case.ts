@@ -12,6 +12,7 @@ export interface UpdateEventInput {
   maxBuyersPerNumber: number;
   numberPrice: number;
   salesCutoffMinutes: number;
+  lotteryName: string | null;
 }
 
 @Injectable()
