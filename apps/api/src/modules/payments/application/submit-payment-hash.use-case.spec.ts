@@ -1,0 +1,220 @@
+import Decimal from "decimal.js";
+import { BadRequestException, ConflictException, NotFoundException } from "@nestjs/common";
+import { EventRepository } from "../../campaigns/domain/event.repository";
+import { OrderRepository } from "../../orders/domain/order.repository";
+import { PaymentRepository } from "../domain/payment.repository";
+import { BscRpcClient } from "../infrastructure/bsc-rpc.client";
+import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
+import { SubmitPaymentHashUseCase } from "./submit-payment-hash.use-case";
+
+const VALID_HASH = "0x" + "a".repeat(64);
+const WALLET = "0xReceivingWallet0000000000000000000000";
+const TOKEN = "0x55d398326f99059fF775485246999027B3197955";
+
+const baseOrder = {
+  id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana",
+  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10,
+  currency: "USDT_BEP20" as const, status: "RESERVADA" as const, expiresAt: new Date(Date.now() + 60_000),
+  ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(), numbers: [{ number: 5 }],
+};
+
+const baseEvent = {
+  id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
+  eventDate: new Date(Date.now() + 24 * 60 * 60_000), selectionMethod: "BLOCKCHAIN" as const,
+  digitCount: 2, maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120,
+  receivingWalletAddress: WALLET, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+};
+
+function makeDeps() {
+  const orderRepository = {
+    reserveOrder: jest.fn(), findById: jest.fn(), findByAccessToken: jest.fn().mockResolvedValue(baseOrder),
+    listByEvent: jest.fn(), updateStatus: jest.fn(), listNumbersByEvent: jest.fn(), findExpiredReserved: jest.fn(),
+  } as unknown as jest.Mocked<OrderRepository>;
+  const eventRepository = {
+    create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent),
+    listByCampaign: jest.fn(), update: jest.fn(), delete: jest.fn(),
+  } as jest.Mocked<EventRepository>;
+  const paymentRepository = {
+    incrementSubmissionAttempts: jest.fn().mockResolvedValue(1),
+    recordPaymentSubmission: jest.fn().mockResolvedValue({ status: "recorded" }),
+    finalizePaymentDecision: jest.fn().mockResolvedValue(undefined),
+    reviewPayment: jest.fn(), listReviewQueue: jest.fn(),
+  } as jest.Mocked<PaymentRepository>;
+  const bscRpcClient = { getConfirmedTransfer: jest.fn() } as unknown as jest.Mocked<BscRpcClient>;
+  const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
+  return { orderRepository, eventRepository, paymentRepository, bscRpcClient, recordAuditEvent };
+}
+
+function makeUseCase(deps: ReturnType<typeof makeDeps>) {
+  return new SubmitPaymentHashUseCase(
+    deps.orderRepository, deps.eventRepository, deps.paymentRepository, deps.bscRpcClient, deps.recordAuditEvent,
+  );
+}
+
+function confirmedTransfer(overrides: Partial<{ to: string; tokenContract: string; amount: Decimal }> = {}) {
+  return {
+    kind: "confirmed" as const,
+    blockNumber: 100n,
+    to: WALLET,
+    tokenContract: TOKEN,
+    amount: new Decimal("10"),
+    ...overrides,
+  };
+}
+
+const validInput = { accessToken: "token-1", txHash: VALID_HASH, ip: "1.2.3.4", userAgent: "vitest" };
+
+describe("SubmitPaymentHashUseCase", () => {
+  const originalEnv = process.env;
+
+  beforeEach(() => {
+    process.env = { ...originalEnv, BSC_USDT_CONTRACT_ADDRESS_TESTNET: TOKEN, BSC_NETWORK: "testnet" };
+  });
+
+  afterAll(() => {
+    process.env = originalEnv;
+  });
+
+  it("lanza NotFoundException si la orden no existe", async () => {
+    const deps = makeDeps();
+    deps.orderRepository.findByAccessToken.mockResolvedValue(null);
+    await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(NotFoundException);
+  });
+
+  it.each(["APROBADA", "CANCELADA", "EXPIRADA", "PAGO_EN_VERIFICACION"] as const)(
+    "lanza ConflictException si la orden está %s (no admite reenvío)",
+    async (status) => {
+      const deps = makeDeps();
+      deps.orderRepository.findByAccessToken.mockResolvedValue({ ...baseOrder, status });
+      await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(ConflictException);
+      expect(deps.paymentRepository.incrementSubmissionAttempts).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"] as const)(
+    "permite reenviar cuando la orden está %s",
+    async (status) => {
+      const deps = makeDeps();
+      deps.orderRepository.findByAccessToken.mockResolvedValue({ ...baseOrder, status });
+      deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer());
+      const result = await makeUseCase(deps).execute(validInput);
+      expect(result.orderStatus).toBe("APROBADA");
+    },
+  );
+
+  it("lanza BadRequestException si el hash no tiene formato válido, sin incrementar intentos", async () => {
+    const deps = makeDeps();
+    await expect(makeUseCase(deps).execute({ ...validInput, txHash: "no-es-un-hash" })).rejects.toThrow(
+      BadRequestException,
+    );
+    expect(deps.paymentRepository.incrementSubmissionAttempts).not.toHaveBeenCalled();
+  });
+
+  it("lanza ConflictException al superar el límite de 5 intentos, sin llamar a BscRpcClient", async () => {
+    const deps = makeDeps();
+    deps.paymentRepository.incrementSubmissionAttempts.mockResolvedValue(6);
+    await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(ConflictException);
+    expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
+  });
+
+  it("rechaza automáticamente un hash duplicado, sin llamar a BscRpcClient", async () => {
+    const deps = makeDeps();
+    deps.paymentRepository.recordPaymentSubmission.mockResolvedValue({ status: "duplicate-hash" });
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "RECHAZADA", outcome: "rechazado", reason: "hash-duplicado" });
+    expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", { status: "RECHAZADA" });
+  });
+
+  it("llama a BscRpcClient con el hash y los criterios esperados (wallet del evento + contrato del token)", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer());
+    await makeUseCase(deps).execute(validInput);
+    expect(deps.bscRpcClient.getConfirmedTransfer).toHaveBeenCalledWith(VALID_HASH, {
+      to: WALLET,
+      tokenContract: TOKEN,
+    });
+  });
+
+  it("queda pendiente (sin finalizar) cuando la transacción todavía no se encuentra on-chain", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue({ kind: "not-found" });
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "PAGO_EN_VERIFICACION", outcome: "pendiente", reason: "no-encontrada" });
+    expect(deps.paymentRepository.finalizePaymentDecision).not.toHaveBeenCalled();
+  });
+
+  it("queda pendiente cuando el bloque todavía no alcanzó finalidad", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue({ kind: "pending-finality" });
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result.outcome).toBe("pendiente");
+    expect(deps.paymentRepository.finalizePaymentDecision).not.toHaveBeenCalled();
+  });
+
+  it("rechaza automáticamente cuando la wallet destino no coincide (no requiere-revision)", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ to: "0xOtraWallet00000000000000000000000000" }));
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "RECHAZADA", outcome: "rechazado", reason: "wallet-incorrecta" });
+  });
+
+  it("rechaza automáticamente cuando el token no coincide", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ tokenContract: "0xOtroToken000000000000000000000000000" }));
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "RECHAZADA", outcome: "rechazado", reason: "token-incorrecto" });
+  });
+
+  it("requiere revisión cuando el monto es insuficiente", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ amount: new Decimal("5") }));
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "monto-insuficiente" });
+  });
+
+  it("aprueba con nota de excedente cuando el monto es mayor al esperado", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ amount: new Decimal("15") }));
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "APROBADA", outcome: "aprobado", reason: "monto-excedente" });
+  });
+
+  it("aprueba con monto exacto y persiste blockNumber/tokenContract/amount", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer());
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "APROBADA", outcome: "aprobado", reason: undefined });
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", {
+      status: "APROBADA",
+      paymentAmountReceived: "10.000000000000000000",
+      paymentTokenContract: TOKEN,
+      paymentBlockNumber: 100n,
+    });
+  });
+
+  it("requiere revisión cuando los proveedores RPC no coinciden (anomalía)", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue({
+      kind: "anomaly", ankrSummary: "bloque 100", chainstackSummary: "bloque 101",
+    });
+    const result = await makeUseCase(deps).execute(validInput);
+    expect(result).toEqual({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "anomalia-proveedores" });
+  });
+
+  it("registra auditoría en cada transición final", async () => {
+    const deps = makeDeps();
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer());
+    await makeUseCase(deps).execute(validInput);
+    expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "PAYMENT_VALIDATED", entityType: "Order", entityId: "order-1" }),
+    );
+  });
+
+  it("lanza ConflictException si el evento no tiene wallet receptora configurada (defensivo)", async () => {
+    const deps = makeDeps();
+    deps.eventRepository.findById.mockResolvedValue({ ...baseEvent, receivingWalletAddress: null });
+    await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(ConflictException);
+    expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
+  });
+});
