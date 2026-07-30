@@ -42,6 +42,17 @@ El Módulo 1 (fundación técnica) se ejecutó con Subagent-Driven Development y
    - Los módulos 3, 4 y 5 mantienen además el checkpoint de validación manual en BSC Testnet de la sección 9 (no se relaja).
 3. **Límite de 2 rondas de fix por hallazgo.** Si un hallazgo no queda resuelto tras 2 rondas de corrección, Claude Code detiene el intento automático y escala el problema al usuario con el detalle exacto, en vez de seguir reintentando por su cuenta.
 
+### 2.2 Nota técnica: migraciones Prisma en el entorno no interactivo de Claude Code (vigente desde Módulo 4)
+
+`prisma migrate dev` requiere un shell interactivo (TTY) para confirmar advertencias (ej. un `@unique` nuevo) — en el entorno de ejecución de Claude Code se bloquea con `"environment is non-interactive, which is not supported"`, incluso con `--create-only` o con stdin forzado (`yes | ...`). Patrón seguro para generar y aplicar una migración aditiva sin TTY:
+
+1. Editar `schema.prisma` con el cambio.
+2. Generar el SQL: `npx prisma migrate diff --from-migrations prisma/migrations --to-schema-datamodel prisma/schema.prisma --shadow-database-url "$SHADOW_DATABASE_URL" --script`.
+3. Escribir manualmente el archivo `prisma/migrations/<timestamp>_<nombre>/migration.sql` con ese SQL.
+4. Aplicar con `npx prisma migrate deploy` (sí es no interactivo).
+
+**`--shadow-database-url` es obligatorio para `migrate diff` con `--from-migrations`, y la herramienta reinicializa esa base de datos por dentro para calcular el diff — nunca debe apuntar a la base de datos real de desarrollo.** Un incidente real durante Módulo 4 (Tarea 2) pasó por error la URL de la base de datos real como shadow, lo que vació todas las tablas (usuarios, campañas, eventos, órdenes, audit log) sin aviso — sin pérdida real porque era una base local de desarrollo, nunca producción, pero costó una recuperación completa a mitad de tarea. Existe una base de datos dedicada y vacía para este propósito, `verixc_shadow` (mismo servidor Postgres de desarrollo, creada con `CREATE DATABASE verixc_shadow;`), que nunca debe usarse para nada más que este cálculo de diff.
+
 ---
 
 ## 3. Regla de umbral de preguntas (IMPORTANTE)
