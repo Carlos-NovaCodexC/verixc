@@ -11,9 +11,12 @@ export class StepUpGuard implements CanActivate {
     const plainToken: string | undefined = request.body?.stepUpToken;
     if (!plainToken) throw new UnauthorizedException("falta stepUpToken");
 
-    const wasMarked = await this.repository.markUsedIfUnused(hashOpaqueToken(plainToken));
+    const userId: string | undefined = request.user?.id;
+    if (!userId) throw new UnauthorizedException("falta usuario autenticado");
+
+    const wasMarked = await this.repository.markUsedIfUnused(hashOpaqueToken(plainToken), userId);
     if (!wasMarked) {
-      throw new UnauthorizedException("stepUpToken inválido, expirado o ya usado");
+      throw new UnauthorizedException("stepUpToken inválido, expirado, ya usado o de otro usuario");
     }
 
     return true;

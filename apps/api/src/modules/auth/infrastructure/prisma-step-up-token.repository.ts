@@ -18,9 +18,9 @@ export class PrismaStepUpTokenRepository implements StepUpTokenRepository {
     await this.prisma.stepUpToken.update({ where: { id }, data: { usedAt: new Date() } });
   }
 
-  async markUsedIfUnused(tokenHash: string): Promise<boolean> {
+  async markUsedIfUnused(tokenHash: string, userId: string): Promise<boolean> {
     const result = await this.prisma.stepUpToken.updateMany({
-      where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() } },
+      where: { tokenHash, userId, usedAt: null, expiresAt: { gt: new Date() } },
       data: { usedAt: new Date() },
     });
     return result.count === 1;

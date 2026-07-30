@@ -26,6 +26,8 @@ describe("Payments (e2e)", () => {
   let stepUpTokenRepository: StepUpTokenRepository;
   let superAdminToken: string;
   let superAdminUserId: string;
+  let otherSuperAdminToken: string;
+  let otherSuperAdminUserId: string;
   let operatorToken: string;
   let mockAnkr: { getTransfer: jest.Mock };
   let mockChainstack: { getTransfer: jest.Mock };
@@ -57,6 +59,11 @@ describe("Payments (e2e)", () => {
     });
     superAdminUserId = superAdminUser.id;
     superAdminToken = accessTokenService.sign({ sub: superAdminUserId, role: Role.SUPER_ADMIN });
+    const otherSuperAdminUser = await prisma.user.create({
+      data: { email: `super-admin-pagos-e2e-otro-${Date.now()}@verixc.local`, passwordHash: "irrelevante", role: "SUPER_ADMIN" },
+    });
+    otherSuperAdminUserId = otherSuperAdminUser.id;
+    otherSuperAdminToken = accessTokenService.sign({ sub: otherSuperAdminUserId, role: Role.SUPER_ADMIN });
     operatorToken = accessTokenService.sign({ sub: "operator-1", role: Role.OPERATOR });
 
     process.env.BSC_USDT_CONTRACT_ADDRESS_TESTNET = TOKEN;
@@ -71,8 +78,8 @@ describe("Payments (e2e)", () => {
     // `@unique`) en la siguiente corrida.
     await prisma.order.deleteMany({ where: { eventId: { in: createdEventIds } } }).catch(() => undefined);
     await prisma.campaign.deleteMany({ where: { id: { in: createdCampaignIds } } }).catch(() => undefined);
-    await prisma.stepUpToken.deleteMany({ where: { userId: superAdminUserId } }).catch(() => undefined);
-    await prisma.user.delete({ where: { id: superAdminUserId } }).catch(() => undefined);
+    await prisma.stepUpToken.deleteMany({ where: { userId: { in: [superAdminUserId, otherSuperAdminUserId] } } }).catch(() => undefined);
+    await prisma.user.deleteMany({ where: { id: { in: [superAdminUserId, otherSuperAdminUserId] } } }).catch(() => undefined);
     await app.close();
   });
 
@@ -174,6 +181,23 @@ describe("Payments (e2e)", () => {
       .set("Authorization", `Bearer ${superAdminToken}`)
       .send({ stepUpToken: plainStepUpToken, receivingWalletAddress: WALLET });
     expect(second.status).toBe(401);
+  });
+
+  it("un stepUpToken válido de otro SUPER_ADMIN no puede usarse para cambiar la wallet (no se ata solo al hash)", async () => {
+    const { campaign, event } = await createCampaignEventOrder();
+    const plainStepUpToken = randomBytes(32).toString("base64url");
+    await stepUpTokenRepository.create({
+      userId: superAdminUserId, tokenHash: hashOpaqueToken(plainStepUpToken), expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    const res = await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallet`)
+      .set("Authorization", `Bearer ${otherSuperAdminToken}`)
+      .send({ stepUpToken: plainStepUpToken, receivingWalletAddress: WALLET });
+    expect(res.status).toBe(401);
+
+    const stillUnused = await stepUpTokenRepository.findByTokenHash(hashOpaqueToken(plainStepUpToken));
+    expect(stillUnused?.usedAt).toBeNull();
   });
 
   it("un stepUpToken expirado (>2 minutos) es rechazado", async () => {
