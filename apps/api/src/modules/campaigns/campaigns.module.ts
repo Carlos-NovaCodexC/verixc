@@ -1,6 +1,7 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module";
 import { AuthModule } from "../auth/auth.module";
+import { OrdersModule } from "../orders/orders.module";
 import { CAMPAIGN_REPOSITORY } from "./domain/campaign.repository";
 import { EVENT_REPOSITORY } from "./domain/event.repository";
 import { PrismaCampaignRepository } from "./infrastructure/prisma-campaign.repository";
@@ -23,7 +24,7 @@ import { CampaignsController } from "./presentation/campaigns.controller";
 import { EventsController } from "./presentation/events.controller";
 
 @Module({
-  imports: [AuditModule, AuthModule],
+  imports: [AuditModule, AuthModule, forwardRef(() => OrdersModule)],
   controllers: [CampaignsController, EventsController],
   providers: [
     { provide: CAMPAIGN_REPOSITORY, useClass: PrismaCampaignRepository },

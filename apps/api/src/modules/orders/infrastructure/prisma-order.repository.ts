@@ -113,6 +113,11 @@ export class PrismaOrderRepository implements OrderRepository {
     return orders.map((o) => toDomainOrder(o)) as unknown as Order[];
   }
 
+  async existsByEvent(eventId: string): Promise<boolean> {
+    const order = await this.prisma.order.findFirst({ where: { eventId }, select: { id: true } });
+    return order !== null;
+  }
+
   async updateStatus(id: string, status: OrderStatus): Promise<Order> {
     const order = await this.prisma.order.update({ where: { id }, data: { status }, select: ORDER_SELECT });
     return toDomainOrder(order) as unknown as Order;

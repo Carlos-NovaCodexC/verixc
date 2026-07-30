@@ -170,4 +170,51 @@ describe("EventsController (e2e)", () => {
       .set("Authorization", `Bearer ${superAdminToken}`);
     expect(rejectedDeleteRes.status).toBe(409);
   });
+
+  // Hallazgo real (verificación en vivo de PaymentsReviewScreen, Módulo 4):
+  // un evento BORRADOR con órdenes asociadas (posible solo con datos
+  // residuales de e2e, ya que reserve-order.use-case.ts exige evento ACTIVA
+  // y ACTIVA nunca vuelve a BORRADOR — pero un bug futuro o una orden
+  // huérfana podría dejar este mismo estado) tiraba un 500 real
+  // ("Foreign key constraint violated: Order_eventId_fkey") en vez de un
+  // error claro, porque DeleteEventUseCase no verificaba órdenes antes de
+  // llamar a prisma.event.delete().
+  it("rechaza eliminar un evento BORRADOR con órdenes asociadas (409, no 500)", async () => {
+    const campaign = await createCampaign();
+    const createRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    const eventId = createRes.body.id;
+
+    const order = await prisma.order.create({
+      data: {
+        eventId,
+        publicName: "Orden huérfana de prueba",
+        whatsapp: "+50688887777",
+        quantity: 1,
+        unitPrice: 2,
+        totalValue: 2,
+        currency: "USDT_BEP20",
+        expiresAt: new Date(Date.now() + 15 * 60_000),
+      },
+    });
+
+    try {
+      const deleteRes = await request(app.getHttpServer())
+        .delete(`/campaigns/${campaign.id}/events/${eventId}`)
+        .set("Authorization", `Bearer ${superAdminToken}`);
+      expect(deleteRes.status).toBe(409);
+      expect(deleteRes.body.message).toMatch(/órdenes asociadas/);
+
+      const eventStillExists = await prisma.event.findUnique({ where: { id: eventId } });
+      expect(eventStillExists).not.toBeNull();
+    } finally {
+      // Limpieza explícita: el afterAll de este archivo borra Campaign
+      // directo (Campaign -> Event es CASCADE), pero Order -> Event es
+      // Restrict — dejar esta orden sin borrar aquí filtraría el mismo bug
+      // de FK a la limpieza del test, como ya documentado en este proyecto.
+      await prisma.order.delete({ where: { id: order.id } });
+    }
+  });
 });

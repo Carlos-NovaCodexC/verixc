@@ -32,6 +32,7 @@ export interface OrderRepository {
   findById(id: string): Promise<OrderWithNumbers | null>;
   findByAccessToken(accessToken: string): Promise<OrderWithNumbers | null>;
   listByEvent(eventId: string): Promise<Order[]>;
+  existsByEvent(eventId: string): Promise<boolean>;
   updateStatus(id: string, status: OrderStatus): Promise<Order>;
   listNumbersByEvent(eventId: string): Promise<OrderNumberRow[]>;
   findExpiredReserved(now: Date): Promise<Order[]>;

@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { forwardRef, Module } from "@nestjs/common";
 import { AuditModule } from "../audit/audit.module";
 import { AuthModule } from "../auth/auth.module";
 import { CampaignsModule } from "../campaigns/campaigns.module";
@@ -21,7 +21,7 @@ import { OrdersController } from "./presentation/orders.controller";
 import { PublicCatalogController } from "./presentation/public-catalog.controller";
 
 @Module({
-  imports: [AuditModule, AuthModule, CampaignsModule],
+  imports: [AuditModule, AuthModule, forwardRef(() => CampaignsModule)],
   controllers: [EventOrdersController, OrdersController, PublicCatalogController],
   providers: [
     { provide: ORDER_REPOSITORY, useClass: PrismaOrderRepository },
