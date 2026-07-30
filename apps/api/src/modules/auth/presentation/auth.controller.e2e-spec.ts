@@ -174,6 +174,10 @@ describe("POST /auth/2fa/enroll/confirm (e2e)", () => {
     // test dedicado a ese caso en el describe de /auth/2fa/verify.
     expect(refreshTokenCookie).not.toContain("Secure");
     expect(refreshTokenCookie).toContain("SameSite=Strict");
+    expect(refreshTokenCookie).toContain("Path=/");
+    // 30 días en segundos — debe coincidir con REFRESH_TOKEN_TTL_MS del lado
+    // servidor (issue-session.use-case.ts / refresh-token.use-case.ts).
+    expect(refreshTokenCookie).toContain("Max-Age=2592000");
   });
 });
 
@@ -263,6 +267,8 @@ describe("POST /auth/2fa/verify (e2e)", () => {
     // NODE_ENV=test (default de Jest).
     expect(refreshTokenCookie).not.toContain("Secure");
     expect(refreshTokenCookie).toContain("SameSite=Strict");
+    expect(refreshTokenCookie).toContain("Path=/");
+    expect(refreshTokenCookie).toContain("Max-Age=2592000");
   });
 
   it("emite la cookie de refreshToken con Secure cuando NODE_ENV=production", async () => {
@@ -329,22 +335,78 @@ describe("POST /auth/refresh (e2e)", () => {
 
 describe("POST /auth/logout (e2e)", () => {
   let app: INestApplication;
+  let prisma: PrismaService;
+  let passwordHasher: PasswordHasher;
+  let secretCipher: SecretCipher;
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
+    prisma = moduleRef.get(PrismaService);
+    passwordHasher = moduleRef.get(PasswordHasher);
+    secretCipher = moduleRef.get(SecretCipher);
   });
 
   afterAll(async () => {
     await app.close();
   });
 
+  afterEach(async () => {
+    await prisma.refreshToken.deleteMany({ where: { user: { email: "test-logout@verixc.local" } } });
+    await prisma.user.deleteMany({ where: { email: "test-logout@verixc.local" } });
+  });
+
   it("responde éxito incluso sin cookie (idempotente)", async () => {
     const res = await request(app.getHttpServer()).post("/auth/logout");
     expect(res.status).toBe(201);
     expect(res.body).toEqual({ success: true });
+  });
+
+  it("limpia la cookie refreshToken con el mismo Path con el que se emitió", async () => {
+    const testPassword = "TestPassword123!";
+    const passwordHash = await passwordHasher.hash(testPassword);
+    const plainSecret = authenticator.generateSecret();
+    const encryptedSecret = secretCipher.encrypt(plainSecret);
+    await prisma.user.create({
+      data: {
+        email: "test-logout@verixc.local",
+        passwordHash,
+        role: "SUPER_ADMIN",
+        totpEnabled: true,
+        totpSecret: encryptedSecret,
+        mustChangePassword: false,
+      },
+    });
+    const loginRes = await request(app.getHttpServer()).post("/auth/login").send({
+      email: "test-logout@verixc.local",
+      password: testPassword,
+    });
+    const { pendingAuthToken } = loginRes.body;
+    const totpCode = authenticator.generate(plainSecret);
+    const verifyRes = await request(app.getHttpServer())
+      .post("/auth/2fa/verify")
+      .send({ pendingAuthToken, code: totpCode });
+    const cookieArray = (Array.isArray(verifyRes.headers["set-cookie"])
+      ? verifyRes.headers["set-cookie"]
+      : [verifyRes.headers["set-cookie"]]) as string[];
+    const issuedCookie = cookieArray.find((cookie) => cookie.startsWith("refreshToken="))!;
+    const cookiePair = issuedCookie.split(";")[0];
+
+    const logoutRes = await request(app.getHttpServer()).post("/auth/logout").set("Cookie", cookiePair);
+
+    expect(logoutRes.status).toBe(201);
+    const clearedCookieArray = (Array.isArray(logoutRes.headers["set-cookie"])
+      ? logoutRes.headers["set-cookie"]
+      : [logoutRes.headers["set-cookie"]]) as string[];
+    const clearedCookie = clearedCookieArray.find((cookie) => cookie.startsWith("refreshToken="));
+    expect(clearedCookie).toBeDefined();
+    expect(clearedCookie).toContain("Path=/");
+    // clearCookie fuerza una fecha de expiración en el pasado — sin `Path`
+    // coincidente con el de la cookie original, el navegador la trata como
+    // una cookie distinta y nunca borra la real.
+    expect(clearedCookie).toMatch(/Expires=/);
   });
 });
 

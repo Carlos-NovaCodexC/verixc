@@ -14,12 +14,26 @@ import { StepUpAuthUseCase } from "../application/step-up-auth.use-case";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { CurrentUser, AuthenticatedUser } from "./current-user.decorator";
 
+// Debe coincidir con REFRESH_TOKEN_TTL_MS en issue-session.use-case.ts y
+// refresh-token.use-case.ts (vida del token en el servidor) — sin `maxAge`
+// explícito la cookie es de sesión (el navegador la descarta al cerrarse),
+// desalineada con un refresh token que en el servidor sigue vivo 30 días.
+const REFRESH_TOKEN_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
 // `secure` depende de NODE_ENV en vez de estar fijo en `true`: sobre HTTP
 // local (dev/tests) el navegador descarta silenciosamente una cookie Secure,
 // rompiendo la persistencia de sesión tras una recarga completa de página.
 // En producción (HTTPS vía Nginx, ver CLAUDE.md sección 8) sí debe ir Secure.
+// `path` se deja explícito (aunque "/" ya es el default de Express) para que
+// la intención sea auditable sin depender de conocer ese default.
 function refreshTokenCookieOptions() {
-  return { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const };
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict" as const,
+    path: "/",
+    maxAge: REFRESH_TOKEN_COOKIE_MAX_AGE_MS,
+  };
 }
 
 class LoginDto {
@@ -139,7 +153,7 @@ export class AuthController {
   async handleLogout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.refreshToken;
     if (token) await this.logoutUseCase.execute(token);
-    res.clearCookie("refreshToken");
+    res.clearCookie("refreshToken", { path: "/" });
     return { success: true };
   }
 
