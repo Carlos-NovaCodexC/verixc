@@ -167,7 +167,12 @@ describe("POST /auth/2fa/enroll/confirm (e2e)", () => {
     );
     expect(refreshTokenCookie).toBeDefined();
     expect(refreshTokenCookie).toContain("HttpOnly");
-    expect(refreshTokenCookie).toContain("Secure");
+    // `Secure` depende de NODE_ENV === "production" (Módulo 4, Tarea 15): sobre
+    // HTTP local (dev/tests, NODE_ENV=test) el navegador descarta silenciosamente
+    // una cookie Secure, rompiendo la persistencia de sesión tras una recarga
+    // completa. En producción (HTTPS vía Nginx) sí debe llevar Secure — ver el
+    // test dedicado a ese caso en el describe de /auth/2fa/verify.
+    expect(refreshTokenCookie).not.toContain("Secure");
     expect(refreshTokenCookie).toContain("SameSite=Strict");
   });
 });
@@ -197,9 +202,10 @@ describe("POST /auth/2fa/verify (e2e)", () => {
     // comentario equivalente en el describe de "/auth/2fa/enroll/confirm" arriba: un borrado
     // global de RefreshToken/BackupCode interfiere con otros archivos e2e corriendo en
     // paralelo contra la misma base de datos.
-    await prisma.refreshToken.deleteMany({ where: { user: { email: "test-verify-2fa@verixc.local" } } });
-    await prisma.backupCode.deleteMany({ where: { user: { email: "test-verify-2fa@verixc.local" } } });
-    await prisma.user.deleteMany({ where: { email: "test-verify-2fa@verixc.local" } });
+    const emails = ["test-verify-2fa@verixc.local", "test-verify-2fa-prod@verixc.local"];
+    await prisma.refreshToken.deleteMany({ where: { user: { email: { in: emails } } } });
+    await prisma.backupCode.deleteMany({ where: { user: { email: { in: emails } } } });
+    await prisma.user.deleteMany({ where: { email: { in: emails } } });
   });
 
   it("rechaza un pendingAuthToken inválido (401)", async () => {
@@ -252,8 +258,52 @@ describe("POST /auth/2fa/verify (e2e)", () => {
     const refreshTokenCookie = cookieArray.find((cookie: string) => cookie.startsWith("refreshToken="));
     expect(refreshTokenCookie).toBeDefined();
     expect(refreshTokenCookie).toContain("HttpOnly");
-    expect(refreshTokenCookie).toContain("Secure");
+    // Ver la nota equivalente en el test de /2fa/enroll/confirm: Secure depende
+    // de NODE_ENV === "production", ausente aquí porque los tests corren con
+    // NODE_ENV=test (default de Jest).
+    expect(refreshTokenCookie).not.toContain("Secure");
     expect(refreshTokenCookie).toContain("SameSite=Strict");
+  });
+
+  it("emite la cookie de refreshToken con Secure cuando NODE_ENV=production", async () => {
+    const testPassword = "TestPassword123!";
+    const passwordHash = await passwordHasher.hash(testPassword);
+    const plainSecret = authenticator.generateSecret();
+    const encryptedSecret = secretCipher.encrypt(plainSecret);
+    await prisma.user.create({
+      data: {
+        email: "test-verify-2fa-prod@verixc.local",
+        passwordHash,
+        role: "SUPER_ADMIN",
+        totpEnabled: true,
+        totpSecret: encryptedSecret,
+        mustChangePassword: false,
+      },
+    });
+
+    const loginRes = await request(app.getHttpServer()).post("/auth/login").send({
+      email: "test-verify-2fa-prod@verixc.local",
+      password: testPassword,
+    });
+    const { pendingAuthToken } = loginRes.body;
+    const totpCode = authenticator.generate(plainSecret);
+
+    const originalNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = "production";
+    let verifyRes;
+    try {
+      verifyRes = await request(app.getHttpServer())
+        .post("/auth/2fa/verify")
+        .send({ pendingAuthToken, code: totpCode });
+    } finally {
+      process.env.NODE_ENV = originalNodeEnv;
+    }
+
+    expect(verifyRes.status).toBe(201);
+    const setCookieHeader = verifyRes.headers["set-cookie"];
+    const cookieArray = Array.isArray(setCookieHeader) ? setCookieHeader : [setCookieHeader];
+    const refreshTokenCookie = cookieArray.find((cookie: string) => cookie.startsWith("refreshToken="));
+    expect(refreshTokenCookie).toContain("Secure");
   });
 });
 

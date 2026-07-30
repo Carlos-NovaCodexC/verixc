@@ -14,6 +14,14 @@ import { StepUpAuthUseCase } from "../application/step-up-auth.use-case";
 import { JwtAuthGuard } from "./jwt-auth.guard";
 import { CurrentUser, AuthenticatedUser } from "./current-user.decorator";
 
+// `secure` depende de NODE_ENV en vez de estar fijo en `true`: sobre HTTP
+// local (dev/tests) el navegador descarta silenciosamente una cookie Secure,
+// rompiendo la persistencia de sesión tras una recarga completa de página.
+// En producción (HTTPS vía Nginx, ver CLAUDE.md sección 8) sí debe ir Secure.
+function refreshTokenCookieOptions() {
+  return { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict" as const };
+}
+
 class LoginDto {
   @IsEmail()
   email!: string;
@@ -98,7 +106,7 @@ export class AuthController {
   @UseGuards(ThrottlerGuard)
   handleEnrollConfirm(@Body() dto: EnrollConfirmDto, @Res({ passthrough: true }) res: Response) {
     return this.confirmTotpEnrollment.execute(dto).then(({ refreshToken, ...body }) => {
-      res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
+      res.cookie("refreshToken", refreshToken, refreshTokenCookieOptions());
       return body;
     });
   }
@@ -112,7 +120,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     return this.verifyTotp.execute(dto, ip, userAgent).then(({ refreshToken, ...body }) => {
-      res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
+      res.cookie("refreshToken", refreshToken, refreshTokenCookieOptions());
       return body;
     });
   }
@@ -122,7 +130,7 @@ export class AuthController {
     const token = req.cookies?.refreshToken;
     if (!token) throw new UnauthorizedException("falta la cookie refreshToken");
     return this.refreshTokenUseCase.execute(token, ip, userAgent).then(({ refreshToken, ...body }) => {
-      res.cookie("refreshToken", refreshToken, { httpOnly: true, secure: true, sameSite: "strict" });
+      res.cookie("refreshToken", refreshToken, refreshTokenCookieOptions());
       return body;
     });
   }
