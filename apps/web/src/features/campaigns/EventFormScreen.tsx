@@ -5,6 +5,23 @@ import { apiFetch } from "../../shared/api/http-client";
 import { classifyStepUpError } from "../../shared/api/step-up-error";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Label } from "../../shared/components/ui/label";
+import { cn } from "../../shared/lib/utils";
+
+// Los 3 <select> de este formulario (selectionMethod, digitCount,
+// maxBuyersPerNumber) se mantienen como <select> nativo estilizado, NO como
+// el componente Select de shadcn/Radix: la suite de tests de este archivo
+// usa user.selectOptions() de Testing Library en varios puntos, que solo
+// funciona contra un <select> real (Radix no renderiza uno) — convertirlos
+// habría forzado reescribir esas interacciones sin necesidad real, en el
+// archivo de mayor riesgo del bloque. Se estiliza con las mismas clases que
+// Input para mantener consistencia visual sin ese riesgo.
+const NATIVE_SELECT_CLASSNAME =
+  "flex h-10 w-full rounded-md border border-white/10 bg-surface-secondary px-3 py-2 text-sm text-text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-brand-primary";
 
 type SelectionMethod = "BLOCKCHAIN" | "LOTTERY";
 const MAX_BUYERS_PRESETS = ["1", "2", "3", "5", "10"] as const;
@@ -189,30 +206,16 @@ export function EventFormScreen() {
         {isEditing ? copy.events.editTitle : copy.events.createTitle}
       </h1>
 
-      <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
+      <Card className="max-w-lg">
+      <CardContent className="pt-6">
+      <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="name">
-            {copy.events.nameLabel}
-          </label>
-          <input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
+          <Label htmlFor="name">{copy.events.nameLabel}</Label>
+          <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="prizeDescription">
-            {copy.events.prizeDescriptionLabel}
-          </label>
-          <input
-            id="prizeDescription"
-            value={prizeDescription}
-            onChange={(e) => setPrizeDescription(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
+          <Label htmlFor="prizeDescription">{copy.events.prizeDescriptionLabel}</Label>
+          <Input id="prizeDescription" value={prizeDescription} onChange={(e) => setPrizeDescription(e.target.value)} required />
         </div>
         {/* Fecha y hora en inputs separados, no un solo type="datetime-local":
             en Chromium, tras el 4º dígito del año el foco no avanza al
@@ -222,40 +225,20 @@ export function EventFormScreen() {
             el campo entero inválido — confirmado tanto en este componente
             como en un <input> nativo sin React de por medio. */}
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="eventDate">
-            {copy.events.eventDateLabel}
-          </label>
-          <input
-            id="eventDate"
-            type="date"
-            value={eventDate}
-            onChange={(e) => setEventDate(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
+          <Label htmlFor="eventDate">{copy.events.eventDateLabel}</Label>
+          <Input id="eventDate" type="date" value={eventDate} onChange={(e) => setEventDate(e.target.value)} required />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="eventTime">
-            {copy.events.eventTimeLabel}
-          </label>
-          <input
-            id="eventTime"
-            type="time"
-            value={eventTime}
-            onChange={(e) => setEventTime(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
+          <Label htmlFor="eventTime">{copy.events.eventTimeLabel}</Label>
+          <Input id="eventTime" type="time" value={eventTime} onChange={(e) => setEventTime(e.target.value)} required />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="selectionMethod">
-            {copy.events.selectionMethodLabel}
-          </label>
+          <Label htmlFor="selectionMethod">{copy.events.selectionMethodLabel}</Label>
           <select
             id="selectionMethod"
             value={selectionMethod}
             onChange={(e) => setSelectionMethod(e.target.value as SelectionMethod)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            className={cn(NATIVE_SELECT_CLASSNAME)}
           >
             <option value="BLOCKCHAIN">Blockchain verificable</option>
             <option value="LOTTERY">Lotería oficial</option>
@@ -263,26 +246,17 @@ export function EventFormScreen() {
         </div>
         {selectionMethod === "LOTTERY" && (
           <div>
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor="lotteryName">
-              {copy.events.lotteryNameLabel}
-            </label>
-            <input
-              id="lotteryName"
-              value={lotteryName}
-              onChange={(e) => setLotteryName(e.target.value)}
-              className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            />
+            <Label htmlFor="lotteryName">{copy.events.lotteryNameLabel}</Label>
+            <Input id="lotteryName" value={lotteryName} onChange={(e) => setLotteryName(e.target.value)} />
           </div>
         )}
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="digitCount">
-            {copy.events.digitCountLabel}
-          </label>
+          <Label htmlFor="digitCount">{copy.events.digitCountLabel}</Label>
           <select
             id="digitCount"
             value={digitCount}
             onChange={(e) => setDigitCount(Number(e.target.value))}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            className={cn(NATIVE_SELECT_CLASSNAME)}
           >
             <option value={2}>2 dígitos (00-99)</option>
             <option value={3}>3 dígitos (000-999)</option>
@@ -290,44 +264,26 @@ export function EventFormScreen() {
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="numberPrice">
-            {copy.events.numberPriceLabel}
-          </label>
-          <input
-            id="numberPrice"
-            type="number"
-            min={0.000001}
-            step="any"
-            value={numberPrice}
-            onChange={(e) => setNumberPrice(Number(e.target.value))}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
+          <Label htmlFor="numberPrice">{copy.events.numberPriceLabel}</Label>
+          <Input
+            id="numberPrice" type="number" min={0.000001} step="any"
+            value={numberPrice} onChange={(e) => setNumberPrice(Number(e.target.value))} required
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="salesCutoffMinutes">
-            {copy.events.salesCutoffMinutesLabel}
-          </label>
-          <input
-            id="salesCutoffMinutes"
-            type="number"
-            min={0}
-            step={1}
-            value={salesCutoffMinutes}
-            onChange={(e) => setSalesCutoffMinutes(Number(e.target.value))}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
+          <Label htmlFor="salesCutoffMinutes">{copy.events.salesCutoffMinutesLabel}</Label>
+          <Input
+            id="salesCutoffMinutes" type="number" min={0} step={1}
+            value={salesCutoffMinutes} onChange={(e) => setSalesCutoffMinutes(Number(e.target.value))} required
           />
         </div>
         <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="maxBuyersPerNumber">
-            {copy.events.maxBuyersPerNumberLabel}
-          </label>
+          <Label htmlFor="maxBuyersPerNumber">{copy.events.maxBuyersPerNumberLabel}</Label>
           <select
             id="maxBuyersPerNumber"
             value={maxBuyersPreset}
             onChange={(e) => setMaxBuyersPreset(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+            className={cn(NATIVE_SELECT_CLASSNAME)}
           >
             {MAX_BUYERS_PRESETS.map((preset) => (
               <option key={preset} value={preset}>
@@ -339,102 +295,87 @@ export function EventFormScreen() {
         </div>
         {maxBuyersPreset === "custom" && (
           <div>
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor="customMaxBuyers">
-              {copy.events.maxBuyersCustomOption}
-            </label>
-            <input
-              id="customMaxBuyers"
-              type="number"
-              min={1}
-              value={customMaxBuyers}
-              onChange={(e) => setCustomMaxBuyers(Number(e.target.value))}
-              className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-              required
+            <Label htmlFor="customMaxBuyers">{copy.events.maxBuyersCustomOption}</Label>
+            <Input
+              id="customMaxBuyers" type="number" min={1}
+              value={customMaxBuyers} onChange={(e) => setCustomMaxBuyers(Number(e.target.value))} required
             />
           </div>
         )}
-        <button
-          type="submit"
-          disabled={saveMutation.isPending}
-          className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-        >
+        <Button type="submit" disabled={saveMutation.isPending} className="w-full">
           {saveMutation.isPending ? copy.events.saving : copy.events.save}
-        </button>
+        </Button>
       </form>
+      </CardContent>
+      </Card>
 
-      <div className="mt-6 max-w-lg">
-        <h2 className="mb-2 text-sm font-semibold text-text-primary">{copy.events.walletHistoryTitle}</h2>
-        {!isEditing && <p className="mb-2 text-xs text-text-secondary">{copy.events.receivingWalletDisabledNote}</p>}
-        {isEditing && (
-          <>
-            <ul className="mb-4 space-y-2">
-              {walletsQuery.data?.map((wallet) => (
-                <li key={wallet.id} className="flex items-center justify-between rounded bg-surface-secondary p-2 text-sm">
-                  <div>
-                    <p className="text-text-primary">{wallet.address}{wallet.label && <span> — {wallet.label}</span>}</p>
-                    <p className="text-xs text-text-secondary">
-                      {wallet.isActive ? copy.events.walletActiveBadge : copy.events.walletInactiveSince(new Date(wallet.deactivatedAt!).toLocaleString())}
-                    </p>
+      <Card className="mt-6 max-w-lg">
+        <CardContent className="pt-6">
+          <h2 className="mb-2 text-sm font-semibold text-text-primary">{copy.events.walletHistoryTitle}</h2>
+          {!isEditing && <p className="mb-2 text-xs text-text-secondary">{copy.events.receivingWalletDisabledNote}</p>}
+          {isEditing && (
+            <>
+              <div className="mb-4 space-y-2">
+                {walletsQuery.data?.map((wallet) => (
+                  <div key={wallet.id} className="flex items-center justify-between rounded bg-surface p-2 text-sm">
+                    <div>
+                      <p className="text-text-primary">{wallet.address}{wallet.label && <span> — {wallet.label}</span>}</p>
+                      {wallet.isActive ? (
+                        <Badge variant="success" className="mt-1">{copy.events.walletActiveBadge}</Badge>
+                      ) : (
+                        <p className="text-xs text-text-secondary">
+                          {copy.events.walletInactiveSince(new Date(wallet.deactivatedAt!).toLocaleString())}
+                        </p>
+                      )}
+                    </div>
+                    {!wallet.isActive && (
+                      <Button variant="secondary" size="sm" onClick={() => handleActivateWallet(wallet.id)}>
+                        {copy.events.activateWalletButton}
+                      </Button>
+                    )}
                   </div>
-                  {!wallet.isActive && (
-                    <button onClick={() => handleActivateWallet(wallet.id)} className="text-sm text-brand-primary">
-                      {copy.events.activateWalletButton}
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <form onSubmit={handleOpenAddWallet} className="space-y-2">
-              <label className="mb-1 block text-sm text-text-secondary" htmlFor="newWalletAddress">{copy.events.newWalletAddressLabel}</label>
-              <input
-                id="newWalletAddress" value={newWalletAddress} onChange={(e) => setNewWalletAddress(e.target.value)}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-              />
-              <label className="mb-1 block text-sm text-text-secondary" htmlFor="newWalletLabel">{copy.events.newWalletLabelLabel}</label>
-              <input
-                id="newWalletLabel" value={newWalletLabel} onChange={(e) => setNewWalletLabel(e.target.value)}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-              />
-              <button type="submit" className="rounded border border-white/10 px-4 py-2 text-sm text-text-primary">
-                {copy.events.addWalletButton}
-              </button>
-            </form>
-          </>
-        )}
-      </div>
+                ))}
+              </div>
+              <form onSubmit={handleOpenAddWallet} className="space-y-2">
+                <Label htmlFor="newWalletAddress">{copy.events.newWalletAddressLabel}</Label>
+                <Input id="newWalletAddress" value={newWalletAddress} onChange={(e) => setNewWalletAddress(e.target.value)} />
+                <Label htmlFor="newWalletLabel">{copy.events.newWalletLabelLabel}</Label>
+                <Input id="newWalletLabel" value={newWalletLabel} onChange={(e) => setNewWalletLabel(e.target.value)} />
+                <Button type="submit" variant="secondary">
+                  {copy.events.addWalletButton}
+                </Button>
+              </form>
+            </>
+          )}
+        </CardContent>
+      </Card>
 
       {showStepUpModal && (
         <div className="fixed inset-0 flex items-center justify-center bg-black/50 px-4">
-          <form onSubmit={handleStepUpSubmit} className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
-            <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.events.stepUpTitle}</h2>
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor="stepUpCode">
-              {copy.events.stepUpCodeLabel}
-            </label>
-            <input
-              id="stepUpCode"
-              value={stepUpCode}
-              onChange={(e) => setStepUpCode(e.target.value)}
-              className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary"
-              required
-            />
-            {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
-            <div className="flex gap-2">
-              <button
-                type="button"
-                onClick={handleCancelStepUp}
-                className="w-full rounded border border-white/10 py-2 text-text-primary"
-              >
-                {copy.events.stepUpCancel}
-              </button>
-              <button
-                type="submit"
-                disabled={walletActionMutation.isPending}
-                className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-              >
-                {walletActionMutation.isPending ? copy.events.saving : copy.events.stepUpConfirm}
-              </button>
-            </div>
-          </form>
+          <Card className="w-full max-w-sm">
+            <CardContent className="pt-6">
+              <form onSubmit={handleStepUpSubmit}>
+                <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.events.stepUpTitle}</h2>
+                <Label htmlFor="stepUpCode">{copy.events.stepUpCodeLabel}</Label>
+                <Input
+                  id="stepUpCode"
+                  value={stepUpCode}
+                  onChange={(e) => setStepUpCode(e.target.value)}
+                  className="mb-4"
+                  required
+                />
+                {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
+                <div className="flex gap-2">
+                  <Button type="button" variant="secondary" className="w-full" onClick={handleCancelStepUp}>
+                    {copy.events.stepUpCancel}
+                  </Button>
+                  <Button type="submit" disabled={walletActionMutation.isPending} className="w-full">
+                    {walletActionMutation.isPending ? copy.events.saving : copy.events.stepUpConfirm}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
     </AppShell>
