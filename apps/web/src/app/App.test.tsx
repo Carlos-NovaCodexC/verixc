@@ -15,6 +15,10 @@ describe("App", () => {
   it("redirige a un usuario no autenticado a la pantalla de login", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockRejectedValue(new Error("401"));
     const queryClient = new QueryClient();
+    // "/" ahora es la landing pública (RootScreen, Módulo 8) — para probar
+    // la redirección de rutas protegidas se navega a /admin, el nuevo home
+    // del panel autenticado.
+    window.history.pushState({}, "", "/admin");
 
     render(
       <QueryClientProvider client={queryClient}>

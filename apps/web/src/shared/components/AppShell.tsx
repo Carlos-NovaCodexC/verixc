@@ -15,7 +15,7 @@ export function AppShell({ children }: PropsWithChildren) {
   return (
     <div className="min-h-screen bg-surface">
       <nav className="flex items-center justify-between border-b border-white/10 px-6 py-4">
-        <Link to="/" className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">
+        <Link to="/admin" className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">
           {copy.common.brand}
         </Link>
         <div className="flex items-center gap-4">

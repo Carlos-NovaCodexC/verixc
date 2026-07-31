@@ -19,6 +19,7 @@ import { EventAuditScreen } from "../features/public/EventAuditScreen";
 import { OrderConfirmationScreen } from "../features/public/OrderConfirmationScreen";
 import { DashboardPlaceholderScreen } from "./DashboardPlaceholderScreen";
 import { Gate } from "./Gate";
+import { RootScreen } from "./RootScreen";
 
 function AuthenticatedRoutes() {
   return (
@@ -28,7 +29,7 @@ function AuthenticatedRoutes() {
         <Route path="/change-password" element={<ChangePasswordScreen />} />
         <Route path="/2fa/enroll" element={<EnrollTotpScreen />} />
         <Route path="/2fa/verify" element={<VerifyTotpScreen />} />
-        <Route path="/" element={<DashboardPlaceholderScreen />} />
+        <Route path="/admin" element={<DashboardPlaceholderScreen />} />
         <Route
           path="/users"
           element={
@@ -119,6 +120,7 @@ export function AppRouter() {
   return (
     <BrowserRouter>
       <Routes>
+        <Route path="/" element={<RootScreen />} />
         <Route path="/participar" element={<PublicCatalogScreen />} />
         <Route path="/participar/:campaignId" element={<PublicCampaignScreen />} />
         <Route path="/participar/:campaignId/:eventId" element={<PublicEventScreen />} />
