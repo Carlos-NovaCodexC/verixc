@@ -2,6 +2,11 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiFetch, ApiError } from "../../shared/api/http-client";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Label } from "../../shared/components/ui/label";
+import { Separator } from "../../shared/components/ui/separator";
 import { copy } from "../../shared/copy";
 import { loadTurnstileScript, removeTurnstile, renderTurnstile } from "../../shared/turnstile";
 import { PublicShell } from "./PublicShell";
@@ -164,28 +169,27 @@ export function PublicEventScreen() {
 
   return (
     <PublicShell>
-      <h1 className="mb-2 text-xl font-bold text-text-primary">{activeEvent.name}</h1>
-      <p className={activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName ? "mb-2 text-text-secondary" : "mb-6 text-text-secondary"}>
-        {activeEvent.prizeDescription}
-      </p>
-      {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
-        <p className="mb-6 text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
-      )}
-
-      <Link to={`/participar/${campaignId}/${eventId}/auditoria`} className="mb-6 inline-block text-sm text-brand-primary">
-        Ver auditoría de este evento
-      </Link>
+      <Card className="mb-6 max-w-lg">
+        <CardHeader>
+          <CardTitle>{activeEvent.name}</CardTitle>
+          <p className="text-text-secondary">{activeEvent.prizeDescription}</p>
+          {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
+            <p className="text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
+          )}
+          <Link to={`/participar/${campaignId}/${eventId}/auditoria`} className="inline-block text-sm text-brand-primary">
+            Ver auditoría de este evento
+          </Link>
+        </CardHeader>
+      </Card>
 
       {salesClosed ? (
         <p className="rounded bg-surface-secondary p-4 text-text-primary">{copy.public.salesClosedMessage}</p>
       ) : (
         <>
           <div className="mb-4 max-w-lg">
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor="numberInput">
-              {copy.public.numberInputLabel}
-            </label>
+            <Label htmlFor="numberInput">{copy.public.numberInputLabel}</Label>
             <div className="flex gap-2">
-              <input
+              <Input
                 id="numberInput"
                 value={numberInput}
                 onChange={(e) => {
@@ -198,42 +202,34 @@ export function PublicEventScreen() {
                     addNumber();
                   }
                 }}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
               />
-              <button
-                type="button"
-                onClick={addNumber}
-                className="shrink-0 rounded bg-brand-gradient px-4 py-2 font-semibold text-white"
-              >
+              <Button type="button" onClick={addNumber} className="shrink-0">
                 {copy.public.addNumberButton}
-              </button>
+              </Button>
             </div>
             {numberInputError && <p className="mt-2 text-sm text-warning">{numberInputError}</p>}
           </div>
 
           {cart.length > 0 && (
-            <ul className="mb-6 max-w-lg space-y-2">
+            <div className="mb-6 flex max-w-lg flex-wrap gap-2">
               {cart.map((entry) => (
-                <li
-                  key={entry.number}
-                  className="flex items-center justify-between rounded bg-surface-secondary px-3 py-2"
-                >
-                  <div>
-                    <span className="font-semibold text-text-primary">
+                <div key={entry.number} className="flex flex-col gap-1">
+                  <div className="flex items-center gap-2 rounded-full bg-surface-secondary py-1 pl-3 pr-1">
+                    <span className="text-sm font-semibold text-text-primary">
                       {String(entry.number).padStart(activeEvent.digitCount, "0")}
                     </span>
-                    {entry.warning && <p className="text-xs text-warning">{entry.warning}</p>}
+                    <button
+                      type="button"
+                      onClick={() => removeNumber(entry.number)}
+                      className="rounded-full px-2 py-0.5 text-xs text-text-secondary underline"
+                    >
+                      {copy.public.removeNumberButton}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => removeNumber(entry.number)}
-                    className="text-sm text-text-secondary underline"
-                  >
-                    {copy.public.removeNumberButton}
-                  </button>
-                </li>
+                  {entry.warning && <p className="text-xs text-warning">{entry.warning}</p>}
+                </div>
               ))}
-            </ul>
+            </div>
           )}
 
           <p className="mb-4 text-text-primary">
@@ -247,66 +243,41 @@ export function PublicEventScreen() {
             </p>
           )}
 
-          <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
-            <div>
-              <label className="mb-1 block text-sm text-text-secondary" htmlFor="publicName">
-                {copy.orders.publicNameLabel}
-              </label>
-              <input
-                id="publicName"
-                value={publicName}
-                onChange={(e) => setPublicName(e.target.value)}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-text-secondary" htmlFor="whatsapp">
-                {copy.orders.whatsappLabel}
-              </label>
-              <input
-                id="whatsapp"
-                value={whatsapp}
-                onChange={(e) => setWhatsapp(e.target.value)}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-                required
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-text-secondary" htmlFor="telegram">
-                {copy.orders.telegramLabel}
-              </label>
-              <input
-                id="telegram"
-                value={telegram}
-                onChange={(e) => setTelegram(e.target.value)}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-sm text-text-secondary" htmlFor="email">
-                {copy.orders.emailLabel}
-              </label>
-              <input
-                id="email"
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-              />
-            </div>
-            <div>
-              <p className="mb-1 text-sm text-text-secondary">{copy.public.captchaLabel}</p>
-              <div ref={captchaRef} />
-            </div>
-            <button
-              type="submit"
-              disabled={cart.length === 0 || !captchaToken || createOrderMutation.isPending}
-              className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-            >
-              {createOrderMutation.isPending ? copy.orders.creatingOrder : copy.orders.createOrderButton}
-            </button>
-          </form>
+          <Separator className="mb-6 max-w-lg" />
+
+          <Card className="max-w-lg">
+            <CardContent className="pt-6">
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div>
+                  <Label htmlFor="publicName">{copy.orders.publicNameLabel}</Label>
+                  <Input id="publicName" value={publicName} onChange={(e) => setPublicName(e.target.value)} required />
+                </div>
+                <div>
+                  <Label htmlFor="whatsapp">{copy.orders.whatsappLabel}</Label>
+                  <Input id="whatsapp" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} required />
+                </div>
+                <div>
+                  <Label htmlFor="telegram">{copy.orders.telegramLabel}</Label>
+                  <Input id="telegram" value={telegram} onChange={(e) => setTelegram(e.target.value)} />
+                </div>
+                <div>
+                  <Label htmlFor="email">{copy.orders.emailLabel}</Label>
+                  <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+                </div>
+                <div>
+                  <p className="mb-1 text-sm text-text-secondary">{copy.public.captchaLabel}</p>
+                  <div ref={captchaRef} />
+                </div>
+                <Button
+                  type="submit"
+                  disabled={cart.length === 0 || !captchaToken || createOrderMutation.isPending}
+                  className="w-full"
+                >
+                  {createOrderMutation.isPending ? copy.orders.creatingOrder : copy.orders.createOrderButton}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
         </>
       )}
     </PublicShell>
