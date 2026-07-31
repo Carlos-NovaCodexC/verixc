@@ -26,9 +26,12 @@ function renderScreen() {
 
 describe("PublicCampaignScreen", () => {
   it("muestra los datos de la campaña y sus eventos activos", async () => {
-    (apiFetch as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce({ id: "c1", name: "Festival Cripto", description: "desc", imageUrl: null, rules: "reglas" })
-      .mockResolvedValueOnce([{ id: "e1", name: "Evento 1", prizeDescription: "100 USDT", eventDate: "2026-12-01T20:00:00.000Z" }]);
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+      if (path === "/public/campaigns/c1") return Promise.resolve({ id: "c1", name: "Festival Cripto", description: "desc", imageUrl: null, rules: "reglas" });
+      if (path === "/public/campaigns/c1/events") return Promise.resolve([{ id: "e1", name: "Evento 1", prizeDescription: "100 USDT", eventDate: "2026-12-01T20:00:00.000Z" }]);
+      if (path === "/public/support-channel") return Promise.resolve(null);
+      throw new Error(`ruta no mockeada: ${path}`);
+    });
     renderScreen();
 
     await waitFor(() => expect(screen.getByText("Festival Cripto")).toBeInTheDocument());
@@ -38,9 +41,12 @@ describe("PublicCampaignScreen", () => {
   });
 
   it("muestra un mensaje cuando la campaña no tiene eventos activos", async () => {
-    (apiFetch as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce({ id: "c1", name: "Festival Cripto", description: "desc", imageUrl: null, rules: "reglas" })
-      .mockResolvedValueOnce([]);
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+      if (path === "/public/campaigns/c1") return Promise.resolve({ id: "c1", name: "Festival Cripto", description: "desc", imageUrl: null, rules: "reglas" });
+      if (path === "/public/campaigns/c1/events") return Promise.resolve([]);
+      if (path === "/public/support-channel") return Promise.resolve(null);
+      throw new Error(`ruta no mockeada: ${path}`);
+    });
     renderScreen();
 
     await waitFor(() => expect(screen.getByText("Esta campaña no tiene eventos activos.")).toBeInTheDocument());
