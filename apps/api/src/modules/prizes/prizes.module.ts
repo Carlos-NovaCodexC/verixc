@@ -7,6 +7,7 @@ import { UsersModule } from "../users/users.module";
 import { EVENT_RECEIVING_WALLET_REPOSITORY } from "./domain/event-receiving-wallet.repository";
 import { PrismaEventReceivingWalletRepository } from "./infrastructure/prisma-event-receiving-wallet.repository";
 import { AddReceivingWalletUseCase } from "./application/add-receiving-wallet.use-case";
+import { ActivateReceivingWalletUseCase } from "./application/activate-receiving-wallet.use-case";
 import { EventReceivingWalletsController } from "./presentation/event-receiving-wallets.controller";
 
 @Module({
@@ -22,6 +23,7 @@ import { EventReceivingWalletsController } from "./presentation/event-receiving-
     // resuelve normalmente a través del import directo de `AuthModule`.
     StepUpGuard,
     AddReceivingWalletUseCase,
+    ActivateReceivingWalletUseCase,
   ],
 })
 export class PrizesModule {}

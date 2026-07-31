@@ -109,4 +109,31 @@ describe("EventReceivingWalletsController (e2e)", () => {
     const eventAfter = await prisma.event.findUnique({ where: { id: event.id } });
     expect(eventAfter!.receivingWalletAddress).toBe("0x1111111111111111111111111111111111111111");
   });
+
+  it("flujo real: reactiva una wallet del historial y la marca activa, desactivando la vigente", async () => {
+    const { campaign, event } = await createEvent();
+    const firstToken = await issueStepUpToken();
+    const firstRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: firstToken, address: "0x1111111111111111111111111111111111111111" });
+    const firstWalletId = firstRes.body.id;
+
+    const secondToken = await issueStepUpToken();
+    await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: secondToken, address: "0x2222222222222222222222222222222222222222" });
+
+    const activateToken = await issueStepUpToken();
+    const activateRes = await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets/${firstWalletId}/activate`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: activateToken });
+
+    expect(activateRes.status).toBe(200);
+    expect(activateRes.body.isActive).toBe(true);
+    const eventAfter = await prisma.event.findUnique({ where: { id: event.id } });
+    expect(eventAfter!.receivingWalletAddress).toBe("0x1111111111111111111111111111111111111111");
+  });
 });
