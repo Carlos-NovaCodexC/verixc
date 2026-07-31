@@ -3,6 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Label } from "../../shared/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../shared/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
 
 type SupportChannelType = "WHATSAPP" | "TELEGRAM";
 
@@ -54,54 +61,68 @@ export function SupportChannelsScreen() {
     <AppShell>
       <h1 className="mb-6 text-xl font-bold text-text-primary">{copy.support.title}</h1>
 
-      <ul className="mb-6 space-y-2">
-        {channelsQuery.data?.map((channel) => (
-          <li key={channel.id} className="flex items-center justify-between rounded bg-surface-secondary p-3">
-            <div>
-              <p className="text-text-primary"><span>{copy.support.typeNames[channel.type]}: </span><span>{channel.handle}</span></p>
-              {channel.isActive && <p className="text-xs text-text-secondary">{copy.support.activeBadge}</p>}
-            </div>
-            <div className="flex gap-2">
-              {!channel.isActive && (
-                <button onClick={() => activateMutation.mutate(channel.id)} className="text-sm text-brand-primary">
-                  {copy.support.activateButton}
-                </button>
-              )}
-              {channel.isActive && (
-                <button onClick={() => deactivateMutation.mutate(channel.id)} className="text-sm text-text-secondary">
-                  {copy.support.deactivateButton}
-                </button>
-              )}
-              <button onClick={() => handleDelete(channel.id)} className="text-sm text-danger">
-                {copy.support.deleteButton}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{copy.support.typeLabel}</TableHead>
+            <TableHead>{copy.support.handleLabel}</TableHead>
+            <TableHead>Estado</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {channelsQuery.data?.map((channel) => (
+            <TableRow key={channel.id}>
+              <TableCell>{copy.support.typeNames[channel.type]}</TableCell>
+              <TableCell>{channel.handle}</TableCell>
+              <TableCell>
+                {channel.isActive && <Badge variant="success">{copy.support.activeBadge}</Badge>}
+              </TableCell>
+              <TableCell>
+                <div className="flex justify-end gap-2">
+                  {!channel.isActive && (
+                    <Button variant="secondary" size="sm" onClick={() => activateMutation.mutate(channel.id)}>
+                      {copy.support.activateButton}
+                    </Button>
+                  )}
+                  {channel.isActive && (
+                    <Button variant="secondary" size="sm" onClick={() => deactivateMutation.mutate(channel.id)}>
+                      {copy.support.deactivateButton}
+                    </Button>
+                  )}
+                  <Button variant="secondary" size="sm" onClick={() => handleDelete(channel.id)}>
+                    {copy.support.deleteButton}
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
 
-      <form onSubmit={handleCreate} className="max-w-lg space-y-4">
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="type">{copy.support.typeLabel}</label>
-          <select
-            id="type" value={type} onChange={(e) => setType(e.target.value as SupportChannelType)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          >
-            <option value="WHATSAPP">{copy.support.typeNames.WHATSAPP}</option>
-            <option value="TELEGRAM">{copy.support.typeNames.TELEGRAM}</option>
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="handle">{copy.support.handleLabel}</label>
-          <input
-            id="handle" value={handle} onChange={(e) => setHandle(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          />
-        </div>
-        <button type="submit" className="rounded bg-brand-gradient px-4 py-2 text-sm font-semibold text-white">
-          {copy.support.createButton}
-        </button>
-      </form>
+      <Card className="mt-6 max-w-lg">
+        <CardContent className="pt-6">
+          <form onSubmit={handleCreate} className="space-y-4">
+            <div>
+              <Label htmlFor="type">{copy.support.typeLabel}</Label>
+              <Select value={type} onValueChange={(value) => setType(value as SupportChannelType)}>
+                <SelectTrigger id="type" aria-label={copy.support.typeLabel}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="WHATSAPP">{copy.support.typeNames.WHATSAPP}</SelectItem>
+                  <SelectItem value="TELEGRAM">{copy.support.typeNames.TELEGRAM}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="handle">{copy.support.handleLabel}</Label>
+              <Input id="handle" value={handle} onChange={(e) => setHandle(e.target.value)} />
+            </div>
+            <Button type="submit">{copy.support.createButton}</Button>
+          </form>
+        </CardContent>
+      </Card>
     </AppShell>
   );
 }
