@@ -5,6 +5,25 @@ import { apiFetch } from "../../shared/api/http-client";
 import { classifyStepUpError } from "../../shared/api/step-up-error";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Label } from "../../shared/components/ui/label";
+
+const CAMPAIGN_STATUS_BADGE_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
+  BORRADOR: "neutral",
+  ACTIVA: "success",
+  FINALIZADA: "neutral",
+  CANCELADA: "danger",
+};
+
+const EVENT_STATUS_BADGE_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
+  BORRADOR: "neutral",
+  ACTIVA: "success",
+  FINALIZADA: "neutral",
+  CANCELADA: "danger",
+};
 
 type CampaignStatus = "BORRADOR" | "ACTIVA" | "FINALIZADA" | "CANCELADA";
 type EventStatus = "BORRADOR" | "ACTIVA" | "FINALIZADA" | "CANCELADA";
@@ -150,42 +169,19 @@ function EventDrawSection({ campaignId, event }: { campaignId: string; event: Ev
   return (
     <div>
       {!showForm && (
-        <button onClick={() => setShowForm(true)} className="text-sm text-brand-primary">
+        <Button variant="secondary" size="sm" onClick={() => setShowForm(true)}>
           {copy.lottery.registerResultButton}
-        </button>
+        </Button>
       )}
       {showForm && (
         <div className="mt-2 space-y-2">
-          <label className="block text-xs text-text-secondary" htmlFor={`winningNumber-${event.id}`}>
-            {copy.lottery.winningNumberLabel}
-          </label>
-          <input
-            id={`winningNumber-${event.id}`}
-            value={winningNumber}
-            onChange={(e) => setWinningNumber(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          />
-          <label className="block text-xs text-text-secondary" htmlFor={`lotteryName-${event.id}`}>
-            {copy.lottery.lotteryNameLabel}
-          </label>
-          <input
-            id={`lotteryName-${event.id}`}
-            value={lotteryName}
-            onChange={(e) => setLotteryName(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          />
-          <label className="block text-xs text-text-secondary" htmlFor={`officialUrl-${event.id}`}>
-            {copy.lottery.officialUrlLabel}
-          </label>
-          <input
-            id={`officialUrl-${event.id}`}
-            value={officialUrl}
-            onChange={(e) => setOfficialUrl(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          />
-          <label className="block text-xs text-text-secondary" htmlFor={`screenshot-${event.id}`}>
-            {copy.lottery.screenshotLabel}
-          </label>
+          <Label htmlFor={`winningNumber-${event.id}`} className="text-xs">{copy.lottery.winningNumberLabel}</Label>
+          <Input id={`winningNumber-${event.id}`} value={winningNumber} onChange={(e) => setWinningNumber(e.target.value)} />
+          <Label htmlFor={`lotteryName-${event.id}`} className="text-xs">{copy.lottery.lotteryNameLabel}</Label>
+          <Input id={`lotteryName-${event.id}`} value={lotteryName} onChange={(e) => setLotteryName(e.target.value)} />
+          <Label htmlFor={`officialUrl-${event.id}`} className="text-xs">{copy.lottery.officialUrlLabel}</Label>
+          <Input id={`officialUrl-${event.id}`} value={officialUrl} onChange={(e) => setOfficialUrl(e.target.value)} />
+          <Label htmlFor={`screenshot-${event.id}`} className="text-xs">{copy.lottery.screenshotLabel}</Label>
           <input
             id={`screenshot-${event.id}`}
             type="file"
@@ -195,41 +191,37 @@ function EventDrawSection({ campaignId, event }: { campaignId: string; event: Ev
           />
           {uploadScreenshotMutation.isPending && <p className="text-xs text-text-secondary">{copy.lottery.uploadingScreenshot}</p>}
           {uploadScreenshotMutation.isError && <p className="text-xs text-warning">{copy.lottery.screenshotUploadError}</p>}
-          <button
-            onClick={() => setShowStepUpModal(true)}
-            className="rounded bg-brand-gradient px-3 py-2 text-sm font-semibold text-white"
-          >
+          <Button size="sm" onClick={() => setShowStepUpModal(true)}>
             {copy.lottery.submitButton}
-          </button>
+          </Button>
         </div>
       )}
       {showStepUpModal && (
         <div className="fixed inset-0 flex items-center justify-center bg-black/50 px-4">
-          <form
-            onSubmit={(e) => { e.preventDefault(); setStepUpError(null); recordManualMutation.mutate(); }}
-            className="w-full max-w-sm rounded-card bg-surface-secondary p-8"
-          >
-            <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.lottery.stepUpTitle}</h2>
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor={`stepUpCode-${event.id}`}>
-              {copy.lottery.stepUpCodeLabel}
-            </label>
-            <input
-              id={`stepUpCode-${event.id}`}
-              value={stepUpCode}
-              onChange={(e) => setStepUpCode(e.target.value)}
-              className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary"
-              required
-            />
-            {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setShowStepUpModal(false)} className="w-full rounded border border-white/10 py-2 text-text-primary">
-                {copy.lottery.stepUpCancel}
-              </button>
-              <button type="submit" disabled={recordManualMutation.isPending} className="w-full rounded bg-brand-gradient py-2 font-semibold text-white">
-                {recordManualMutation.isPending ? copy.lottery.submitting : copy.lottery.stepUpConfirm}
-              </button>
-            </div>
-          </form>
+          <Card className="w-full max-w-sm">
+            <CardContent className="pt-6">
+              <form onSubmit={(e) => { e.preventDefault(); setStepUpError(null); recordManualMutation.mutate(); }}>
+                <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.lottery.stepUpTitle}</h2>
+                <Label htmlFor={`stepUpCode-${event.id}`}>{copy.lottery.stepUpCodeLabel}</Label>
+                <Input
+                  id={`stepUpCode-${event.id}`}
+                  value={stepUpCode}
+                  onChange={(e) => setStepUpCode(e.target.value)}
+                  className="mb-4"
+                  required
+                />
+                {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
+                <div className="flex gap-2">
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => setShowStepUpModal(false)}>
+                    {copy.lottery.stepUpCancel}
+                  </Button>
+                  <Button type="submit" disabled={recordManualMutation.isPending} className="w-full">
+                    {recordManualMutation.isPending ? copy.lottery.submitting : copy.lottery.stepUpConfirm}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
       {draw?.status === "SIN_GANADOR_REINTENTANDO" && draw.nextAttemptAt && (
@@ -287,81 +279,74 @@ function PrizeDeliverySection({ campaignId, event }: { campaignId: string; event
   return (
     <div className="mt-2">
       <h3 className="text-xs font-semibold text-text-secondary">{copy.prizes.winnersTitle}</h3>
-      <ul className="space-y-2">
+      <div className="space-y-2">
         {winners.map((winner) => (
-          <li key={winner.eventDrawWinnerId} className="rounded bg-surface p-2 text-xs">
-            <p className="text-text-primary">
-              <span>{winner.publicName}</span>
-              <span> — {copy.prizes.winnerNumbersLabel}: {winner.numbers.join(", ")}</span>
-            </p>
-            <p className="text-text-secondary">
-              {winner.whatsapp}{winner.telegram ? ` · ${winner.telegram}` : ""}{winner.email ? ` · ${winner.email}` : ""}
-            </p>
-            {winner.delivery ? (
-              <p className="mt-1 text-text-secondary">{copy.prizes.deliveredSummary(winner.delivery.destinationWallet, winner.delivery.deliveryTxHash)}</p>
-            ) : registeringFor === winner.eventDrawWinnerId ? (
-              <div className="mt-1 space-y-1">
-                <label className="block text-text-secondary" htmlFor={`destinationWallet-${winner.eventDrawWinnerId}`}>{copy.prizes.destinationWalletLabel}</label>
-                <input
-                  id={`destinationWallet-${winner.eventDrawWinnerId}`} value={destinationWallet}
-                  onChange={(e) => setDestinationWallet(e.target.value)}
-                  className="w-full rounded border border-white/10 bg-surface-secondary px-2 py-1 text-text-primary"
-                />
-                <label className="block text-text-secondary" htmlFor={`deliveryTxHash-${winner.eventDrawWinnerId}`}>{copy.prizes.deliveryTxHashLabel}</label>
-                <input
-                  id={`deliveryTxHash-${winner.eventDrawWinnerId}`} value={deliveryTxHash}
-                  onChange={(e) => setDeliveryTxHash(e.target.value)}
-                  className="w-full rounded border border-white/10 bg-surface-secondary px-2 py-1 text-text-primary"
-                />
-                <label className="block text-text-secondary" htmlFor={`deliveredAtDate-${winner.eventDrawWinnerId}`}>{copy.prizes.deliveredAtDateLabel}</label>
-                <input
-                  id={`deliveredAtDate-${winner.eventDrawWinnerId}`} type="date" value={deliveredAtDate}
-                  onChange={(e) => setDeliveredAtDate(e.target.value)}
-                  className="w-full rounded border border-white/10 bg-surface-secondary px-2 py-1 text-text-primary"
-                />
-                <label className="block text-text-secondary" htmlFor={`deliveredAtTime-${winner.eventDrawWinnerId}`}>{copy.prizes.deliveredAtTimeLabel}</label>
-                <input
-                  id={`deliveredAtTime-${winner.eventDrawWinnerId}`} type="time" value={deliveredAtTime}
-                  onChange={(e) => setDeliveredAtTime(e.target.value)}
-                  className="w-full rounded border border-white/10 bg-surface-secondary px-2 py-1 text-text-primary"
-                />
-                <button
-                  onClick={() => setShowStepUpModal(true)}
-                  className="rounded bg-brand-gradient px-3 py-1 text-xs font-semibold text-white"
-                >
-                  {copy.prizes.submitButton}
-                </button>
-              </div>
-            ) : (
-              <button onClick={() => setRegisteringFor(winner.eventDrawWinnerId)} className="mt-1 text-brand-primary">
-                {copy.prizes.registerDeliveryButton}
-              </button>
-            )}
-          </li>
+          <Card key={winner.eventDrawWinnerId}>
+            <CardContent className="space-y-1 pt-4 text-xs">
+              <p className="text-text-primary">
+                <span>{winner.publicName}</span>
+                <span> — {copy.prizes.winnerNumbersLabel}: {winner.numbers.join(", ")}</span>
+              </p>
+              <p className="text-text-secondary">
+                {winner.whatsapp}{winner.telegram ? ` · ${winner.telegram}` : ""}{winner.email ? ` · ${winner.email}` : ""}
+              </p>
+              {winner.delivery ? (
+                <p className="mt-1 text-text-secondary">{copy.prizes.deliveredSummary(winner.delivery.destinationWallet, winner.delivery.deliveryTxHash)}</p>
+              ) : registeringFor === winner.eventDrawWinnerId ? (
+                <div className="mt-1 space-y-1">
+                  <Label htmlFor={`destinationWallet-${winner.eventDrawWinnerId}`} className="text-text-secondary">{copy.prizes.destinationWalletLabel}</Label>
+                  <Input
+                    id={`destinationWallet-${winner.eventDrawWinnerId}`} value={destinationWallet}
+                    onChange={(e) => setDestinationWallet(e.target.value)}
+                  />
+                  <Label htmlFor={`deliveryTxHash-${winner.eventDrawWinnerId}`} className="text-text-secondary">{copy.prizes.deliveryTxHashLabel}</Label>
+                  <Input
+                    id={`deliveryTxHash-${winner.eventDrawWinnerId}`} value={deliveryTxHash}
+                    onChange={(e) => setDeliveryTxHash(e.target.value)}
+                  />
+                  <Label htmlFor={`deliveredAtDate-${winner.eventDrawWinnerId}`} className="text-text-secondary">{copy.prizes.deliveredAtDateLabel}</Label>
+                  <Input
+                    id={`deliveredAtDate-${winner.eventDrawWinnerId}`} type="date" value={deliveredAtDate}
+                    onChange={(e) => setDeliveredAtDate(e.target.value)}
+                  />
+                  <Label htmlFor={`deliveredAtTime-${winner.eventDrawWinnerId}`} className="text-text-secondary">{copy.prizes.deliveredAtTimeLabel}</Label>
+                  <Input
+                    id={`deliveredAtTime-${winner.eventDrawWinnerId}`} type="time" value={deliveredAtTime}
+                    onChange={(e) => setDeliveredAtTime(e.target.value)}
+                  />
+                  <Button size="sm" onClick={() => setShowStepUpModal(true)}>
+                    {copy.prizes.submitButton}
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="secondary" size="sm" className="mt-1" onClick={() => setRegisteringFor(winner.eventDrawWinnerId)}>
+                  {copy.prizes.registerDeliveryButton}
+                </Button>
+              )}
+            </CardContent>
+          </Card>
         ))}
-      </ul>
+      </div>
       {showStepUpModal && (
         <div className="fixed inset-0 flex items-center justify-center bg-black/50 px-4">
-          <form
-            onSubmit={(e) => { e.preventDefault(); setStepUpError(null); registerDeliveryMutation.mutate(); }}
-            className="w-full max-w-sm rounded-card bg-surface-secondary p-8"
-          >
-            <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.prizes.stepUpTitle}</h2>
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor="prizeStepUpCode">{copy.prizes.stepUpCodeLabel}</label>
-            <input
-              id="prizeStepUpCode" value={stepUpCode} onChange={(e) => setStepUpCode(e.target.value)}
-              className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary" required
-            />
-            {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
-            <div className="flex gap-2">
-              <button type="button" onClick={() => setShowStepUpModal(false)} className="w-full rounded border border-white/10 py-2 text-text-primary">
-                {copy.prizes.stepUpCancel}
-              </button>
-              <button type="submit" disabled={registerDeliveryMutation.isPending} className="w-full rounded bg-brand-gradient py-2 font-semibold text-white">
-                {copy.prizes.stepUpConfirm}
-              </button>
-            </div>
-          </form>
+          <Card className="w-full max-w-sm">
+            <CardContent className="pt-6">
+              <form onSubmit={(e) => { e.preventDefault(); setStepUpError(null); registerDeliveryMutation.mutate(); }}>
+                <h2 className="mb-6 text-xl font-bold text-text-primary">{copy.prizes.stepUpTitle}</h2>
+                <Label htmlFor="prizeStepUpCode">{copy.prizes.stepUpCodeLabel}</Label>
+                <Input id="prizeStepUpCode" value={stepUpCode} onChange={(e) => setStepUpCode(e.target.value)} className="mb-4" required />
+                {stepUpError && <p className="mb-4 text-sm text-warning">{stepUpError}</p>}
+                <div className="flex gap-2">
+                  <Button type="button" variant="secondary" className="w-full" onClick={() => setShowStepUpModal(false)}>
+                    {copy.prizes.stepUpCancel}
+                  </Button>
+                  <Button type="submit" disabled={registerDeliveryMutation.isPending} className="w-full">
+                    {copy.prizes.stepUpConfirm}
+                  </Button>
+                </div>
+              </form>
+            </CardContent>
+          </Card>
         </div>
       )}
     </div>
@@ -417,68 +402,73 @@ export function CampaignDetailScreen() {
 
   return (
     <AppShell>
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold text-text-primary">{campaign.name}</h1>
-          <p className="text-sm text-text-secondary">{campaign.status}</p>
-        </div>
-        <div className="flex gap-2">
-          {NEXT_CAMPAIGN_STATUS[campaign.status].map(({ status, label }) => (
-            <button
-              key={status}
-              onClick={() => changeCampaignStatusMutation.mutate(status)}
-              className="rounded bg-surface-secondary px-3 py-2 text-sm text-text-primary"
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {campaign.imageUrl && <img src={campaign.imageUrl} alt={campaign.name} className="mb-6 max-w-md rounded-card" />}
-
-      <p className="mb-6 text-text-secondary">{campaign.description}</p>
+      <Card className="mb-6">
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle>{campaign.name}</CardTitle>
+              <Badge variant={CAMPAIGN_STATUS_BADGE_VARIANT[campaign.status] ?? "neutral"} className="mt-1">
+                {campaign.status}
+              </Badge>
+            </div>
+            <div className="flex gap-2">
+              {NEXT_CAMPAIGN_STATUS[campaign.status].map(({ status, label }) => (
+                <Button key={status} variant="secondary" size="sm" onClick={() => changeCampaignStatusMutation.mutate(status)}>
+                  {label}
+                </Button>
+              ))}
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {campaign.imageUrl && <img src={campaign.imageUrl} alt={campaign.name} className="mb-4 max-w-md rounded-card" />}
+          <p className="text-text-secondary">{campaign.description}</p>
+        </CardContent>
+      </Card>
 
       <div className="mb-6 flex items-center justify-between">
         <h2 className="text-lg font-semibold text-text-primary">{copy.events.listTitle}</h2>
-        <Link
-          to={`/campaigns/${id}/events/new`}
-          className="rounded bg-brand-gradient px-3 py-2 text-sm font-semibold text-white"
-        >
-          {copy.campaigns.createEventButton}
-        </Link>
+        <Button asChild>
+          <Link to={`/campaigns/${id}/events/new`}>{copy.campaigns.createEventButton}</Link>
+        </Button>
       </div>
 
-      <ul className="space-y-2">
+      <div className="space-y-3">
         {eventsQuery.data?.map((event) => (
-          <li key={event.id} className="flex items-center justify-between rounded bg-surface-secondary p-3">
-            <Link to={`/campaigns/${id}/events/${event.id}/edit`} className="text-text-primary hover:text-brand-primary">
-              {event.name} <span className="ml-2 text-xs text-text-secondary">{event.status}</span>
-            </Link>
-            <div className="flex gap-2">
-              <Link to={`/campaigns/${id}/events/${event.id}/orders`} className="text-sm text-brand-primary">
-                {copy.orders.viewOrdersLink}
-              </Link>
-              {NEXT_EVENT_STATUS[event.status].map(({ status, label }) => (
-                <button
-                  key={status}
-                  onClick={() => changeEventStatusMutation.mutate({ eventId: event.id, status })}
-                  className="text-sm text-brand-primary"
-                >
-                  {label}
-                </button>
-              ))}
-              {event.status === "BORRADOR" && (
-                <button onClick={() => handleDeleteEvent(event.id)} className="text-sm text-danger">
-                  {copy.events.deleteButton}
-                </button>
-              )}
-            </div>
-            <EventDrawSection campaignId={id!} event={event} />
-            <PrizeDeliverySection campaignId={id!} event={event} />
-          </li>
+          <Card key={event.id}>
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <Link to={`/campaigns/${id}/events/${event.id}/edit`} className="text-text-primary hover:text-brand-primary">
+                  {event.name}
+                </Link>
+                <Badge variant={EVENT_STATUS_BADGE_VARIANT[event.status] ?? "neutral"}>{event.status}</Badge>
+              </div>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button asChild variant="secondary" size="sm">
+                  <Link to={`/campaigns/${id}/events/${event.id}/orders`}>{copy.orders.viewOrdersLink}</Link>
+                </Button>
+                {NEXT_EVENT_STATUS[event.status].map(({ status, label }) => (
+                  <Button
+                    key={status}
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => changeEventStatusMutation.mutate({ eventId: event.id, status })}
+                  >
+                    {label}
+                  </Button>
+                ))}
+                {event.status === "BORRADOR" && (
+                  <Button variant="secondary" size="sm" onClick={() => handleDeleteEvent(event.id)}>
+                    {copy.events.deleteButton}
+                  </Button>
+                )}
+              </div>
+              <EventDrawSection campaignId={id!} event={event} />
+              <PrizeDeliverySection campaignId={id!} event={event} />
+            </CardContent>
+          </Card>
         ))}
-      </ul>
+      </div>
     </AppShell>
   );
 }
