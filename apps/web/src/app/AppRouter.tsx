@@ -15,6 +15,7 @@ import { PaymentsReviewScreen } from "../features/campaigns/PaymentsReviewScreen
 import { PublicCatalogScreen } from "../features/public/PublicCatalogScreen";
 import { PublicCampaignScreen } from "../features/public/PublicCampaignScreen";
 import { PublicEventScreen } from "../features/public/PublicEventScreen";
+import { EventAuditScreen } from "../features/public/EventAuditScreen";
 import { OrderConfirmationScreen } from "../features/public/OrderConfirmationScreen";
 import { DashboardPlaceholderScreen } from "./DashboardPlaceholderScreen";
 import { Gate } from "./Gate";
@@ -121,6 +122,7 @@ export function AppRouter() {
         <Route path="/participar" element={<PublicCatalogScreen />} />
         <Route path="/participar/:campaignId" element={<PublicCampaignScreen />} />
         <Route path="/participar/:campaignId/:eventId" element={<PublicEventScreen />} />
+        <Route path="/participar/:campaignId/:eventId/auditoria" element={<EventAuditScreen />} />
         <Route path="/ordenes/:accessToken" element={<OrderConfirmationScreen />} />
         <Route path="/*" element={<AuthenticatedRoutes />} />
       </Routes>
