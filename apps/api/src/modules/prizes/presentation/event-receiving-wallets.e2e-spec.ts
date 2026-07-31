@@ -136,4 +136,42 @@ describe("EventReceivingWalletsController (e2e)", () => {
     const eventAfter = await prisma.event.findUnique({ where: { id: event.id } });
     expect(eventAfter!.receivingWalletAddress).toBe("0x1111111111111111111111111111111111111111");
   });
+
+  it("GET .../receiving-wallets lista el historial completo (SUPER_ADMIN y OPERATOR)", async () => {
+    const { campaign, event } = await createEvent();
+    const token1 = await issueStepUpToken();
+    await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: token1, address: "0x1111111111111111111111111111111111111111" });
+    const token2 = await issueStepUpToken();
+    await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: token2, address: "0x2222222222222222222222222222222222222222" });
+
+    const res = await request(app.getHttpServer())
+      .get(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets`)
+      .set("Authorization", `Bearer ${operatorToken}`);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveLength(2);
+  });
+
+  it("PATCH .../receiving-wallets/:id edita el label sin exigir stepUpToken", async () => {
+    const { campaign, event } = await createEvent();
+    const token = await issueStepUpToken();
+    const created = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: token, address: "0x1111111111111111111111111111111111111111" });
+
+    const res = await request(app.getHttpServer())
+      .patch(`/campaigns/${campaign.id}/events/${event.id}/receiving-wallets/${created.body.id}`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ label: "Wallet fría principal" });
+
+    expect(res.status).toBe(200);
+    expect(res.body.label).toBe("Wallet fría principal");
+  });
 });

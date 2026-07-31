@@ -8,6 +8,8 @@ import { EVENT_RECEIVING_WALLET_REPOSITORY } from "./domain/event-receiving-wall
 import { PrismaEventReceivingWalletRepository } from "./infrastructure/prisma-event-receiving-wallet.repository";
 import { AddReceivingWalletUseCase } from "./application/add-receiving-wallet.use-case";
 import { ActivateReceivingWalletUseCase } from "./application/activate-receiving-wallet.use-case";
+import { UpdateReceivingWalletLabelUseCase } from "./application/update-receiving-wallet-label.use-case";
+import { ListReceivingWalletsUseCase } from "./application/list-receiving-wallets.use-case";
 import { EventReceivingWalletsController } from "./presentation/event-receiving-wallets.controller";
 
 @Module({
@@ -24,6 +26,8 @@ import { EventReceivingWalletsController } from "./presentation/event-receiving-
     StepUpGuard,
     AddReceivingWalletUseCase,
     ActivateReceivingWalletUseCase,
+    UpdateReceivingWalletLabelUseCase,
+    ListReceivingWalletsUseCase,
   ],
 })
 export class PrizesModule {}
