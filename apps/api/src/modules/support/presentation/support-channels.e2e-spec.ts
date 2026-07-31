@@ -75,4 +75,34 @@ describe("SupportChannelsController (e2e)", () => {
       .get("/support-channels").set("Authorization", `Bearer ${superAdminToken}`);
     expect(listRes.body.map((c: { id: string }) => c.id)).not.toContain(created.body.id);
   });
+
+  it("GET /public/support-channel devuelve null sin canal activo, y el link correcto cuando hay uno activo", async () => {
+    // El test "flujo real" anterior deja un canal activo sin desactivarlo — a diferencia del test
+    // del plan, este no puede asumir aislamiento: primero desactiva cualquier canal que haya quedado
+    // activo de un test previo en este mismo archivo, para que la aserción "null" sea real.
+    const currentlyActive = (await request(app.getHttpServer())
+      .get("/support-channels").set("Authorization", `Bearer ${superAdminToken}`))
+      .body.filter((c: { isActive: boolean }) => c.isActive);
+    for (const channel of currentlyActive) {
+      await request(app.getHttpServer())
+        .patch(`/support-channels/${channel.id}`).set("Authorization", `Bearer ${superAdminToken}`)
+        .send({ isActive: false });
+    }
+
+    const before = await request(app.getHttpServer()).get("/public/support-channel");
+    expect(before.status).toBe(200);
+    expect(before.body).toBeNull();
+
+    const created = await request(app.getHttpServer())
+      .post("/support-channels").set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ type: "WHATSAPP", handle: "50677776666" });
+    createdIds.push(created.body.id);
+    await request(app.getHttpServer())
+      .patch(`/support-channels/${created.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ isActive: true });
+
+    const after = await request(app.getHttpServer()).get("/public/support-channel");
+    expect(after.status).toBe(200);
+    expect(after.body).toEqual({ type: "WHATSAPP", handle: "50677776666", link: "https://wa.me/50677776666" });
+  });
 });

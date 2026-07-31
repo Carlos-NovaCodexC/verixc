@@ -7,17 +7,20 @@ import { CreateSupportChannelUseCase } from "./application/create-support-channe
 import { UpdateSupportChannelUseCase } from "./application/update-support-channel.use-case";
 import { DeleteSupportChannelUseCase } from "./application/delete-support-channel.use-case";
 import { ListSupportChannelsUseCase } from "./application/list-support-channels.use-case";
+import { GetActiveSupportChannelUseCase } from "./application/get-active-support-channel.use-case";
 import { SupportChannelsController } from "./presentation/support-channels.controller";
+import { PublicSupportChannelController } from "./presentation/public-support-channel.controller";
 
 @Module({
   imports: [AuditModule, AuthModule],
-  controllers: [SupportChannelsController],
+  controllers: [SupportChannelsController, PublicSupportChannelController],
   providers: [
     { provide: SUPPORT_CHANNEL_REPOSITORY, useClass: PrismaSupportChannelRepository },
     CreateSupportChannelUseCase,
     UpdateSupportChannelUseCase,
     DeleteSupportChannelUseCase,
     ListSupportChannelsUseCase,
+    GetActiveSupportChannelUseCase,
   ],
 })
 export class SupportModule {}
