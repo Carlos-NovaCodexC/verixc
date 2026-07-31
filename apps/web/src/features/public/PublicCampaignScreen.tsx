@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
+import { Card, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "./PublicShell";
 
@@ -44,21 +45,26 @@ export function PublicCampaignScreen() {
 
   return (
     <PublicShell>
-      <h1 className="mb-2 text-xl font-bold text-text-primary">{campaign.name}</h1>
-      {campaign.imageUrl && <img src={campaign.imageUrl} alt={campaign.name} className="mb-4 max-w-md rounded-card" />}
-      <p className="mb-6 text-text-secondary">{campaign.description}</p>
+      {campaign.imageUrl && (
+        <img src={campaign.imageUrl} alt={campaign.name} className="mb-6 max-h-64 w-full rounded-card object-cover" />
+      )}
+      <h1 className="mb-2 text-2xl font-bold text-text-primary">{campaign.name}</h1>
+      <p className="mb-8 text-text-secondary">{campaign.description}</p>
 
       <h2 className="mb-4 text-lg font-semibold text-text-primary">{copy.public.eventsTitle}</h2>
       {eventsQuery.data?.length === 0 && <p className="text-text-secondary">{copy.public.noEvents}</p>}
-      <ul className="space-y-2">
+      <div className="grid gap-4 sm:grid-cols-2">
         {eventsQuery.data?.map((event) => (
-          <li key={event.id} className="rounded bg-surface-secondary p-3">
-            <Link to={`/participar/${campaignId}/${event.id}`} className="text-text-primary hover:text-brand-primary">
-              {event.name} <span className="ml-2 text-xs text-text-secondary">{event.prizeDescription}</span>
-            </Link>
-          </li>
+          <Link key={event.id} to={`/participar/${campaignId}/${event.id}`}>
+            <Card className="transition-colors hover:border-brand-primary">
+              <CardHeader>
+                <CardTitle>{event.name}</CardTitle>
+                <p className="text-sm text-text-secondary">{event.prizeDescription}</p>
+              </CardHeader>
+            </Card>
+          </Link>
         ))}
-      </ul>
+      </div>
     </PublicShell>
   );
 }
