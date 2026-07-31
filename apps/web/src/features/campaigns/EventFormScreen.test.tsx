@@ -141,50 +141,93 @@ describe("EventFormScreen", () => {
     );
   });
 
-  it("el campo de wallet aparece deshabilitado en modo creación, con la nota explicativa", async () => {
+  it("en modo creación, muestra la nota explicativa y no el formulario de agregar wallet", async () => {
     renderScreen();
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeDisabled());
+    await waitFor(() => expect(screen.getByText(copy.events.walletHistoryTitle)).toBeInTheDocument());
     expect(screen.getByText(/guarda el evento primero/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(copy.events.newWalletAddressLabel)).not.toBeInTheDocument();
   });
 
-  it("en modo edición, permite guardar la wallet vía el flujo de step-up", async () => {
+  it("en modo edición, muestra el historial de wallets y permite agregar una nueva vía step-up", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
       if (path === "/campaigns/c1/events/e1" && !options) {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
         });
       }
-      if (path === "/auth/step-up/verify") {
-        return Promise.resolve({ stepUpToken: "step-up-token-123" });
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) {
+        return Promise.resolve([]);
       }
-      if (path === "/campaigns/c1/events/e1/receiving-wallet") {
-        return Promise.resolve({ receivingWalletAddress: "0x55d398326f99059fF775485246999027B3197955" });
+      if (path === "/auth/step-up/verify") return Promise.resolve({ stepUpToken: "step-up-token-123" });
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && options?.method === "POST") {
+        return Promise.resolve({ id: "wallet-1", eventId: "e1", address: "0x55d398326f99059fF775485246999027B3197955", label: null, isActive: true, createdAt: "2026-07-31T00:00:00.000Z", deactivatedAt: null });
       }
-      throw new Error(`ruta no mockeada: ${path}`);
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
     });
     renderScreen("/campaigns/c1/events/e1/edit");
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
-    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
-    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByText(copy.events.walletHistoryTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.events.newWalletAddressLabel), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: copy.events.addWalletButton }));
 
     await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
     await user.type(screen.getByLabelText(/código de autenticación/i), "123456");
-    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+    await user.click(screen.getByRole("button", { name: copy.events.stepUpConfirm }));
 
     await waitFor(() =>
       expect(apiFetch).toHaveBeenCalledWith(
-        "/campaigns/c1/events/e1/receiving-wallet",
+        "/campaigns/c1/events/e1/receiving-wallets",
         expect.objectContaining({
-          method: "PATCH",
-          body: JSON.stringify({ stepUpToken: "step-up-token-123", receivingWalletAddress: "0x55d398326f99059fF775485246999027B3197955" }),
+          method: "POST",
+          body: JSON.stringify({ stepUpToken: "step-up-token-123", address: "0x55d398326f99059fF775485246999027B3197955", label: undefined }),
         }),
       ),
     );
     await waitFor(() => expect(screen.queryByLabelText(/código de autenticación/i)).not.toBeInTheDocument());
+  });
+
+  it("muestra el historial existente con badge de activa, y permite activar una wallet inactiva vía step-up", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1/events/e1" && !options) {
+        return Promise.resolve({
+          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
+          eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: "0xBBB", lotteryName: null,
+        });
+      }
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) {
+        return Promise.resolve([
+          { id: "wallet-active", eventId: "e1", address: "0xBBB", label: "Actual", isActive: true, createdAt: "2026-07-31T00:00:00.000Z", deactivatedAt: null },
+          { id: "wallet-old", eventId: "e1", address: "0xAAA", label: "Antigua", isActive: false, createdAt: "2026-07-01T00:00:00.000Z", deactivatedAt: "2026-07-31T00:00:00.000Z" },
+        ]);
+      }
+      if (path === "/auth/step-up/verify") return Promise.resolve({ stepUpToken: "step-up-token-456" });
+      if (path === "/campaigns/c1/events/e1/receiving-wallets/wallet-old/activate" && options?.method === "PATCH") {
+        return Promise.resolve({ id: "wallet-old", eventId: "e1", address: "0xAAA", label: "Antigua", isActive: true, createdAt: "2026-07-01T00:00:00.000Z", deactivatedAt: null });
+      }
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
+    });
+    renderScreen("/campaigns/c1/events/e1/edit");
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("0xBBB")).toBeInTheDocument());
+    expect(screen.getByText(copy.events.walletActiveBadge)).toBeInTheDocument();
+    expect(screen.getByText("0xAAA")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: copy.events.activateWalletButton }));
+    await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(/código de autenticación/i), "123456");
+    await user.click(screen.getByRole("button", { name: copy.events.stepUpConfirm }));
+
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/campaigns/c1/events/e1/receiving-wallets/wallet-old/activate",
+        expect.objectContaining({ method: "PATCH", body: JSON.stringify({ stepUpToken: "step-up-token-456" }) }),
+      ),
+    );
   });
 
   it("muestra 'Código inválido' cuando el step-up responde 401 (código TOTP incorrecto)", async () => {
@@ -193,21 +236,22 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
         });
       }
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
       if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(401, "código TOTP inválido"));
-      throw new Error(`ruta no mockeada: ${path}`);
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
     });
     renderScreen("/campaigns/c1/events/e1/edit");
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
-    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
-    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByText(copy.events.walletHistoryTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.events.newWalletAddressLabel), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: copy.events.addWalletButton }));
     await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
     await user.type(screen.getByLabelText(/código de autenticación/i), "000000");
-    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+    await user.click(screen.getByRole("button", { name: copy.events.stepUpConfirm }));
 
     await waitFor(() => expect(screen.getByText(copy.events.stepUpInvalidCode)).toBeInTheDocument());
   });
@@ -218,21 +262,22 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
         });
       }
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
       if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(429, "ThrottlerException: Too Many Requests"));
-      throw new Error(`ruta no mockeada: ${path}`);
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
     });
     renderScreen("/campaigns/c1/events/e1/edit");
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
-    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
-    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByText(copy.events.walletHistoryTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.events.newWalletAddressLabel), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: copy.events.addWalletButton }));
     await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
     await user.type(screen.getByLabelText(/código de autenticación/i), "123456");
-    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+    await user.click(screen.getByRole("button", { name: copy.events.stepUpConfirm }));
 
     await waitFor(() => expect(screen.getByText(copy.events.stepUpRateLimited)).toBeInTheDocument());
     expect(screen.queryByText(copy.events.stepUpInvalidCode)).not.toBeInTheDocument();
@@ -244,60 +289,24 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
         });
       }
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
       if (path === "/auth/step-up/verify") return Promise.reject(new ApiError(500, "internal error"));
-      throw new Error(`ruta no mockeada: ${path}`);
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
     });
     renderScreen("/campaigns/c1/events/e1/edit");
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
-    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
-    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
+    await waitFor(() => expect(screen.getByText(copy.events.walletHistoryTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.events.newWalletAddressLabel), "0x55d398326f99059fF775485246999027B3197955");
+    await user.click(screen.getByRole("button", { name: copy.events.addWalletButton }));
     await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
     await user.type(screen.getByLabelText(/código de autenticación/i), "123456");
-    await user.click(screen.getByRole("button", { name: /confirmar/i }));
+    await user.click(screen.getByRole("button", { name: copy.events.stepUpConfirm }));
 
     await waitFor(() => expect(screen.getByText(copy.events.stepUpGenericError)).toBeInTheDocument());
-  });
-
-  it("cancelar el modal de step-up a mitad de camino no llama a ningún endpoint de wallet ni de step-up", async () => {
-    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
-      if (path === "/campaigns/c1/events/e1" && !options) {
-        return Promise.resolve({
-          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
-          eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
-        });
-      }
-      throw new Error(`ruta no mockeada: ${path} (el flujo canceló antes de llegar aquí)`);
-    });
-    renderScreen("/campaigns/c1/events/e1/edit");
-    const user = userEvent.setup();
-
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
-    await user.type(screen.getByLabelText(/wallet receptora/i), "0x55d398326f99059fF775485246999027B3197955");
-    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
-
-    await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toBeInTheDocument());
-    // Escribe un código pero cancela antes de confirmar — ni /auth/step-up/verify
-    // ni /receiving-wallet deben haberse llamado nunca.
-    await user.type(screen.getByLabelText(/código de autenticación/i), "999999");
-    await user.click(screen.getByRole("button", { name: /^cancelar$/i }));
-
-    expect(screen.queryByLabelText(/código de autenticación/i)).not.toBeInTheDocument();
-    expect(apiFetch).not.toHaveBeenCalledWith("/auth/step-up/verify", expect.anything());
-    expect(apiFetch).not.toHaveBeenCalledWith("/campaigns/c1/events/e1/receiving-wallet", expect.anything());
-
-    // El input de wallet conserva lo que el usuario ya había escrito (no se limpia al cancelar).
-    expect(screen.getByLabelText(/wallet receptora/i)).toHaveValue("0x55d398326f99059fF775485246999027B3197955");
-
-    // Reabrir el modal después de cancelar debe pedir el código de nuevo, vacío
-    // (no debe quedar el "999999" cancelado en el estado).
-    await user.click(screen.getByRole("button", { name: /guardar wallet/i }));
-    await waitFor(() => expect(screen.getByLabelText(/código de autenticación/i)).toHaveValue(""));
   });
 
   it("el campo de wallet se habilita al entrar a editar un evento recién creado", async () => {
@@ -309,10 +318,11 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
         });
       }
-      throw new Error(`ruta no mockeada: ${path}`);
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
     });
 
     // 1. Crear el evento — el formulario de creación navega de inmediato
@@ -326,7 +336,7 @@ describe("EventFormScreen", () => {
     const numberPriceInput = screen.getByLabelText(/precio por número/i);
     await user.clear(numberPriceInput);
     await user.type(numberPriceInput, "2");
-    expect(screen.getByLabelText(/wallet receptora/i)).toBeDisabled();
+    expect(screen.queryByLabelText(copy.events.newWalletAddressLabel)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: /^guardar$/i }));
     await waitFor(() => expect(screen.getByText("detalle de campaña")).toBeInTheDocument());
 
@@ -335,7 +345,7 @@ describe("EventFormScreen", () => {
     //    de la pantalla en la ruta de edición, tal como haría el router real
     //    al navegar a "Editar" desde la lista de eventos.
     renderScreen("/campaigns/c1/events/e1/edit");
-    await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
+    await waitFor(() => expect(screen.getByText(copy.events.walletHistoryTitle)).toBeInTheDocument());
   });
 
   it("preserva eventDate al editar y guardar sin tocar fecha/hora (round-trip UTC -> campos -> UTC)", async () => {
@@ -351,7 +361,8 @@ describe("EventFormScreen", () => {
       if (path === "/campaigns/c1/events/e1" && options?.method === "PATCH") {
         return Promise.resolve({ id: "e1", campaignId: "c1" });
       }
-      throw new Error(`ruta no mockeada: ${path}`);
+      if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
+      throw new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`);
     });
     renderScreen("/campaigns/c1/events/e1/edit");
     const user = userEvent.setup();

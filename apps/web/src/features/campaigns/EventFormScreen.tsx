@@ -1,5 +1,5 @@
 import { FormEvent, useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { classifyStepUpError } from "../../shared/api/step-up-error";
@@ -40,9 +40,19 @@ interface Event {
   lotteryName: string | null;
 }
 
+interface ReceivingWallet {
+  id: string;
+  address: string;
+  label: string | null;
+  isActive: boolean;
+  createdAt: string;
+  deactivatedAt: string | null;
+}
+
 export function EventFormScreen() {
   const { campaignId, eventId } = useParams<{ campaignId: string; eventId?: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const isEditing = Boolean(eventId);
 
   const eventQuery = useQuery({
@@ -63,12 +73,18 @@ export function EventFormScreen() {
   const [customMaxBuyers, setCustomMaxBuyers] = useState(1);
   const [lotteryName, setLotteryName] = useState("");
 
-  const [walletInput, setWalletInput] = useState("");
-  const [walletSaved, setWalletSaved] = useState<string | null>(null);
-  const [walletError, setWalletError] = useState<string | null>(null);
+  const [newWalletAddress, setNewWalletAddress] = useState("");
+  const [newWalletLabel, setNewWalletLabel] = useState("");
+  const [pendingWalletAction, setPendingWalletAction] = useState<{ kind: "add" } | { kind: "activate"; walletId: string } | null>(null);
   const [showStepUpModal, setShowStepUpModal] = useState(false);
   const [stepUpCode, setStepUpCode] = useState("");
   const [stepUpError, setStepUpError] = useState<string | null>(null);
+
+  const walletsQuery = useQuery({
+    queryKey: ["campaigns", campaignId, "events", eventId, "receiving-wallets"],
+    queryFn: () => apiFetch<ReceivingWallet[]>(`/campaigns/${campaignId}/events/${eventId}/receiving-wallets`),
+    enabled: isEditing,
+  });
 
   useEffect(() => {
     if (eventQuery.data) {
@@ -88,8 +104,6 @@ export function EventFormScreen() {
         setMaxBuyersPreset("custom");
         setCustomMaxBuyers(event.maxBuyersPerNumber);
       }
-      setWalletSaved(event.receivingWalletAddress);
-      setWalletInput(event.receivingWalletAddress ?? "");
       setLotteryName(event.lotteryName ?? "");
     }
   }, [eventQuery.data]);
@@ -120,47 +134,47 @@ export function EventFormScreen() {
     saveMutation.mutate();
   }
 
-  const saveWalletMutation = useMutation({
+  const walletActionMutation = useMutation({
     mutationFn: async () => {
       const { stepUpToken } = await apiFetch<{ stepUpToken: string }>("/auth/step-up/verify", {
-        method: "POST",
-        body: JSON.stringify({ code: stepUpCode }),
+        method: "POST", body: JSON.stringify({ code: stepUpCode }),
       });
-      return apiFetch<{ receivingWalletAddress: string }>(
-        `/campaigns/${campaignId}/events/${eventId}/receiving-wallet`,
-        { method: "PATCH", body: JSON.stringify({ stepUpToken, receivingWalletAddress: walletInput }) },
-      );
+      if (pendingWalletAction?.kind === "add") {
+        return apiFetch(`/campaigns/${campaignId}/events/${eventId}/receiving-wallets`, {
+          method: "POST", body: JSON.stringify({ stepUpToken, address: newWalletAddress, label: newWalletLabel || undefined }),
+        });
+      }
+      return apiFetch(`/campaigns/${campaignId}/events/${eventId}/receiving-wallets/${pendingWalletAction!.walletId}/activate`, {
+        method: "PATCH", body: JSON.stringify({ stepUpToken }),
+      });
     },
-    onSuccess: (data) => {
-      setWalletSaved(data.receivingWalletAddress);
-      setShowStepUpModal(false);
-      setStepUpCode("");
-      setStepUpError(null);
+    onSuccess: () => {
+      setShowStepUpModal(false); setStepUpCode(""); setStepUpError(null); setPendingWalletAction(null);
+      setNewWalletAddress(""); setNewWalletLabel("");
+      queryClient.invalidateQueries({ queryKey: ["campaigns", campaignId, "events", eventId, "receiving-wallets"] });
     },
     onError: (error) => {
       const kind = classifyStepUpError(error);
-      setStepUpError(
-        kind === "invalid" ? copy.events.stepUpInvalidCode
-          : kind === "rate-limited" ? copy.events.stepUpRateLimited
-          : copy.events.stepUpGenericError,
-      );
+      setStepUpError(kind === "invalid" ? copy.events.stepUpInvalidCode : kind === "rate-limited" ? copy.events.stepUpRateLimited : copy.events.stepUpGenericError);
     },
   });
 
-  function handleOpenStepUp(event: FormEvent) {
+  function handleOpenAddWallet(event: FormEvent) {
     event.preventDefault();
-    setWalletError(null);
-    if (!walletInput.trim()) {
-      setWalletError(copy.events.receivingWalletLabel);
-      return;
-    }
+    if (!newWalletAddress.trim()) return;
+    setPendingWalletAction({ kind: "add" });
+    setShowStepUpModal(true);
+  }
+
+  function handleActivateWallet(walletId: string) {
+    setPendingWalletAction({ kind: "activate", walletId });
     setShowStepUpModal(true);
   }
 
   function handleStepUpSubmit(event: FormEvent) {
     event.preventDefault();
     setStepUpError(null);
-    saveWalletMutation.mutate();
+    walletActionMutation.mutate();
   }
 
   function handleCancelStepUp() {
@@ -349,26 +363,44 @@ export function EventFormScreen() {
       </form>
 
       <div className="mt-6 max-w-lg">
-        <form onSubmit={handleOpenStepUp} className="space-y-2">
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="receivingWalletAddress">
-            {copy.events.receivingWalletLabel}
-          </label>
-          <input
-            id="receivingWalletAddress"
-            value={walletInput}
-            onChange={(e) => setWalletInput(e.target.value)}
-            disabled={!isEditing}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary disabled:opacity-50"
-          />
-          {!isEditing && <p className="text-xs text-text-secondary">{copy.events.receivingWalletDisabledNote}</p>}
-          {walletError && <p className="text-xs text-warning">{walletError}</p>}
-          {walletSaved && <p className="text-xs text-text-secondary">{copy.events.walletSaved}</p>}
-          {isEditing && (
-            <button type="submit" className="rounded border border-white/10 px-4 py-2 text-sm text-text-primary">
-              {copy.events.saveWalletButton}
-            </button>
-          )}
-        </form>
+        <h2 className="mb-2 text-sm font-semibold text-text-primary">{copy.events.walletHistoryTitle}</h2>
+        {!isEditing && <p className="mb-2 text-xs text-text-secondary">{copy.events.receivingWalletDisabledNote}</p>}
+        {isEditing && (
+          <>
+            <ul className="mb-4 space-y-2">
+              {walletsQuery.data?.map((wallet) => (
+                <li key={wallet.id} className="flex items-center justify-between rounded bg-surface-secondary p-2 text-sm">
+                  <div>
+                    <p className="text-text-primary">{wallet.address}{wallet.label && <span> — {wallet.label}</span>}</p>
+                    <p className="text-xs text-text-secondary">
+                      {wallet.isActive ? copy.events.walletActiveBadge : copy.events.walletInactiveSince(new Date(wallet.deactivatedAt!).toLocaleString())}
+                    </p>
+                  </div>
+                  {!wallet.isActive && (
+                    <button onClick={() => handleActivateWallet(wallet.id)} className="text-sm text-brand-primary">
+                      {copy.events.activateWalletButton}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <form onSubmit={handleOpenAddWallet} className="space-y-2">
+              <label className="mb-1 block text-sm text-text-secondary" htmlFor="newWalletAddress">{copy.events.newWalletAddressLabel}</label>
+              <input
+                id="newWalletAddress" value={newWalletAddress} onChange={(e) => setNewWalletAddress(e.target.value)}
+                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+              />
+              <label className="mb-1 block text-sm text-text-secondary" htmlFor="newWalletLabel">{copy.events.newWalletLabelLabel}</label>
+              <input
+                id="newWalletLabel" value={newWalletLabel} onChange={(e) => setNewWalletLabel(e.target.value)}
+                className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
+              />
+              <button type="submit" className="rounded border border-white/10 px-4 py-2 text-sm text-text-primary">
+                {copy.events.addWalletButton}
+              </button>
+            </form>
+          </>
+        )}
       </div>
 
       {showStepUpModal && (
@@ -396,10 +428,10 @@ export function EventFormScreen() {
               </button>
               <button
                 type="submit"
-                disabled={saveWalletMutation.isPending}
+                disabled={walletActionMutation.isPending}
                 className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
               >
-                {saveWalletMutation.isPending ? copy.events.savingWallet : copy.events.stepUpConfirm}
+                {walletActionMutation.isPending ? copy.events.saving : copy.events.stepUpConfirm}
               </button>
             </div>
           </form>
