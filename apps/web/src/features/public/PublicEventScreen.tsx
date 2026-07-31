@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiFetch, ApiError } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { loadTurnstileScript, removeTurnstile, renderTurnstile } from "../../shared/turnstile";
@@ -34,7 +34,7 @@ interface CreatedOrder {
 }
 
 export function PublicEventScreen() {
-  const { eventId } = useParams<{ campaignId: string; eventId: string }>();
+  const { campaignId, eventId } = useParams<{ campaignId: string; eventId: string }>();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const captchaRef = useRef<HTMLDivElement>(null);
@@ -171,6 +171,10 @@ export function PublicEventScreen() {
       {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
         <p className="mb-6 text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
       )}
+
+      <Link to={`/participar/${campaignId}/${eventId}/auditoria`} className="mb-6 inline-block text-sm text-brand-primary">
+        Ver auditoría de este evento
+      </Link>
 
       {salesClosed ? (
         <p className="rounded bg-surface-secondary p-4 text-text-primary">{copy.public.salesClosedMessage}</p>

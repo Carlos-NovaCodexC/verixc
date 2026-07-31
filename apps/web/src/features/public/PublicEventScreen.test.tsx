@@ -291,4 +291,17 @@ describe("PublicEventScreen", () => {
     await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
     expect(screen.queryByText(/sorteo realizado por/i)).not.toBeInTheDocument();
   });
+
+  it("muestra el link 'Ver auditoría de este evento' apuntando a la ruta correcta", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Ver auditoría de este evento" })).toHaveAttribute(
+      "href", "/participar/c1/e1/auditoria",
+    );
+  });
 });
