@@ -126,7 +126,9 @@ Este mismo cuidado aplica en la generación (Sección 4.4): el hash persistido s
 
 ### 6.2 Lógica
 
-`sha256(buffer)` → `EventAuditReport.findUnique({ where: { pdfSha256: hash } })`.
+Antes de cualquier cálculo: si el archivo recibido tiene 0 bytes, se rechaza de inmediato con `400 Bad Request` ("el archivo está vacío") — **nunca** se calcula su hash ni se hace la búsqueda en `EventAuditReport`. Un buffer vacío no es un "documento que no coincide", es una entrada inválida que no debe fluir como si fuera una búsqueda normal; dejarlo pasar solo porque "casi con certeza no encontraría coincidencia" sería depender de una probabilidad, no de una validación explícita.
+
+Solo si el archivo no está vacío se procede: `sha256(buffer)` → `EventAuditReport.findUnique({ where: { pdfSha256: hash } })`.
 
 - **Coincide**: `{ authentic: true, eventId, campaignName, eventName, generatedAt, participantCount }`.
 - **No coincide**: `{ authentic: false }` — sin pistas adicionales.
@@ -156,7 +158,7 @@ Rigor proporcional (CLAUDE.md §2.1): revisión simple en todo el módulo, salvo
 
 **Backend (Jest + supertest):**
 - Dominio: función de generación del PDF con `pdfkit`.
-- Casos de uso: `GetOrGenerateEventAuditReportUseCase` (antes/después del cierre, generación única, reuso en llamadas posteriores), `GetEventAuditDataUseCase` (cada rama: sin sorteo aún, en reintentos, completado, BLOCKCHAIN vs LOTTERY, con/sin entrega registrada), `VerifyPdfIntegrityUseCase` (rigor máximo: coincide exacto, un byte alterado, archivo no relacionado, archivo vacío).
+- Casos de uso: `GetOrGenerateEventAuditReportUseCase` (antes/después del cierre, generación única, reuso en llamadas posteriores), `GetEventAuditDataUseCase` (cada rama: sin sorteo aún, en reintentos, completado, BLOCKCHAIN vs LOTTERY, con/sin entrega registrada), `VerifyPdfIntegrityUseCase` (rigor máximo: coincide exacto, un byte alterado, archivo no relacionado, archivo vacío rechazado con 400 antes de calcular hash o buscar coincidencia — ver 6.2).
 - Infraestructura: integration-specs reales contra Postgres, incluyendo la prueba de whitelist de `AuditLog` descrita en 5.1.
 - e2e reales: flujo completo de `GET /public/audit/events/:eventId` (antes del cierre, tras el cierre con generación real de PDF verificable en disco, segunda llamada sin regenerar); `POST /public/audit/verify-pdf` con archivo real sin modificar y con archivo con un solo byte alterado; rate limiting real (4ª llamada de `verify-pdf` en la ventana → 429, mismo patrón que `auth.controller.throttling.e2e-spec.ts`); prueba de concurrencia adversarial real disparando dos requests casi simultáneas tras el cierre de ventas, confirmando una sola fila `EventAuditReport` al final (mismo rigor que la activación de wallets en Módulo 6).
 
