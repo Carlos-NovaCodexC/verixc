@@ -14,6 +14,7 @@ import { PaymentsModule } from "./modules/payments/payments.module";
 import { LotteryModule } from "./modules/lottery/lottery.module";
 import { PrizesModule } from "./modules/prizes/prizes.module";
 import { SupportModule } from "./modules/support/support.module";
+import { PublicAuditModule } from "./modules/public-audit/public-audit.module";
 
 @Module({
   imports: [
@@ -31,6 +32,7 @@ import { SupportModule } from "./modules/support/support.module";
     LotteryModule,
     PrizesModule,
     SupportModule,
+    PublicAuditModule,
   ],
   controllers: [HealthController],
 })
