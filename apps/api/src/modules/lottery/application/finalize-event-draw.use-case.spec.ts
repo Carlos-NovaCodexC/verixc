@@ -22,8 +22,7 @@ function makeOrderRepository(overrides: Partial<jest.Mocked<OrderRepository>> = 
 
 function makeEventRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {
   return {
-    create: jest.fn(), findById: jest.fn(), listByCampaign: jest.fn(), update: jest.fn(),
-    updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(), ...overrides,
+    create: jest.fn(), findById: jest.fn(), listByCampaign: jest.fn(), update: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(), ...overrides,
   };
 }
 

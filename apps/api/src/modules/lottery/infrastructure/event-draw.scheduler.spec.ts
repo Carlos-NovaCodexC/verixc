@@ -4,8 +4,7 @@ import { EventDrawScheduler } from "./event-draw.scheduler";
 
 function makeEventRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {
   return {
-    create: jest.fn(), findById: jest.fn(), listByCampaign: jest.fn(), update: jest.fn(),
-    updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn().mockResolvedValue([]),
+    create: jest.fn(), findById: jest.fn(), listByCampaign: jest.fn(), update: jest.fn(), findDueForBlockchainDraw: jest.fn().mockResolvedValue([]),
     delete: jest.fn(), ...overrides,
   };
 }

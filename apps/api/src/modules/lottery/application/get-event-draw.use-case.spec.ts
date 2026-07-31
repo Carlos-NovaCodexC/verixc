@@ -13,7 +13,7 @@ const baseEvent = {
 function makeEventRepository(overrides = {}): jest.Mocked<EventRepository> {
   return {
     create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent), listByCampaign: jest.fn(),
-    update: jest.fn(), updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(),
+    update: jest.fn(), findDueForBlockchainDraw: jest.fn(),
     delete: jest.fn(), ...overrides,
   } as jest.Mocked<EventRepository>;
 }

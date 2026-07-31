@@ -49,11 +49,6 @@ describe("PrismaEventRepository (integración)", () => {
     expect(updated.status).toBe("ACTIVA");
   });
 
-  it("updateReceivingWalletAddress actualiza solo ese campo", async () => {
-    const updated = await repository.updateReceivingWalletAddress(eventId, "0xNuevaWallet00000000000000000000000000");
-    expect(updated.receivingWalletAddress).toBe("0xNuevaWallet00000000000000000000000000");
-  });
-
   it("findDueForBlockchainDraw devuelve eventos ACTIVA + BLOCKCHAIN con eventDate ya pasada, y excluye los demás", async () => {
     const due = await prisma.event.create({
       data: {

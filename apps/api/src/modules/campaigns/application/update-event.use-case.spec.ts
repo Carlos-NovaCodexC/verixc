@@ -19,8 +19,7 @@ const updateInput = {
 function makeRepository(overrides: Partial<jest.Mocked<EventRepository>> = {}): jest.Mocked<EventRepository> {
   return {
     create: jest.fn(), findById: jest.fn().mockResolvedValue(baseEvent),
-    listByCampaign: jest.fn(), update: jest.fn().mockResolvedValue({ ...baseEvent, name: "nuevo" }),
-    updateReceivingWalletAddress: jest.fn(), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(), ...overrides,
+    listByCampaign: jest.fn(), update: jest.fn().mockResolvedValue({ ...baseEvent, name: "nuevo" }), findDueForBlockchainDraw: jest.fn(), delete: jest.fn(), ...overrides,
   };
 }
 
