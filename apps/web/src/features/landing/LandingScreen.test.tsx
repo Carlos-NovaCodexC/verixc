@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
@@ -69,5 +70,20 @@ describe("LandingScreen", () => {
     renderScreen();
     expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
     expect(screen.getByText("100 USDT")).toBeInTheDocument();
+  });
+
+  it("muestra el CTA de auditoría pública hacia /participar", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    renderScreen();
+    expect(await screen.findByRole("link", { name: copy.landing.auditCta })).toHaveAttribute("href", "/participar");
+  });
+
+  it("el acordeón de FAQ expande cada pregunta al hacer click", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    const user = userEvent.setup();
+    renderScreen();
+    const firstQuestion = copy.landing.faqItems[0];
+    await user.click(await screen.findByText(firstQuestion.question));
+    expect(screen.getByText(firstQuestion.answer)).toBeVisible();
   });
 });

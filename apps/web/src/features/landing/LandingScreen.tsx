@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../../shared/components/ui/accordion";
 import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { copy } from "../../shared/copy";
@@ -107,6 +108,26 @@ export function LandingScreen() {
             </Card>
           ))}
         </div>
+      </section>
+
+      <section className="mb-16 text-center">
+        <h2 className="mb-4 text-2xl font-bold text-text-primary">{copy.landing.auditTitle}</h2>
+        <p className="mx-auto mb-6 max-w-xl text-text-secondary">{copy.landing.auditDescription}</p>
+        <Button asChild variant="secondary">
+          <Link to="/participar">{copy.landing.auditCta}</Link>
+        </Button>
+      </section>
+
+      <section>
+        <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.faqTitle}</h2>
+        <Accordion type="single" collapsible className="mx-auto max-w-2xl">
+          {copy.landing.faqItems.map((item) => (
+            <AccordionItem key={item.question} value={item.question}>
+              <AccordionTrigger>{item.question}</AccordionTrigger>
+              <AccordionContent>{item.answer}</AccordionContent>
+            </AccordionItem>
+          ))}
+        </Accordion>
       </section>
     </PublicShell>
   );

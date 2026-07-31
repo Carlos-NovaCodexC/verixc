@@ -318,5 +318,17 @@ export const copy = {
     recentWinnersTitle: "Últimos ganadores",
     noRecentWinners: "Todavía no hay ganadores registrados.",
     winnerNumbersLabel: "Números ganadores",
+    auditTitle: "Auditoría pública",
+    auditDescription: "Cada evento tiene su propio registro de auditoría: bloque utilizado, hash, fórmula, resultado, PDF oficial y su SHA256.",
+    auditCta: "Explora las campañas",
+    faqTitle: "Preguntas frecuentes",
+    faqItems: [
+      { question: "¿Qué es VERIXC?", answer: "Una plataforma de campañas promocionales verificables mediante blockchain y loterías oficiales." },
+      { question: "¿Cómo se garantiza que el sorteo es justo?", answer: "El resultado se calcula a partir de un bloque de blockchain ya finalizado, o de una lotería oficial pública — nunca por decisión manual." },
+      { question: "¿Qué pasa si nadie compró el número ganador?", answer: "El evento queda registrado como 'sin ganador' en el historial de auditoría público de ese evento." },
+      { question: "¿Cómo verifico un resultado yo mismo?", answer: "Cada evento tiene una pantalla de auditoría pública con el bloque, el hash, la fórmula y el PDF oficial descargable." },
+      { question: "¿Qué monedas se aceptan?", answer: "USDT y USDC sobre la red BNB Smart Chain (BEP20)." },
+      { question: "¿Cómo contacto soporte?", answer: "Usa el botón de soporte flotante disponible en cualquier pantalla pública." },
+    ],
   },
 } as const;
