@@ -17,7 +17,7 @@ import { PublicCampaignScreen } from "../features/public/PublicCampaignScreen";
 import { PublicEventScreen } from "../features/public/PublicEventScreen";
 import { EventAuditScreen } from "../features/public/EventAuditScreen";
 import { OrderConfirmationScreen } from "../features/public/OrderConfirmationScreen";
-import { DashboardPlaceholderScreen } from "./DashboardPlaceholderScreen";
+import { AnalyticsScreen } from "../features/analytics/AnalyticsScreen";
 import { Gate } from "./Gate";
 import { RootScreen } from "./RootScreen";
 
@@ -29,7 +29,7 @@ function AuthenticatedRoutes() {
         <Route path="/change-password" element={<ChangePasswordScreen />} />
         <Route path="/2fa/enroll" element={<EnrollTotpScreen />} />
         <Route path="/2fa/verify" element={<VerifyTotpScreen />} />
-        <Route path="/admin" element={<DashboardPlaceholderScreen />} />
+        <Route path="/admin" element={<AnalyticsScreen />} />
         <Route
           path="/users"
           element={
