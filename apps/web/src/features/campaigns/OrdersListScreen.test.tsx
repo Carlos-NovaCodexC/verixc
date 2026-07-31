@@ -54,7 +54,11 @@ describe("OrdersListScreen", () => {
     ]);
     renderScreen();
 
-    await waitFor(() => expect(screen.getByText("Reservada")).toBeInTheDocument());
+    // Espera por "+1" (whatsapp), no por "Reservada": el nombre público de la
+    // orden de prueba coincide textualmente con el nombre del estado
+    // RESERVADA, y ambos son ahora elementos aislados (celda + Badge) tras
+    // el rediseño — "+1" identifica la fila sin ambigüedad.
+    await waitFor(() => expect(screen.getByText("+1")).toBeInTheDocument());
     expect(screen.getAllByRole("button", { name: /cancelar/i })).toHaveLength(1);
   });
 

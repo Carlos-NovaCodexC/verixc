@@ -3,9 +3,22 @@ import { useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
 
 type OrderStatus =
   | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION";
+
+const ORDER_STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger" | "neutral"> = {
+  RESERVADA: "neutral",
+  PAGO_EN_VERIFICACION: "warning",
+  APROBADA: "success",
+  RECHAZADA: "danger",
+  EXPIRADA: "danger",
+  CANCELADA: "danger",
+  REQUIERE_REVISION: "warning",
+};
 
 interface OrderSummary {
   id: string;
@@ -40,25 +53,39 @@ export function OrdersListScreen() {
     <AppShell>
       <h1 className="mb-6 text-xl font-bold text-text-primary">{copy.orders.listTitle}</h1>
 
-      <ul className="space-y-2">
-        {ordersQuery.data?.map((order) => (
-          <li key={order.id} className="flex items-center justify-between rounded bg-surface-secondary p-3">
-            <span className="text-text-primary">
-              {order.publicName}
-              <span className="ml-2 text-xs text-text-secondary">
-                {order.whatsapp} · {copy.orders.statusNames[order.status]}
-                {order.status === "RESERVADA" &&
-                  ` · ${copy.orders.expiresAtLabel}: ${new Date(order.expiresAt).toLocaleTimeString()}`}
-              </span>
-            </span>
-            {order.status === "RESERVADA" && (
-              <button onClick={() => handleCancel(order.id)} className="text-sm text-danger">
-                {copy.orders.cancelButton}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{copy.orders.publicNameLabel}</TableHead>
+            <TableHead>{copy.orders.whatsappLabel}</TableHead>
+            <TableHead>Estado</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {ordersQuery.data?.map((order) => (
+            <TableRow key={order.id}>
+              <TableCell>{order.publicName}</TableCell>
+              <TableCell>{order.whatsapp}</TableCell>
+              <TableCell>
+                <Badge variant={ORDER_STATUS_BADGE_VARIANT[order.status]}>{copy.orders.statusNames[order.status]}</Badge>
+                {order.status === "RESERVADA" && (
+                  <p className="mt-1 text-xs text-text-secondary">
+                    {copy.orders.expiresAtLabel}: {new Date(order.expiresAt).toLocaleTimeString()}
+                  </p>
+                )}
+              </TableCell>
+              <TableCell>
+                {order.status === "RESERVADA" && (
+                  <Button variant="secondary" size="sm" onClick={() => handleCancel(order.id)}>
+                    {copy.orders.cancelButton}
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </AppShell>
   );
 }
