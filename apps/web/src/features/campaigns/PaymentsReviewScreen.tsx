@@ -3,6 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent } from "../../shared/components/ui/card";
+import { Textarea } from "../../shared/components/ui/textarea";
 
 interface PaymentReviewRow {
   orderId: string;
@@ -58,38 +61,34 @@ export function PaymentsReviewScreen() {
       <section className="mb-6">
         <h2 className="mb-2 text-sm font-semibold text-text-secondary">{title}</h2>
         {rows && rows.length === 0 && <p className="text-sm text-text-secondary">{copy.payments.noPendingReviews}</p>}
-        <ul className="space-y-2">
+        <div className="space-y-3">
           {rows?.map((row) => (
-            <li key={row.orderId} className="rounded bg-surface-secondary p-3">
-              <p className="text-text-primary">
-                {row.publicName} — {row.totalValue.toFixed(2)} {row.currency} — {copy.orders.statusNames[row.status]}
-              </p>
-              <p className="text-xs text-text-secondary">
-                hash: {row.paymentTxHash ?? "—"} · recibido: {row.paymentAmountReceived ?? "—"}
-              </p>
-              <textarea
-                value={noteDrafts[row.orderId] ?? ""}
-                onChange={(e) => setNoteDrafts((current) => ({ ...current, [row.orderId]: e.target.value }))}
-                placeholder={copy.payments.reviewNotePlaceholder}
-                className="mt-2 w-full rounded border border-white/10 bg-surface px-3 py-2 text-sm text-text-primary"
-              />
-              <div className="mt-2 flex gap-2">
-                <button
-                  onClick={() => handleApprove(row.orderId)}
-                  className="rounded bg-brand-gradient px-3 py-1 text-sm text-white"
-                >
-                  {copy.payments.approveButton}
-                </button>
-                <button
-                  onClick={() => handleReject(row.orderId)}
-                  className="rounded border border-white/10 px-3 py-1 text-sm text-danger"
-                >
-                  {copy.payments.rejectButton}
-                </button>
-              </div>
-            </li>
+            <Card key={row.orderId}>
+              <CardContent className="pt-6">
+                <p className="text-text-primary">
+                  {row.publicName} — {row.totalValue.toFixed(2)} {row.currency} — {copy.orders.statusNames[row.status]}
+                </p>
+                <p className="text-xs text-text-secondary">
+                  hash: <span className="font-mono">{row.paymentTxHash ?? "—"}</span> · recibido: {row.paymentAmountReceived ?? "—"}
+                </p>
+                <Textarea
+                  value={noteDrafts[row.orderId] ?? ""}
+                  onChange={(e) => setNoteDrafts((current) => ({ ...current, [row.orderId]: e.target.value }))}
+                  placeholder={copy.payments.reviewNotePlaceholder}
+                  className="mt-2"
+                />
+                <div className="mt-2 flex gap-2">
+                  <Button size="sm" onClick={() => handleApprove(row.orderId)}>
+                    {copy.payments.approveButton}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => handleReject(row.orderId)}>
+                    {copy.payments.rejectButton}
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
           ))}
-        </ul>
+        </div>
       </section>
     );
   }
