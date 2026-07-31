@@ -1,4 +1,5 @@
 import { copy } from "../../../shared/copy";
+import { Button } from "../../../shared/components/ui/button";
 
 export interface BackupCodesRevealProps {
   codes: string[];
@@ -19,12 +20,9 @@ export function BackupCodesReveal({ codes, onAcknowledge }: BackupCodesRevealPro
           </li>
         ))}
       </ul>
-      <button
-        onClick={onAcknowledge}
-        className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-      >
+      <Button onClick={onAcknowledge} className="w-full">
         {copy.backupCodes.acknowledge}
-      </button>
+      </Button>
     </div>
   );
 }

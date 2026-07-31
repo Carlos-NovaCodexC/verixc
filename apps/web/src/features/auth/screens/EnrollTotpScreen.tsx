@@ -5,6 +5,10 @@ import { apiFetch } from "../../../shared/api/http-client";
 import { copy } from "../../../shared/copy";
 import { useAuth } from "../hooks/AuthContext";
 import { BackupCodesReveal } from "./BackupCodesReveal";
+import { Button } from "../../../shared/components/ui/button";
+import { Card, CardContent } from "../../../shared/components/ui/card";
+import { Input } from "../../../shared/components/ui/input";
+import { Label } from "../../../shared/components/ui/label";
 
 interface EnrollResponse {
   secret: string;
@@ -57,51 +61,45 @@ export function EnrollTotpScreen() {
   if (confirmed) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-surface px-4">
-        <div className="w-full max-w-md rounded-card bg-surface-secondary p-8">
-          <BackupCodesReveal
-            codes={confirmed.backupCodes}
-            onAcknowledge={() => setAuthenticated(confirmed.accessToken)}
-          />
-        </div>
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6">
+            <BackupCodesReveal
+              codes={confirmed.backupCodes}
+              onAcknowledge={() => setAuthenticated(confirmed.accessToken)}
+            />
+          </CardContent>
+        </Card>
       </main>
     );
   }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-surface px-4">
-      <div className="w-full max-w-sm rounded-card bg-surface-secondary p-8">
-        <h1 className="mb-4 text-xl font-bold text-text-primary">{copy.enrollTotp.title}</h1>
-        {enrollError ? (
-          <p className="mb-4 text-sm text-danger">{copy.enrollTotp.enrollError}</p>
-        ) : qrDataUrl ? (
-          <img src={qrDataUrl} alt={copy.enrollTotp.qrAlt} className="mx-auto mb-4 h-48 w-48" />
-        ) : (
-          <p className="mb-4 text-sm text-text-secondary">{copy.enrollTotp.generatingCode}</p>
-        )}
-        {secret && (
-          <p className="mb-4 break-all text-center text-xs text-text-secondary">{copy.enrollTotp.manualCode(secret)}</p>
-        )}
-        <form onSubmit={handleSubmit}>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="code">
-            {copy.enrollTotp.codeLabel}
-          </label>
-          <input
-            id="code"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            className="mb-4 w-full rounded border border-white/10 bg-surface px-3 py-2 text-text-primary"
-            required
-          />
-          {confirmMutation.isError && <p className="mb-4 text-sm text-danger">{copy.enrollTotp.invalidCode}</p>}
-          <button
-            type="submit"
-            disabled={confirmMutation.isPending}
-            className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-          >
-            {copy.enrollTotp.submit}
-          </button>
-        </form>
-      </div>
+      <Card className="w-full max-w-sm">
+        <CardContent className="pt-6">
+          <h1 className="mb-4 text-xl font-bold text-text-primary">{copy.enrollTotp.title}</h1>
+          {enrollError ? (
+            <p className="mb-4 text-sm text-danger">{copy.enrollTotp.enrollError}</p>
+          ) : qrDataUrl ? (
+            <img src={qrDataUrl} alt={copy.enrollTotp.qrAlt} className="mx-auto mb-4 h-48 w-48" />
+          ) : (
+            <p className="mb-4 text-sm text-text-secondary">{copy.enrollTotp.generatingCode}</p>
+          )}
+          {secret && (
+            <p className="mb-4 break-all text-center text-xs text-text-secondary">{copy.enrollTotp.manualCode(secret)}</p>
+          )}
+          <form onSubmit={handleSubmit}>
+            <div className="mb-4">
+              <Label htmlFor="code">{copy.enrollTotp.codeLabel}</Label>
+              <Input id="code" value={code} onChange={(e) => setCode(e.target.value)} required />
+            </div>
+            {confirmMutation.isError && <p className="mb-4 text-sm text-danger">{copy.enrollTotp.invalidCode}</p>}
+            <Button type="submit" disabled={confirmMutation.isPending} className="w-full">
+              {copy.enrollTotp.submit}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </main>
   );
 }
