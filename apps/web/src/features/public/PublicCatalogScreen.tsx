@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
+import { Badge } from "../../shared/components/ui/badge";
+import { Card, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "./PublicShell";
 
@@ -23,18 +25,20 @@ export function PublicCatalogScreen() {
 
       {campaignsQuery.data?.length === 0 && <p className="text-text-secondary">{copy.public.noCampaigns}</p>}
 
-      <ul className="space-y-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {campaignsQuery.data?.map((campaign) => (
-          <li key={campaign.id} className="rounded bg-surface-secondary p-3">
-            <Link to={`/participar/${campaign.id}`} className="text-text-primary hover:text-brand-primary">
-              {campaign.name}
-              <span className="ml-2 text-xs text-text-secondary">
-                {campaign.currency} · {copy.campaigns.eventCountLabel(campaign.eventCount)}
-              </span>
-            </Link>
-          </li>
+          <Link key={campaign.id} to={`/participar/${campaign.id}`}>
+            <Card className="transition-colors hover:border-brand-primary">
+              <CardHeader>
+                <CardTitle>{campaign.name}</CardTitle>
+                <Badge variant="neutral">
+                  {campaign.currency} · {copy.campaigns.eventCountLabel(campaign.eventCount)}
+                </Badge>
+              </CardHeader>
+            </Card>
+          </Link>
         ))}
-      </ul>
+      </div>
     </PublicShell>
   );
 }
