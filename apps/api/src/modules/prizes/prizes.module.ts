@@ -15,6 +15,7 @@ import { ActivateReceivingWalletUseCase } from "./application/activate-receiving
 import { UpdateReceivingWalletLabelUseCase } from "./application/update-receiving-wallet-label.use-case";
 import { ListReceivingWalletsUseCase } from "./application/list-receiving-wallets.use-case";
 import { ListEventDrawWinnersUseCase } from "./application/list-event-draw-winners.use-case";
+import { RegisterPrizeDeliveryUseCase } from "./application/register-prize-delivery.use-case";
 import { EventReceivingWalletsController } from "./presentation/event-receiving-wallets.controller";
 import { EventDrawWinnersController } from "./presentation/event-draw-winners.controller";
 
@@ -37,6 +38,7 @@ import { EventDrawWinnersController } from "./presentation/event-draw-winners.co
     UpdateReceivingWalletLabelUseCase,
     ListReceivingWalletsUseCase,
     ListEventDrawWinnersUseCase,
+    RegisterPrizeDeliveryUseCase,
   ],
 })
 export class PrizesModule {}
