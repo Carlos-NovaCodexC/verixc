@@ -142,6 +142,7 @@ model Event {
   orders           Order[]
   eventDraw        EventDraw?
   receivingWallets EventReceivingWallet[]
+  auditReport      EventAuditReport?
 
   @@index([campaignId])
   @@index([status])
@@ -295,4 +296,14 @@ model SupportChannel {
   isActive  Boolean            @default(false)
   createdAt DateTime           @default(now())
   updatedAt DateTime           @updatedAt
+}
+
+model EventAuditReport {
+  id               String   @id @default(uuid())
+  eventId          String   @unique
+  event            Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  pdfPath          String
+  pdfSha256        String   @unique
+  participantCount Int
+  generatedAt      DateTime @default(now())
 }
