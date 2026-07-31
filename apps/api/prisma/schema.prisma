@@ -139,8 +139,9 @@ model Event {
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
 
-  orders    Order[]
-  eventDraw EventDraw?
+  orders           Order[]
+  eventDraw        EventDraw?
+  receivingWallets EventReceivingWallet[]
 
   @@index([campaignId])
   @@index([status])
@@ -157,26 +158,26 @@ enum OrderStatus {
 }
 
 model Order {
-  id          String      @id @default(uuid())
-  accessToken String      @unique @default(uuid())
+  id          String @id @default(uuid())
+  accessToken String @unique @default(uuid())
   eventId     String
-  event       Event       @relation(fields: [eventId], references: [id])
+  event       Event  @relation(fields: [eventId], references: [id])
 
-  publicName  String
-  whatsapp    String
-  telegram    String?
-  email       String?
+  publicName String
+  whatsapp   String
+  telegram   String?
+  email      String?
 
-  quantity    Int
-  unitPrice   Decimal     @db.Decimal(18, 6)
-  totalValue  Decimal     @db.Decimal(18, 6)
-  currency    CampaignCurrency
+  quantity   Int
+  unitPrice  Decimal          @db.Decimal(18, 6)
+  totalValue Decimal          @db.Decimal(18, 6)
+  currency   CampaignCurrency
 
-  status      OrderStatus @default(RESERVADA)
-  expiresAt   DateTime
+  status    OrderStatus @default(RESERVADA)
+  expiresAt DateTime
 
-  ip          String?
-  userAgent   String?
+  ip        String?
+  userAgent String?
 
   paymentTxHash             String?   @unique
   paymentTokenContract      String?
@@ -188,8 +189,8 @@ model Order {
   staffReviewNote           String?
   paymentRejectionReason    String?
 
-  createdAt   DateTime    @default(now())
-  updatedAt   DateTime    @updatedAt
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   numbers         OrderNumber[]
   eventDrawWinner EventDrawWinner?
@@ -218,40 +219,80 @@ enum EventDrawStatus {
 }
 
 model EventDraw {
-  id                String          @id @default(uuid())
-  eventId           String          @unique
-  event             Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
-  method            SelectionMethod
-  status            EventDrawStatus @default(PENDIENTE)
+  id      String          @id @default(uuid())
+  eventId String          @unique
+  event   Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  method  SelectionMethod
+  status  EventDrawStatus @default(PENDIENTE)
 
-  winningNumber     String?
-  blockNumber       BigInt?
-  blockHash         String?
-  sha256Hash        String?
-  attemptCount      Int             @default(0)
-  nextAttemptAt     DateTime?
+  winningNumber String?
+  blockNumber   BigInt?
+  blockHash     String?
+  sha256Hash    String?
+  attemptCount  Int       @default(0)
+  nextAttemptAt DateTime?
 
-  lotteryName       String?
-  officialUrl       String?
-  screenshotUrl     String?
-  enteredByUserId   String?
+  lotteryName     String?
+  officialUrl     String?
+  screenshotUrl   String?
+  enteredByUserId String?
 
-  drawnAt           DateTime?
-  createdAt         DateTime        @default(now())
-  updatedAt         DateTime        @updatedAt
+  drawnAt   DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 
-  winners           EventDrawWinner[]
+  winners EventDrawWinner[]
 
   @@index([status, nextAttemptAt])
 }
 
 model EventDrawWinner {
-  id          String    @id @default(uuid())
-  eventDrawId String
-  eventDraw   EventDraw @relation(fields: [eventDrawId], references: [id], onDelete: Cascade)
-  orderId     String    @unique
-  order       Order     @relation(fields: [orderId], references: [id])
-  createdAt   DateTime  @default(now())
+  id            String         @id @default(uuid())
+  eventDrawId   String
+  eventDraw     EventDraw      @relation(fields: [eventDrawId], references: [id], onDelete: Cascade)
+  orderId       String         @unique
+  order         Order          @relation(fields: [orderId], references: [id])
+  createdAt     DateTime       @default(now())
+  prizeDelivery PrizeDelivery?
 
   @@index([eventDrawId])
+}
+
+model EventReceivingWallet {
+  id              String    @id @default(uuid())
+  eventId         String
+  event           Event     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  address         String
+  label           String?
+  isActive        Boolean   @default(true)
+  createdByUserId String?
+  createdAt       DateTime  @default(now())
+  deactivatedAt   DateTime?
+
+  @@index([eventId])
+}
+
+model PrizeDelivery {
+  id                 String          @id @default(uuid())
+  eventDrawWinnerId  String          @unique
+  eventDrawWinner    EventDrawWinner @relation(fields: [eventDrawWinnerId], references: [id], onDelete: Cascade)
+  destinationWallet  String
+  deliveryTxHash     String          @unique
+  deliveredAt        DateTime
+  registeredByUserId String
+  createdAt          DateTime        @default(now())
+}
+
+enum SupportChannelType {
+  WHATSAPP
+  TELEGRAM
+}
+
+model SupportChannel {
+  id        String             @id @default(uuid())
+  type      SupportChannelType
+  handle    String
+  isActive  Boolean            @default(false)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
 }
