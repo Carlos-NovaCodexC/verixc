@@ -3,6 +3,11 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
 
 interface OperatorSummary {
   id: string;
@@ -55,19 +60,22 @@ export function UsersScreen() {
     <AppShell>
       <h1 className="mb-6 text-xl font-bold text-text-primary">{copy.users.title}</h1>
 
-      <form onSubmit={handleCreate} className="mb-6 flex gap-2">
-        <input
-          type="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder={copy.users.emailPlaceholder}
-          className="rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          required
-        />
-        <button type="submit" className="rounded bg-brand-gradient px-4 py-2 font-semibold text-white">
-          {copy.users.createSubmit}
-        </button>
-      </form>
+      <Card className="mb-6">
+        <CardContent className="pt-6">
+          <form onSubmit={handleCreate} className="flex gap-2">
+            <Input
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={copy.users.emailPlaceholder}
+              required
+            />
+            <Button type="submit" className="shrink-0">
+              {copy.users.createSubmit}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
 
       {lastTemporaryPassword && (
         <p className="mb-6 rounded bg-surface-secondary p-3 text-sm text-text-primary">
@@ -76,23 +84,35 @@ export function UsersScreen() {
         </p>
       )}
 
-      <ul className="space-y-2">
-        {operatorsQuery.data?.map((operator) => (
-          <li key={operator.id} className="flex items-center justify-between rounded bg-surface-secondary p-3">
-            <span className="text-text-primary">
-              {operator.email} {!operator.isActive && <span className="text-danger">{copy.users.inactiveTag}</span>}
-            </span>
-            <div className="flex gap-2">
-              <button onClick={() => resetPasswordMutation.mutate(operator.id)} className="text-sm text-brand-primary">
-                {copy.users.resetPassword}
-              </button>
-              <button onClick={() => deactivateMutation.mutate(operator.id)} className="text-sm text-danger">
-                {copy.users.deactivate}
-              </button>
-            </div>
-          </li>
-        ))}
-      </ul>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>Email</TableHead>
+            <TableHead>Estado</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {operatorsQuery.data?.map((operator) => (
+            <TableRow key={operator.id}>
+              <TableCell>{operator.email}</TableCell>
+              <TableCell>
+                {!operator.isActive && <Badge variant="danger">{copy.users.inactiveTag}</Badge>}
+              </TableCell>
+              <TableCell>
+                <div className="flex justify-end gap-2">
+                  <Button variant="secondary" size="sm" onClick={() => resetPasswordMutation.mutate(operator.id)}>
+                    {copy.users.resetPassword}
+                  </Button>
+                  <Button variant="secondary" size="sm" onClick={() => deactivateMutation.mutate(operator.id)}>
+                    {copy.users.deactivate}
+                  </Button>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </AppShell>
   );
 }
