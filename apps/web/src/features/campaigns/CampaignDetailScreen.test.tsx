@@ -249,4 +249,69 @@ describe("CampaignDetailScreen", () => {
     await waitFor(() => expect(screen.getByText(copy.lottery.winnersSummary("07", 1))).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: "Registrar resultado" })).not.toBeInTheDocument();
   });
+
+  const finalizedEvent = {
+    id: "e1", name: "Evento finalizado", status: "FINALIZADA",
+    eventDate: new Date(Date.now() - 60_000).toISOString(), selectionMethod: "BLOCKCHAIN", lotteryName: null,
+  };
+
+  it("muestra los ganadores de un evento FINALIZADA con su contacto, y permite registrar la entrega vía step-up", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1" && !options) return Promise.resolve(campaign);
+      if (path === "/campaigns/c1/events") return Promise.resolve([finalizedEvent]);
+      if (path === "/campaigns/c1/events/e1/draw/winners" && !options) {
+        return Promise.resolve([{
+          eventDrawWinnerId: "winner-1", orderId: "order-1", publicName: "Ana Pérez", whatsapp: "+50688887777",
+          telegram: null, email: null, quantity: 1, numbers: [7], delivery: null,
+        }]);
+      }
+      if (path === "/auth/step-up/verify") return Promise.resolve({ stepUpToken: "step-up-token-real" });
+      if (path === "/campaigns/c1/events/e1/draw/winners/winner-1/delivery" && options?.method === "POST") {
+        return Promise.resolve({ id: "delivery-1" });
+      }
+      return Promise.reject(new Error(`ruta no mockeada en el test: ${path} ${options?.method ?? "GET"}`));
+    });
+    const user = userEvent.setup();
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Ana Pérez")).toBeInTheDocument());
+    expect(screen.getByText(/\+50688887777/)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: copy.prizes.registerDeliveryButton }));
+    await user.type(screen.getByLabelText(copy.prizes.destinationWalletLabel), "0x1111111111111111111111111111111111111111");
+    await user.type(screen.getByLabelText(copy.prizes.deliveryTxHashLabel), "0xrealhash");
+    await user.type(screen.getByLabelText(copy.prizes.deliveredAtDateLabel), "2026-08-01");
+    await user.type(screen.getByLabelText(copy.prizes.deliveredAtTimeLabel), "12:00");
+    await user.click(screen.getByRole("button", { name: copy.prizes.submitButton }));
+
+    await waitFor(() => expect(screen.getByText(copy.prizes.stepUpTitle)).toBeInTheDocument());
+    await user.type(screen.getByLabelText(copy.prizes.stepUpCodeLabel), "123456");
+    await user.click(screen.getByRole("button", { name: copy.prizes.stepUpConfirm }));
+
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(
+      "/campaigns/c1/events/e1/draw/winners/winner-1/delivery",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({
+          stepUpToken: "step-up-token-real", destinationWallet: "0x1111111111111111111111111111111111111111",
+          deliveryTxHash: "0xrealhash", deliveredAt: new Date("2026-08-01T12:00").toISOString(),
+        }),
+      }),
+    ));
+  });
+
+  it("muestra el resumen de solo lectura cuando la entrega ya está registrada, sin el botón", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>)
+      .mockResolvedValueOnce(campaign)
+      .mockResolvedValueOnce([finalizedEvent])
+      .mockResolvedValueOnce([{
+        eventDrawWinnerId: "winner-1", orderId: "order-1", publicName: "Ana Pérez", whatsapp: "+50688887777",
+        telegram: null, email: null, quantity: 1, numbers: [7],
+        delivery: { destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xrealhash", deliveredAt: "2026-08-01T12:00:00.000Z" },
+      }]);
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText(copy.prizes.deliveredSummary("0x1111111111111111111111111111111111111111", "0xrealhash"))).toBeInTheDocument());
+    expect(screen.queryByRole("button", { name: copy.prizes.registerDeliveryButton })).not.toBeInTheDocument();
+  });
 });
