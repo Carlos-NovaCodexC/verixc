@@ -4,6 +4,12 @@ import { useNavigate, useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Label } from "../../shared/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../shared/components/ui/select";
+import { Textarea } from "../../shared/components/ui/textarea";
 
 interface Campaign {
   id: string;
@@ -93,81 +99,53 @@ export function CampaignFormScreen() {
         </p>
       )}
 
-      <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="name">
-            {copy.campaigns.nameLabel}
-          </label>
-          <input
-            id="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="description">
-            {copy.campaigns.descriptionLabel}
-          </label>
-          <textarea
-            id="description"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="currency">
-            {copy.campaigns.currencyLabel}
-          </label>
-          <select
-            id="currency"
-            value={currency}
-            onChange={(e) => setCurrency(e.target.value as Currency)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-          >
-            <option value="USDT_BEP20">USDT (BEP20)</option>
-            <option value="USDC_BEP20">USDC (BEP20)</option>
-          </select>
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="rules">
-            {copy.campaigns.rulesLabel}
-          </label>
-          <textarea
-            id="rules"
-            value={rules}
-            onChange={(e) => setRules(e.target.value)}
-            className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-            required
-          />
-        </div>
-        <div>
-          <label className="mb-1 block text-sm text-text-secondary" htmlFor="image">
-            {copy.campaigns.imageLabel}
-          </label>
-          <input
-            id="image"
-            type="file"
-            accept="image/*"
-            onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-            className="w-full text-text-primary"
-          />
-        </div>
-        <button
-          type="submit"
-          disabled={saveMutation.isPending || uploadImageMutation.isPending}
-          className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-        >
-          {savedCampaignId
-            ? copy.campaigns.retryImageUpload
-            : saveMutation.isPending
-              ? copy.campaigns.saving
-              : copy.campaigns.save}
-        </button>
-      </form>
+      <Card className="max-w-lg">
+        <CardContent className="pt-6">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="name">{copy.campaigns.nameLabel}</Label>
+              <Input id="name" value={name} onChange={(e) => setName(e.target.value)} required />
+            </div>
+            <div>
+              <Label htmlFor="description">{copy.campaigns.descriptionLabel}</Label>
+              <Textarea id="description" value={description} onChange={(e) => setDescription(e.target.value)} required />
+            </div>
+            <div>
+              <Label htmlFor="currency">{copy.campaigns.currencyLabel}</Label>
+              <Select value={currency} onValueChange={(value) => setCurrency(value as Currency)}>
+                <SelectTrigger id="currency" aria-label={copy.campaigns.currencyLabel}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="USDT_BEP20">USDT (BEP20)</SelectItem>
+                  <SelectItem value="USDC_BEP20">USDC (BEP20)</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label htmlFor="rules">{copy.campaigns.rulesLabel}</Label>
+              <Textarea id="rules" value={rules} onChange={(e) => setRules(e.target.value)} required />
+            </div>
+            <div>
+              <Label htmlFor="image">{copy.campaigns.imageLabel}</Label>
+              <input
+                id="image"
+                type="file"
+                accept="image/*"
+                onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
+                className="w-full text-text-primary"
+              />
+            </div>
+            <Button type="submit" disabled={saveMutation.isPending || uploadImageMutation.isPending} className="w-full">
+              {savedCampaignId
+                ? copy.campaigns.retryImageUpload
+                : saveMutation.isPending
+                  ? copy.campaigns.saving
+                  : copy.campaigns.save}
+            </Button>
+          </form>
+        </CardContent>
+      </Card>
     </AppShell>
   );
 }
