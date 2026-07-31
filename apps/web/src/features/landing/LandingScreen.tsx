@@ -1,10 +1,41 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import { apiFetch } from "../../shared/api/http-client";
 import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "../public/PublicShell";
 
+interface ActiveCampaignSummary {
+  id: string;
+  name: string;
+  currency: "USDT_BEP20" | "USDC_BEP20";
+  eventCount: number;
+}
+
+interface RecentWinner {
+  eventDrawWinnerId: string;
+  campaignId: string;
+  campaignName: string;
+  eventId: string;
+  eventName: string;
+  prizeDescription: string;
+  publicName: string;
+  numbers: number[];
+  createdAt: string;
+  delivery: { destinationWallet: string; deliveryTxHash: string; deliveredAt: string } | null;
+}
+
 export function LandingScreen() {
+  const campaignsQuery = useQuery({
+    queryKey: ["public", "campaigns"],
+    queryFn: () => apiFetch<ActiveCampaignSummary[]>("/public/campaigns"),
+  });
+  const recentWinnersQuery = useQuery({
+    queryKey: ["public", "winners", "recent"],
+    queryFn: () => apiFetch<RecentWinner[]>("/public/winners/recent"),
+  });
+
   return (
     <PublicShell>
       <section className="mb-16 text-center">
@@ -38,6 +69,41 @@ export function LandingScreen() {
           {copy.landing.transparencyItems.map((item) => (
             <Card key={item}>
               <CardContent className="pt-6 text-center text-sm text-text-secondary">{item}</CardContent>
+            </Card>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-16">
+        <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.activeCampaignsTitle}</h2>
+        {campaignsQuery.data?.length === 0 && <p className="text-center text-text-secondary">{copy.landing.noActiveCampaigns}</p>}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {campaignsQuery.data?.map((campaign) => (
+            <Link key={campaign.id} to={`/participar/${campaign.id}`}>
+              <Card>
+                <CardHeader>
+                  <CardTitle>{campaign.name}</CardTitle>
+                </CardHeader>
+              </Card>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mb-16">
+        <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.recentWinnersTitle}</h2>
+        {recentWinnersQuery.data?.length === 0 && <p className="text-center text-text-secondary">{copy.landing.noRecentWinners}</p>}
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {recentWinnersQuery.data?.map((winner) => (
+            <Card key={winner.eventDrawWinnerId}>
+              <CardHeader>
+                <CardTitle>{winner.publicName}</CardTitle>
+                <p className="text-sm text-text-secondary">{winner.campaignName} — {winner.eventName}</p>
+              </CardHeader>
+              <CardContent className="pt-0 text-sm text-text-secondary">
+                <p>{winner.prizeDescription}</p>
+                <p>{copy.landing.winnerNumbersLabel}: {winner.numbers.join(", ")}</p>
+              </CardContent>
             </Card>
           ))}
         </div>

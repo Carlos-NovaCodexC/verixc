@@ -313,5 +313,10 @@ export const copy = {
       "PDF verificable.",
       "Hash SHA256.",
     ],
+    activeCampaignsTitle: "Campañas activas",
+    noActiveCampaigns: "No hay campañas activas en este momento.",
+    recentWinnersTitle: "Últimos ganadores",
+    noRecentWinners: "Todavía no hay ganadores registrados.",
+    winnerNumbersLabel: "Números ganadores",
   },
 } as const;

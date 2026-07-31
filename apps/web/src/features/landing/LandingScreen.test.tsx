@@ -8,6 +8,7 @@ vi.mock("../../shared/api/http-client", async () => {
   return { ...actual, apiFetch: vi.fn().mockResolvedValue(null) };
 });
 
+import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { LandingScreen } from "./LandingScreen";
 
@@ -42,5 +43,31 @@ describe("LandingScreen", () => {
     copy.landing.transparencyItems.forEach((item) => {
       expect(screen.getByText(item)).toBeInTheDocument();
     });
+  });
+
+  it("muestra las campañas activas reales vía GET /public/campaigns", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+      if (path === "/public/campaigns") return Promise.resolve([{ id: "c1", name: "Festival Cripto", currency: "USDT_BEP20", eventCount: 2 }]);
+      if (path === "/public/winners/recent") return Promise.resolve([]);
+      return Promise.resolve(null);
+    });
+    renderScreen();
+    expect(await screen.findByText("Festival Cripto")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Festival Cripto/ })).toHaveAttribute("href", "/participar/c1");
+  });
+
+  it("muestra los últimos ganadores reales vía GET /public/winners/recent", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+      if (path === "/public/campaigns") return Promise.resolve([]);
+      if (path === "/public/winners/recent") {
+        return Promise.resolve([
+          { eventDrawWinnerId: "w1", campaignId: "c1", campaignName: "Festival Cripto", eventId: "e1", eventName: "Evento 1", prizeDescription: "100 USDT", publicName: "Ana Pérez", numbers: [7], createdAt: "2026-11-01T00:00:00.000Z", delivery: null },
+        ]);
+      }
+      return Promise.resolve(null);
+    });
+    renderScreen();
+    expect(await screen.findByText("Ana Pérez")).toBeInTheDocument();
+    expect(screen.getByText("100 USDT")).toBeInTheDocument();
   });
 });
