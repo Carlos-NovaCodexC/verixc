@@ -3,6 +3,16 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
+
+const CAMPAIGN_STATUS_BADGE_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
+  BORRADOR: "neutral",
+  ACTIVA: "success",
+  FINALIZADA: "neutral",
+  CANCELADA: "danger",
+};
 
 interface CampaignSummary {
   id: string;
@@ -35,28 +45,45 @@ export function CampaignsListScreen() {
     <AppShell>
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-xl font-bold text-text-primary">{copy.campaigns.listTitle}</h1>
-        <Link to="/campaigns/new" className="rounded bg-brand-gradient px-4 py-2 font-semibold text-white">
-          {copy.campaigns.createButton}
-        </Link>
+        <Button asChild>
+          <Link to="/campaigns/new">{copy.campaigns.createButton}</Link>
+        </Button>
       </div>
 
-      <ul className="space-y-2">
-        {campaignsQuery.data?.map((campaign) => (
-          <li key={campaign.id} className="flex items-center justify-between rounded bg-surface-secondary p-3">
-            <Link to={`/campaigns/${campaign.id}`} className="text-text-primary hover:text-brand-primary">
-              {campaign.name}
-              <span className="ml-2 text-xs text-text-secondary">
-                {campaign.status} · {campaign.currency} · {copy.campaigns.eventCountLabel(campaign.eventCount)}
-              </span>
-            </Link>
-            {campaign.status === "BORRADOR" && (
-              <button onClick={() => handleDelete(campaign.id)} className="text-sm text-danger">
-                {copy.campaigns.deleteButton}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead>{copy.campaigns.nameLabel}</TableHead>
+            <TableHead>Estado</TableHead>
+            <TableHead>Moneda</TableHead>
+            <TableHead>Eventos</TableHead>
+            <TableHead />
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {campaignsQuery.data?.map((campaign) => (
+            <TableRow key={campaign.id}>
+              <TableCell>
+                <Link to={`/campaigns/${campaign.id}`} className="hover:text-brand-primary">
+                  {campaign.name}
+                </Link>
+              </TableCell>
+              <TableCell>
+                <Badge variant={CAMPAIGN_STATUS_BADGE_VARIANT[campaign.status] ?? "neutral"}>{campaign.status}</Badge>
+              </TableCell>
+              <TableCell>{campaign.currency}</TableCell>
+              <TableCell>{copy.campaigns.eventCountLabel(campaign.eventCount)}</TableCell>
+              <TableCell>
+                {campaign.status === "BORRADOR" && (
+                  <Button variant="secondary" size="sm" onClick={() => handleDelete(campaign.id)}>
+                    {copy.campaigns.deleteButton}
+                  </Button>
+                )}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </AppShell>
   );
 }
