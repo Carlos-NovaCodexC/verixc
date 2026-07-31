@@ -97,4 +97,37 @@ describe("PublicAuditController — GET /public/audit/events/:eventId (e2e)", ()
     const reportsInDb = await prisma.eventAuditReport.count({ where: { eventId: event.id } });
     expect(reportsInDb).toBe(1);
   });
+
+  it("concurrencia real: dos requests casi simultáneas tras el cierre de ventas generan una sola fila EventAuditReport", async () => {
+    const campaign = await prisma.campaign.create({
+      data: { name: `Campaña audit e2e concurrencia ${Date.now()}`, description: "desc", currency: "USDT_BEP20", rules: "reglas" },
+    });
+    createdCampaignIds.push(campaign.id);
+    const event = await prisma.event.create({
+      data: {
+        campaignId: campaign.id, name: "Evento concurrencia", prizeDescription: "100 USDT",
+        eventDate: new Date(Date.now() - 60_000), selectionMethod: "BLOCKCHAIN", digitCount: 2,
+        maxBuyersPerNumber: 1, numberPrice: 1, salesCutoffMinutes: 0, status: "ACTIVA",
+      },
+    });
+    await prisma.order.create({
+      data: {
+        eventId: event.id, publicName: "Concurrente", whatsapp: "+50688889999", quantity: 1, unitPrice: 1, totalValue: 1,
+        currency: "USDT_BEP20", status: "APROBADA", expiresAt: new Date(Date.now() + 15 * 60_000),
+        createdAt: new Date(Date.now() - 2 * 60_000),
+        numbers: { create: [{ eventId: event.id, number: 1 }] },
+      },
+    });
+
+    const results = await Promise.all(
+      Array.from({ length: 10 }, () => request(app.getHttpServer()).get(`/public/audit/events/${event.id}`)),
+    );
+
+    results.forEach((res) => expect(res.status).toBe(200));
+    const hashes = new Set(results.map((res) => res.body.pdfReport.pdfSha256));
+    expect(hashes.size).toBe(1); // las 10 respuestas apuntan al mismo PDF/hash único.
+
+    const reportsInDb = await prisma.eventAuditReport.count({ where: { eventId: event.id } });
+    expect(reportsInDb).toBe(1); // exactamente una fila, sin importar cuántas requests dispararon la generación.
+  });
 });
