@@ -44,4 +44,14 @@ describe("AppShell", () => {
     renderWithRole("OPERATOR");
     expect(screen.getByRole("link", { name: "Revisión de pagos" })).toHaveAttribute("href", "/pagos/revision");
   });
+
+  it("muestra el link a Soporte para SUPER_ADMIN, apuntando a /support-channels", () => {
+    renderWithRole("SUPER_ADMIN");
+    expect(screen.getByRole("link", { name: "Soporte" })).toHaveAttribute("href", "/support-channels");
+  });
+
+  it("no muestra el link a Soporte para OPERATOR", () => {
+    renderWithRole("OPERATOR");
+    expect(screen.queryByRole("link", { name: "Soporte" })).not.toBeInTheDocument();
+  });
 });

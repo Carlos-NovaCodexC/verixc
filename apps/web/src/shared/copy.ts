@@ -57,6 +57,7 @@ export const copy = {
     usersLink: "Usuarios",
     campaignsLink: "Campañas",
     paymentsReviewLink: "Revisión de pagos",
+    supportChannelsLink: "Soporte",
     logout: "Cerrar sesión",
   },
   dashboard: {
@@ -254,5 +255,17 @@ export const copy = {
     stepUpRateLimited: "Demasiados intentos, espera un minuto e intenta de nuevo.",
     stepUpGenericError: "Ocurrió un error, intenta de nuevo.",
     deliveredSummary: (wallet: string, txHash: string) => `Entregado a ${wallet} — tx: ${txHash}`,
+  },
+  support: {
+    title: "Canales de soporte",
+    typeLabel: "Tipo",
+    handleLabel: "Número / usuario",
+    createButton: "Agregar canal",
+    activateButton: "Activar",
+    deactivateButton: "Desactivar",
+    deleteButton: "Eliminar",
+    deleteConfirm: "¿Eliminar este canal de soporte? Esta acción no se puede deshacer.",
+    activeBadge: "Activo",
+    typeNames: { WHATSAPP: "WhatsApp", TELEGRAM: "Telegram" } as Record<string, string>,
   },
 } as const;

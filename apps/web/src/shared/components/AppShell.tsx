@@ -27,6 +27,9 @@ export function AppShell({ children }: PropsWithChildren) {
               <Link to="/users" className="text-sm text-text-secondary hover:text-text-primary">
                 {copy.shell.usersLink}
               </Link>
+              <Link to="/support-channels" className="text-sm text-text-secondary hover:text-text-primary">
+                {copy.shell.supportChannelsLink}
+              </Link>
             </>
           )}
           {(role === "SUPER_ADMIN" || role === "OPERATOR") && (

@@ -5,6 +5,7 @@ import { EnrollTotpScreen } from "../features/auth/screens/EnrollTotpScreen";
 import { VerifyTotpScreen } from "../features/auth/screens/VerifyTotpScreen";
 import { RequireRole } from "../features/users/RequireRole";
 import { UsersScreen } from "../features/users/UsersScreen";
+import { SupportChannelsScreen } from "../features/support/SupportChannelsScreen";
 import { CampaignsListScreen } from "../features/campaigns/CampaignsListScreen";
 import { CampaignFormScreen } from "../features/campaigns/CampaignFormScreen";
 import { CampaignDetailScreen } from "../features/campaigns/CampaignDetailScreen";
@@ -32,6 +33,14 @@ function AuthenticatedRoutes() {
           element={
             <RequireRole role="SUPER_ADMIN">
               <UsersScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/support-channels"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <SupportChannelsScreen />
             </RequireRole>
           }
         />
