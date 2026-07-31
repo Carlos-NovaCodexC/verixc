@@ -3,8 +3,23 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { apiFetch, ApiError } from "../../shared/api/http-client";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
+import { Input } from "../../shared/components/ui/input";
+import { Label } from "../../shared/components/ui/label";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "./PublicShell";
+
+const STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger" | "neutral"> = {
+  RESERVADA: "neutral",
+  PAGO_EN_VERIFICACION: "warning",
+  APROBADA: "success",
+  RECHAZADA: "danger",
+  EXPIRADA: "danger",
+  CANCELADA: "danger",
+  REQUIERE_REVISION: "warning",
+};
 
 type OrderStatus =
   | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION";
@@ -152,21 +167,25 @@ export function OrderConfirmationScreen() {
 
   return (
     <PublicShell>
-      <h1 className="mb-2 text-xl font-bold text-text-primary">
-        {copy.orders.statusLabel}: {copy.orders.statusNames[order.status]}
-      </h1>
-
-      {remainingSeconds !== null && (
-        <p className="mb-4 text-text-secondary">
-          {copy.orders.expiresInLabel(Math.floor(remainingSeconds / 60), remainingSeconds % 60)}
-        </p>
-      )}
-
-      <p className="mb-2 text-text-primary">
-        {copy.orders.quantityLabel}: {order.quantity} — {copy.orders.totalLabel}: {order.totalValue.toFixed(2)} {order.currency}
-      </p>
-
-      <p className="mb-4 text-text-secondary">{order.numbers.map((n) => n.number).join(", ")}</p>
+      <Card className="mb-6 max-w-lg">
+        <CardHeader>
+          <div className="flex items-center gap-2">
+            <CardTitle>{copy.orders.statusLabel}</CardTitle>
+            <Badge variant={STATUS_BADGE_VARIANT[order.status]}>{copy.orders.statusNames[order.status]}</Badge>
+          </div>
+          {remainingSeconds !== null && (
+            <p className="text-text-secondary">
+              {copy.orders.expiresInLabel(Math.floor(remainingSeconds / 60), remainingSeconds % 60)}
+            </p>
+          )}
+        </CardHeader>
+        <CardContent className="space-y-2 pt-0">
+          <p className="text-text-primary">
+            {copy.orders.quantityLabel}: {order.quantity} — {copy.orders.totalLabel}: {order.totalValue.toFixed(2)} {order.currency}
+          </p>
+          <p className="text-text-secondary">{order.numbers.map((n) => n.number).join(", ")}</p>
+        </CardContent>
+      </Card>
 
       {isExcess && <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">{copy.payments.excessNotice}</p>}
 
@@ -191,53 +210,48 @@ export function OrderConfirmationScreen() {
       )}
 
       {showHashForm && receivingWalletAddress && (
-        <div className="mb-6 max-w-lg rounded-card bg-surface-secondary p-4">
-          <h2 className="mb-3 text-lg font-bold text-text-primary">{copy.payments.howToPayTitle}</h2>
+        <Card className="mb-6 max-w-lg">
+          <CardHeader>
+            <CardTitle>{copy.payments.howToPayTitle}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4 pt-0">
+            <div>
+              <p className="mb-1 text-sm text-text-secondary">{copy.payments.amountToPayLabel}</p>
+              <p className="text-lg font-semibold text-text-primary">
+                {order.totalValue} {copy.payments.currencyNetworkNames[order.currency] ?? order.currency}
+              </p>
+            </div>
 
-          <p className="mb-1 text-sm text-text-secondary">{copy.payments.amountToPayLabel}</p>
-          <p className="mb-4 text-lg font-semibold text-text-primary">
-            {order.totalValue} {copy.payments.currencyNetworkNames[order.currency] ?? order.currency}
-          </p>
+            <div>
+              <p className="mb-1 text-sm text-text-secondary">{copy.payments.receivingWalletLabel}</p>
+              <div className="flex items-center gap-2">
+                <p className="break-all text-sm text-text-primary">{receivingWalletAddress}</p>
+                <Button type="button" variant="secondary" size="sm" onClick={handleCopyAddress} className="shrink-0">
+                  {addressCopied ? copy.payments.addressCopied : copy.payments.copyAddressButton}
+                </Button>
+              </div>
+            </div>
 
-          <p className="mb-1 text-sm text-text-secondary">{copy.payments.receivingWalletLabel}</p>
-          <div className="mb-4 flex items-center gap-2">
-            <p className="break-all text-sm text-text-primary">{receivingWalletAddress}</p>
-            <button
-              type="button"
-              onClick={handleCopyAddress}
-              className="shrink-0 rounded border border-white/10 px-3 py-1 text-sm text-text-primary"
-            >
-              {addressCopied ? copy.payments.addressCopied : copy.payments.copyAddressButton}
-            </button>
-          </div>
-
-          {qrDataUrl && <img src={qrDataUrl} alt={copy.payments.qrAlt} className="mx-auto h-40 w-40" />}
-        </div>
+            {qrDataUrl && <img src={qrDataUrl} alt={copy.payments.qrAlt} className="mx-auto h-40 w-40" />}
+          </CardContent>
+        </Card>
       )}
 
       {showHashForm && (
-        <form onSubmit={handleSubmit} className="max-w-lg space-y-4">
-          <div>
-            <label className="mb-1 block text-sm text-text-secondary" htmlFor="txHash">
-              {copy.payments.txHashLabel}
-            </label>
-            <input
-              id="txHash"
-              value={txHash}
-              onChange={(e) => setTxHash(e.target.value)}
-              className="w-full rounded border border-white/10 bg-surface-secondary px-3 py-2 text-text-primary"
-              required
-            />
-          </div>
-          {submitError && <p className="text-sm text-warning">{submitError}</p>}
-          <button
-            type="submit"
-            disabled={submitPaymentMutation.isPending}
-            className="w-full rounded bg-brand-gradient py-2 font-semibold text-white"
-          >
-            {submitPaymentMutation.isPending ? copy.payments.submitting : copy.payments.submitButton}
-          </button>
-        </form>
+        <Card className="max-w-lg">
+          <CardContent className="pt-6">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <Label htmlFor="txHash">{copy.payments.txHashLabel}</Label>
+                <Input id="txHash" value={txHash} onChange={(e) => setTxHash(e.target.value)} required />
+              </div>
+              {submitError && <p className="text-sm text-warning">{submitError}</p>}
+              <Button type="submit" disabled={submitPaymentMutation.isPending} className="w-full">
+                {submitPaymentMutation.isPending ? copy.payments.submitting : copy.payments.submitButton}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
       )}
     </PublicShell>
   );
