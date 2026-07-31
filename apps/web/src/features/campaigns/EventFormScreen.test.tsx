@@ -337,4 +337,36 @@ describe("EventFormScreen", () => {
     renderScreen("/campaigns/c1/events/e1/edit");
     await waitFor(() => expect(screen.getByLabelText(/wallet receptora/i)).toBeEnabled());
   });
+
+  it("preserva eventDate al editar y guardar sin tocar fecha/hora (round-trip UTC -> campos -> UTC)", async () => {
+    const originalEventDate = "2026-07-31T08:00:00.000Z";
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1/events/e1" && !options) {
+        return Promise.resolve({
+          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
+          eventDate: originalEventDate, selectionMethod: "BLOCKCHAIN", digitCount: 3,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+        });
+      }
+      if (path === "/campaigns/c1/events/e1" && options?.method === "PATCH") {
+        return Promise.resolve({ id: "e1", campaignId: "c1" });
+      }
+      throw new Error(`ruta no mockeada: ${path}`);
+    });
+    renderScreen("/campaigns/c1/events/e1/edit");
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByLabelText(/^nombre$/i)).toHaveValue("Evento 1"));
+    await user.click(screen.getByRole("button", { name: /^guardar$/i }));
+
+    await waitFor(() =>
+      expect(apiFetch).toHaveBeenCalledWith(
+        "/campaigns/c1/events/e1",
+        expect.objectContaining({
+          method: "PATCH",
+          body: expect.stringContaining(`"eventDate":"${originalEventDate}"`),
+        }),
+      ),
+    );
+  });
 });

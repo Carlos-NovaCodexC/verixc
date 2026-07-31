@@ -9,6 +9,22 @@ import { AppShell } from "../../shared/components/AppShell";
 type SelectionMethod = "BLOCKCHAIN" | "LOTTERY";
 const MAX_BUYERS_PRESETS = ["1", "2", "3", "5", "10"] as const;
 
+// El valor que llega de la API está en UTC. Los <input type="date"> / <input
+// type="time"> no tienen noción de zona horaria — lo que el usuario ve y
+// edita es siempre hora LOCAL del navegador. Si se precargaran los dígitos
+// crudos de UTC tal cual, cada guardado (incluso sin tocar fecha/hora)
+// reinterpretaría esos dígitos como locales y los convertiría a UTC de
+// nuevo, desplazando eventDate por el offset de zona horaria en cada
+// edición — bug real encontrado en el checkpoint manual de Módulo 5.
+function toLocalDateTimeParts(isoString: string): { date: string; time: string } {
+  const d = new Date(isoString);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return {
+    date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+    time: `${pad(d.getHours())}:${pad(d.getMinutes())}`,
+  };
+}
+
 interface Event {
   id: string;
   campaignId: string;
@@ -59,8 +75,9 @@ export function EventFormScreen() {
       const event = eventQuery.data;
       setName(event.name);
       setPrizeDescription(event.prizeDescription);
-      setEventDate(event.eventDate.slice(0, 10));
-      setEventTime(event.eventDate.slice(11, 16));
+      const { date, time } = toLocalDateTimeParts(event.eventDate);
+      setEventDate(date);
+      setEventTime(time);
       setSelectionMethod(event.selectionMethod);
       setDigitCount(event.digitCount);
       setNumberPrice(event.numberPrice);
