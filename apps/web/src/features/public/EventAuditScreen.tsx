@@ -2,6 +2,10 @@ import { FormEvent, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
+import { Badge } from "../../shared/components/ui/badge";
+import { Button } from "../../shared/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
+import { Label } from "../../shared/components/ui/label";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "./PublicShell";
 
@@ -80,29 +84,43 @@ export function EventAuditScreen() {
       </p>
 
       {data.pdfReport && (
-        <div className="mb-6 rounded bg-surface-secondary p-3 text-sm">
-          <a href={data.pdfReport.pdfUrl} className="text-brand-primary" target="_blank" rel="noreferrer">
-            {copy.publicAudit.downloadPdfButton}
-          </a>
-          <p className="mt-1 text-xs text-text-secondary">{copy.publicAudit.pdfHashLabel}: <span>{data.pdfReport.pdfSha256}</span></p>
-        </div>
+        <Card className="mb-6">
+          <CardContent className="space-y-1 pt-6 text-sm">
+            <a href={data.pdfReport.pdfUrl} className="text-brand-primary" target="_blank" rel="noreferrer">
+              {copy.publicAudit.downloadPdfButton}
+            </a>
+            <p className="text-xs text-text-secondary">
+              {copy.publicAudit.pdfHashLabel}: <span className="font-mono text-text-primary">{data.pdfReport.pdfSha256}</span>
+            </p>
+          </CardContent>
+        </Card>
       )}
 
       <h2 className="mb-2 text-sm font-semibold text-text-secondary">{copy.publicAudit.walletsTitle}</h2>
       <ul className="mb-6 space-y-1">
         {data.wallets.map((w) => (
-          <li key={w.address} className="text-xs text-text-secondary">
-            {w.address}{w.isActive && <span> — {copy.publicAudit.walletActiveBadge}</span>}
+          <li key={w.address} className="flex items-center gap-2 font-mono text-xs text-text-secondary">
+            {w.address}
+            {w.isActive && <Badge variant="success">{copy.publicAudit.walletActiveBadge}</Badge>}
           </li>
         ))}
       </ul>
 
       {data.draw && (
-        <div className="mb-6 space-y-1 text-sm text-text-secondary">
-          <p>{copy.publicAudit.formulaLabel}: {data.draw.formulaDescription}</p>
-          {data.draw.blockNumber && <p>{copy.publicAudit.blockLabel}: {data.draw.blockNumber} ({data.draw.blockHash})</p>}
-          {data.draw.winningNumber && <p>{copy.publicAudit.resultLabel}: {data.draw.winningNumber}</p>}
-        </div>
+        <Card className="mb-6">
+          <CardContent className="space-y-1 pt-6 text-sm text-text-secondary">
+            <p>{copy.publicAudit.formulaLabel}: <span className="font-mono">{data.draw.formulaDescription}</span></p>
+            {data.draw.blockNumber && (
+              <p>
+                {copy.publicAudit.blockLabel}: <span className="font-mono">{data.draw.blockNumber}</span>{" "}
+                (<span className="font-mono">{data.draw.blockHash}</span>)
+              </p>
+            )}
+            {data.draw.winningNumber && (
+              <p>{copy.publicAudit.resultLabel}: <span className="font-mono text-base text-text-primary">{data.draw.winningNumber}</span></p>
+            )}
+          </CardContent>
+        </Card>
       )}
 
       {data.attemptHistory.length > 0 && (
@@ -110,41 +128,54 @@ export function EventAuditScreen() {
           <h2 className="mb-2 text-sm font-semibold text-text-secondary">{copy.publicAudit.attemptHistoryTitle}</h2>
           <ul className="space-y-1">
             {data.attemptHistory.map((entry, index) => (
-              <li key={index} className="text-xs text-text-secondary">{entry.action} — {new Date(entry.createdAt).toLocaleString()}</li>
+              <li key={index} className="flex items-center gap-2 text-xs text-text-secondary">
+                <Badge variant="neutral">{entry.action}</Badge>
+                {new Date(entry.createdAt).toLocaleString()}
+              </li>
             ))}
           </ul>
         </div>
       )}
 
       {data.winner && (
-        <div className="mb-6">
-          <h2 className="mb-2 text-sm font-semibold text-text-secondary">{copy.publicAudit.winnerTitle}</h2>
-          <p className="text-sm text-text-primary"><span>{data.winner.publicName}</span> — {data.winner.numbers.join(", ")}</p>
-          <p className="text-xs text-text-secondary">
-            {data.winner.prizeDelivery
-              ? copy.publicAudit.deliveredSummary(data.winner.prizeDelivery.destinationWallet, data.winner.prizeDelivery.deliveryTxHash)
-              : copy.publicAudit.deliveryPendingNote}
-          </p>
-        </div>
+        <Card className="mb-6">
+          <CardHeader>
+            <CardTitle className="text-sm">{copy.publicAudit.winnerTitle}</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-1 pt-0">
+            <p className="text-sm text-text-primary"><span>{data.winner.publicName}</span> — {data.winner.numbers.join(", ")}</p>
+            <p className="text-xs text-text-secondary">
+              {data.winner.prizeDelivery
+                ? copy.publicAudit.deliveredSummary(data.winner.prizeDelivery.destinationWallet, data.winner.prizeDelivery.deliveryTxHash)
+                : copy.publicAudit.deliveryPendingNote}
+            </p>
+          </CardContent>
+        </Card>
       )}
 
-      <h2 className="mb-2 text-sm font-semibold text-text-secondary">{copy.publicAudit.verifyTitle}</h2>
-      <form onSubmit={handleVerify} className="space-y-2">
-        <label className="block text-xs text-text-secondary" htmlFor="verifyFile">{copy.publicAudit.verifyFileLabel}</label>
-        <input
-          id="verifyFile" type="file" accept="application/pdf"
-          onChange={(e) => setVerifyFile(e.target.files?.[0] ?? null)}
-          className="text-sm text-text-secondary"
-        />
-        <button type="submit" className="rounded bg-brand-gradient px-4 py-2 text-sm font-semibold text-white">
-          {copy.publicAudit.verifyButton}
-        </button>
-      </form>
-      {verifyMutation.data && (
-        <p className="mt-2 text-sm text-text-primary">
-          {verifyMutation.data.authentic ? copy.publicAudit.verifyAuthenticResult : copy.publicAudit.verifyNotAuthenticResult}
-        </p>
-      )}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">{copy.publicAudit.verifyTitle}</CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <form onSubmit={handleVerify} className="space-y-2">
+            <Label htmlFor="verifyFile" className="text-xs">{copy.publicAudit.verifyFileLabel}</Label>
+            <input
+              id="verifyFile" type="file" accept="application/pdf"
+              onChange={(e) => setVerifyFile(e.target.files?.[0] ?? null)}
+              className="block text-sm text-text-secondary"
+            />
+            <Button type="submit" size="sm">
+              {copy.publicAudit.verifyButton}
+            </Button>
+          </form>
+          {verifyMutation.data && (
+            <p className="mt-2 text-sm text-text-primary">
+              {verifyMutation.data.authentic ? copy.publicAudit.verifyAuthenticResult : copy.publicAudit.verifyNotAuthenticResult}
+            </p>
+          )}
+        </CardContent>
+      </Card>
     </PublicShell>
   );
 }
