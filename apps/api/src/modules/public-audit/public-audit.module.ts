@@ -5,6 +5,8 @@ import { LocalAuditPdfStorageService } from "./infrastructure/local-audit-pdf-st
 import { PUBLIC_AUDIT_DATA_REPOSITORY } from "./domain/public-audit-data.repository";
 import { PrismaPublicAuditDataRepository } from "./infrastructure/prisma-public-audit-data.repository";
 import { GetOrGenerateEventAuditReportUseCase } from "./application/get-or-generate-event-audit-report.use-case";
+import { DRAW_ATTEMPT_HISTORY_REPOSITORY } from "./domain/draw-attempt-history";
+import { PrismaDrawAttemptHistoryRepository } from "./infrastructure/prisma-draw-attempt-history.repository";
 
 @Module({
   imports: [],
@@ -12,6 +14,7 @@ import { GetOrGenerateEventAuditReportUseCase } from "./application/get-or-gener
   providers: [
     { provide: EVENT_AUDIT_REPORT_REPOSITORY, useClass: PrismaEventAuditReportRepository },
     { provide: PUBLIC_AUDIT_DATA_REPOSITORY, useClass: PrismaPublicAuditDataRepository },
+    { provide: DRAW_ATTEMPT_HISTORY_REPOSITORY, useClass: PrismaDrawAttemptHistoryRepository },
     LocalAuditPdfStorageService,
     GetOrGenerateEventAuditReportUseCase,
   ],
