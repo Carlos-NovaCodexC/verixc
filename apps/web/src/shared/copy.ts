@@ -292,4 +292,26 @@ export const copy = {
     verifyAuthenticResult: "Documento auténtico — coincide con el PDF oficial de este evento.",
     verifyNotAuthenticResult: "Este documento no coincide con ningún PDF oficial conocido.",
   },
+  landing: {
+    heroTitle: "VERIXC",
+    heroSubtitle: "Campañas promocionales verificables con blockchain",
+    heroTagline: "Cada resultado puede ser verificado por ti mismo.",
+    heroCta: "Ver campañas",
+    howItWorksTitle: "¿Cómo funciona?",
+    howItWorksSteps: [
+      "Selecciona tus números.",
+      "Realiza tu pago.",
+      "El sistema verifica tu transacción.",
+      "Participas automáticamente.",
+      "El resultado se genera mediante blockchain o lotería oficial.",
+    ],
+    transparencyTitle: "Transparencia",
+    transparencyItems: [
+      "Blockchain verificable.",
+      "Loterías oficiales.",
+      "Auditoría pública.",
+      "PDF verificable.",
+      "Hash SHA256.",
+    ],
+  },
 } as const;
