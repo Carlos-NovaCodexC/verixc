@@ -8,6 +8,7 @@ import { GetOrGenerateEventAuditReportUseCase } from "./application/get-or-gener
 import { DRAW_ATTEMPT_HISTORY_REPOSITORY } from "./domain/draw-attempt-history";
 import { PrismaDrawAttemptHistoryRepository } from "./infrastructure/prisma-draw-attempt-history.repository";
 import { GetEventAuditDataUseCase } from "./application/get-event-audit-data.use-case";
+import { VerifyPdfIntegrityUseCase } from "./application/verify-pdf-integrity.use-case";
 import { PublicAuditController } from "./presentation/public-audit.controller";
 
 @Module({
@@ -20,6 +21,7 @@ import { PublicAuditController } from "./presentation/public-audit.controller";
     LocalAuditPdfStorageService,
     GetOrGenerateEventAuditReportUseCase,
     GetEventAuditDataUseCase,
+    VerifyPdfIntegrityUseCase,
   ],
 })
 export class PublicAuditModule {}

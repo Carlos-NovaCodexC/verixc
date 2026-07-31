@@ -1,5 +1,7 @@
+import { join } from "path";
 import { Test } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
+import { NestExpressApplication } from "@nestjs/platform-express";
 import request from "supertest";
 import { AppModule } from "../../../app.module";
 import { PrismaService } from "../../../core/prisma/prisma.service";
@@ -129,5 +131,120 @@ describe("PublicAuditController — GET /public/audit/events/:eventId (e2e)", ()
 
     const reportsInDb = await prisma.eventAuditReport.count({ where: { eventId: event.id } });
     expect(reportsInDb).toBe(1); // exactamente una fila, sin importar cuántas requests dispararon la generación.
+  });
+});
+
+describe("PublicAuditController — POST /public/audit/verify-pdf (e2e)", () => {
+  let app: NestExpressApplication;
+  let prisma: PrismaService;
+  const createdCampaignIds: string[] = [];
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication<NestExpressApplication>();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    // main.ts registra useStaticAssets en bootstrap(), pero este test construye
+    // su propia instancia de Nest directamente desde AppModule sin pasar por
+    // bootstrap() — hay que replicarlo aquí o /uploads/... nunca se sirve.
+    app.useStaticAssets(join(process.cwd(), process.env.UPLOADS_DIR ?? "uploads"), { prefix: "/uploads" });
+    await app.init();
+    prisma = moduleRef.get(PrismaService);
+  });
+
+  afterAll(async () => {
+    const events = await prisma.event.findMany({ where: { campaignId: { in: createdCampaignIds } }, select: { id: true } });
+    const eventIds = events.map((e) => e.id);
+    const draws = await prisma.eventDraw.findMany({ where: { eventId: { in: eventIds } }, select: { id: true } });
+    await prisma.eventDrawWinner.deleteMany({ where: { eventDrawId: { in: draws.map((d) => d.id) } } }).catch(() => undefined);
+    await prisma.eventAuditReport.deleteMany({ where: { eventId: { in: eventIds } } }).catch(() => undefined);
+    await prisma.order.deleteMany({ where: { eventId: { in: eventIds } } }).catch(() => undefined);
+    await prisma.campaign.deleteMany({ where: { id: { in: createdCampaignIds } } }).catch(() => undefined);
+    await app.close();
+  });
+
+  it("archivo vacío: responde 400 antes de intentar ninguna búsqueda", async () => {
+    const res = await request(app.getHttpServer())
+      .post("/public/audit/verify-pdf")
+      .attach("file", Buffer.alloc(0), "vacio.pdf");
+
+    expect(res.status).toBe(400);
+  });
+
+  it("flujo real: el PDF oficial recién generado se reporta auténtico; un byte alterado se reporta no auténtico", async () => {
+    const campaign = await prisma.campaign.create({
+      data: { name: `Campaña verify-pdf e2e ${Date.now()}`, description: "desc", currency: "USDT_BEP20", rules: "reglas" },
+    });
+    createdCampaignIds.push(campaign.id);
+    const event = await prisma.event.create({
+      data: {
+        campaignId: campaign.id, name: "Evento verify-pdf", prizeDescription: "100 USDT",
+        eventDate: new Date(Date.now() - 60_000), selectionMethod: "BLOCKCHAIN", digitCount: 2,
+        maxBuyersPerNumber: 1, numberPrice: 1, salesCutoffMinutes: 0, status: "ACTIVA",
+      },
+    });
+    await prisma.order.create({
+      data: {
+        eventId: event.id, publicName: "Vera Ificada", whatsapp: "+50688881234", quantity: 1, unitPrice: 1, totalValue: 1,
+        currency: "USDT_BEP20", status: "APROBADA", expiresAt: new Date(Date.now() + 15 * 60_000),
+        createdAt: new Date(Date.now() - 2 * 60_000),
+        numbers: { create: [{ eventId: event.id, number: 9 }] },
+      },
+    });
+
+    const auditRes = await request(app.getHttpServer()).get(`/public/audit/events/${event.id}`);
+    expect(auditRes.body.pdfReportStatus).toBe("disponible");
+    const pdfUrl: string = auditRes.body.pdfReport.pdfUrl;
+
+    const pdfBytesRes = await request(app.getHttpServer()).get(pdfUrl).buffer(true).parse((res, callback) => {
+      const chunks: Buffer[] = [];
+      res.on("data", (chunk: Buffer) => chunks.push(chunk));
+      res.on("end", () => callback(null, Buffer.concat(chunks)));
+    });
+    expect(pdfBytesRes.status).toBe(200);
+    const realPdfBuffer: Buffer = pdfBytesRes.body;
+    expect(realPdfBuffer.length).toBeGreaterThan(0);
+
+    const authenticRes = await request(app.getHttpServer())
+      .post("/public/audit/verify-pdf")
+      .attach("file", realPdfBuffer, "oficial.pdf");
+    expect(authenticRes.status).toBe(201);
+    expect(authenticRes.body).toMatchObject({ authentic: true, eventId: event.id, participantCount: 1 });
+
+    const tampered = Buffer.from(realPdfBuffer);
+    tampered[tampered.length - 1] = tampered[tampered.length - 1] ^ 0xff;
+    const tamperedRes = await request(app.getHttpServer())
+      .post("/public/audit/verify-pdf")
+      .attach("file", tampered, "alterado.pdf");
+    expect(tamperedRes.status).toBe(201);
+    expect(tamperedRes.body).toEqual({ authentic: false });
+  });
+});
+
+describe("Rate limiting en POST /public/audit/verify-pdf (e2e)", () => {
+  let app: INestApplication;
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    app = moduleRef.createNestApplication();
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    await app.init();
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  it("responde 429 al cuarto intento en la misma ventana de 300s", async () => {
+    const attempt = () =>
+      request(app.getHttpServer())
+        .post("/public/audit/verify-pdf")
+        .attach("file", Buffer.from("contenido cualquiera para agotar la cuota"), "cualquiera.pdf");
+
+    for (let i = 0; i < 3; i++) {
+      const res = await attempt();
+      expect(res.status).toBe(201);
+    }
+    const fourth = await attempt();
+    expect(fourth.status).toBe(429);
   });
 });
