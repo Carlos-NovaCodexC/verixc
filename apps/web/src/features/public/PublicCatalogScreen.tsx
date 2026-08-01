@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { Ticket } from "lucide-react";
 import { Link } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { Badge } from "../../shared/components/ui/badge";
@@ -27,8 +28,11 @@ export function PublicCatalogScreen() {
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {campaignsQuery.data?.map((campaign) => (
-          <Link key={campaign.id} to={`/participar/${campaign.id}`}>
-            <Card className="transition-colors hover:border-brand-primary">
+          <Link key={campaign.id} to={`/participar/${campaign.id}`} className="h-full">
+            <Card className="h-full overflow-hidden transition-transform hover:-translate-y-0.5 hover:border-brand-primary">
+              <div className="flex h-28 items-center justify-center bg-brand-gradient">
+                <Ticket className="h-10 w-10 text-white/90" aria-hidden="true" />
+              </div>
               <CardHeader>
                 <CardTitle>{campaign.name}</CardTitle>
                 <Badge variant="neutral">

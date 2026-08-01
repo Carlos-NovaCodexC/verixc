@@ -1,5 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { AlertTriangle, CheckCircle2, Clock, Send, Wallet, XCircle } from "lucide-react";
 import { useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { apiFetch, ApiError } from "../../shared/api/http-client";
@@ -19,6 +20,23 @@ const STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger"
   EXPIRADA: "danger",
   CANCELADA: "danger",
   REQUIERE_REVISION: "warning",
+};
+
+const STATUS_ICON: Record<OrderStatus, typeof Clock> = {
+  RESERVADA: Clock,
+  PAGO_EN_VERIFICACION: Clock,
+  APROBADA: CheckCircle2,
+  RECHAZADA: XCircle,
+  EXPIRADA: XCircle,
+  CANCELADA: XCircle,
+  REQUIERE_REVISION: AlertTriangle,
+};
+
+const STATUS_ICON_COLOR: Record<"success" | "warning" | "danger" | "neutral", string> = {
+  success: "bg-success/15 text-success",
+  warning: "bg-warning/15 text-warning",
+  danger: "bg-danger/15 text-danger",
+  neutral: "bg-surface-secondary text-text-secondary",
 };
 
 type OrderStatus =
@@ -164,12 +182,16 @@ export function OrderConfirmationScreen() {
   const showHashForm = HASH_SUBMISSION_STATUSES.includes(order.status);
   const isExcess =
     order.status === "APROBADA" && paymentStatus?.paymentAmountReceived != null && paymentStatus.paymentAmountReceived > order.totalValue;
+  const StatusIcon = STATUS_ICON[order.status];
 
   return (
     <PublicShell>
       <Card className="mb-6 max-w-lg">
         <CardHeader>
           <div className="flex items-center gap-2">
+            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${STATUS_ICON_COLOR[STATUS_BADGE_VARIANT[order.status]]}`}>
+              <StatusIcon className="h-4 w-4" aria-hidden="true" />
+            </div>
             <CardTitle>{copy.orders.statusLabel}</CardTitle>
             <Badge variant={STATUS_BADGE_VARIANT[order.status]}>{copy.orders.statusNames[order.status]}</Badge>
           </div>
@@ -187,32 +209,48 @@ export function OrderConfirmationScreen() {
         </CardContent>
       </Card>
 
-      {isExcess && <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">{copy.payments.excessNotice}</p>}
+      {isExcess && (
+        <p className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{copy.payments.excessNotice}</span>
+        </p>
+      )}
 
       {order.status === "REQUIERE_REVISION" && (
-        <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">
-          {resolveStatusMessage(
-            paymentStatus?.staffReviewNote,
-            paymentStatus?.paymentRejectionReason,
-            copy.payments.requiresReviewMessage,
-          )}
+        <p className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            {resolveStatusMessage(
+              paymentStatus?.staffReviewNote,
+              paymentStatus?.paymentRejectionReason,
+              copy.payments.requiresReviewMessage,
+            )}
+          </span>
         </p>
       )}
 
       {order.status === "RECHAZADA" && (
-        <p className="mb-4 rounded bg-surface-secondary p-3 text-sm text-warning">
-          {resolveStatusMessage(
-            paymentStatus?.staffReviewNote,
-            paymentStatus?.paymentRejectionReason,
-            copy.payments.rejectedGenericMessage,
-          )}
+        <p className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>
+            {resolveStatusMessage(
+              paymentStatus?.staffReviewNote,
+              paymentStatus?.paymentRejectionReason,
+              copy.payments.rejectedGenericMessage,
+            )}
+          </span>
         </p>
       )}
 
       {showHashForm && receivingWalletAddress && (
         <Card className="mb-6 max-w-lg">
           <CardHeader>
-            <CardTitle>{copy.payments.howToPayTitle}</CardTitle>
+            <div className="flex items-center gap-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-primary/15 text-brand-primary">
+                <Wallet className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <CardTitle>{copy.payments.howToPayTitle}</CardTitle>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4 pt-0">
             <div>
@@ -232,7 +270,11 @@ export function OrderConfirmationScreen() {
               </div>
             </div>
 
-            {qrDataUrl && <img src={qrDataUrl} alt={copy.payments.qrAlt} className="mx-auto h-40 w-40" />}
+            {qrDataUrl && (
+              <div className="mx-auto w-fit rounded-card border border-white/10 bg-white p-3">
+                <img src={qrDataUrl} alt={copy.payments.qrAlt} className="h-40 w-40" />
+              </div>
+            )}
           </CardContent>
         </Card>
       )}
@@ -242,7 +284,10 @@ export function OrderConfirmationScreen() {
           <CardContent className="pt-6">
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
-                <Label htmlFor="txHash">{copy.payments.txHashLabel}</Label>
+                <div className="mb-1 flex items-center gap-2">
+                  <Send className="h-4 w-4 text-brand-primary" aria-hidden="true" />
+                  <Label htmlFor="txHash">{copy.payments.txHashLabel}</Label>
+                </div>
                 <Input id="txHash" value={txHash} onChange={(e) => setTxHash(e.target.value)} required />
               </div>
               {submitError && <p className="text-sm text-warning">{submitError}</p>}

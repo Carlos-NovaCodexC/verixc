@@ -1,5 +1,6 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Blocks, FileCheck2, FileDown, ShieldCheck, Trophy, Wallet } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { API_URL, apiFetch } from "../../shared/api/http-client";
 import { Badge } from "../../shared/components/ui/badge";
@@ -71,7 +72,10 @@ export function EventAuditScreen() {
 
   return (
     <PublicShell>
-      <h1 className="mb-2 text-xl font-bold text-text-primary">{copy.publicAudit.title}</h1>
+      <div className="mb-2 flex items-center gap-2">
+        <ShieldCheck className="h-5 w-5 text-brand-primary" aria-hidden="true" />
+        <h1 className="text-xl font-bold text-text-primary">{copy.publicAudit.title}</h1>
+      </div>
       <p className="mb-6 text-text-secondary">{data.campaignName} — {data.eventName}</p>
 
       {data.pdfReportStatus === "pendiente_cierre_ventas" && (
@@ -86,7 +90,8 @@ export function EventAuditScreen() {
       {data.pdfReport && (
         <Card className="mb-6">
           <CardContent className="space-y-1 pt-6 text-sm">
-            <a href={`${API_URL}${data.pdfReport.pdfUrl}`} className="text-brand-primary" target="_blank" rel="noreferrer">
+            <a href={`${API_URL}${data.pdfReport.pdfUrl}`} className="flex items-center gap-2 text-brand-primary" target="_blank" rel="noreferrer">
+              <FileDown className="h-4 w-4" aria-hidden="true" />
               {copy.publicAudit.downloadPdfButton}
             </a>
             <p className="text-xs text-text-secondary">
@@ -96,7 +101,9 @@ export function EventAuditScreen() {
         </Card>
       )}
 
-      <h2 className="mb-2 text-sm font-semibold text-text-secondary">{copy.publicAudit.walletsTitle}</h2>
+      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-text-secondary">
+        <Wallet className="h-4 w-4" aria-hidden="true" /> {copy.publicAudit.walletsTitle}
+      </h2>
       <ul className="mb-6 space-y-1">
         {data.wallets.map((w) => (
           <li key={w.address} className="flex items-center gap-2 font-mono text-xs text-text-secondary">
@@ -109,7 +116,10 @@ export function EventAuditScreen() {
       {data.draw && (
         <Card className="mb-6">
           <CardContent className="space-y-1 pt-6 text-sm text-text-secondary">
-            <p>{copy.publicAudit.formulaLabel}: <span className="font-mono">{data.draw.formulaDescription}</span></p>
+            <p className="flex items-start gap-2">
+              <Blocks className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
+              <span>{copy.publicAudit.formulaLabel}: <span className="font-mono">{data.draw.formulaDescription}</span></span>
+            </p>
             {data.draw.blockNumber && (
               <p>
                 {copy.publicAudit.blockLabel}: <span className="font-mono">{data.draw.blockNumber}</span>{" "}
@@ -140,7 +150,12 @@ export function EventAuditScreen() {
       {data.winner && (
         <Card className="mb-6">
           <CardHeader>
-            <CardTitle className="text-sm">{copy.publicAudit.winnerTitle}</CardTitle>
+            <div className="flex items-center gap-2">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-premium/15 text-brand-premium">
+                <Trophy className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <CardTitle className="text-sm">{copy.publicAudit.winnerTitle}</CardTitle>
+            </div>
           </CardHeader>
           <CardContent className="space-y-1 pt-0">
             <p className="text-sm text-text-primary"><span>{data.winner.publicName}</span> — {data.winner.numbers.join(", ")}</p>
@@ -155,7 +170,10 @@ export function EventAuditScreen() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">{copy.publicAudit.verifyTitle}</CardTitle>
+          <div className="flex items-center gap-2">
+            <FileCheck2 className="h-4 w-4 text-brand-primary" aria-hidden="true" />
+            <CardTitle className="text-sm">{copy.publicAudit.verifyTitle}</CardTitle>
+          </div>
         </CardHeader>
         <CardContent className="pt-0">
           <form onSubmit={handleVerify} className="space-y-2">
