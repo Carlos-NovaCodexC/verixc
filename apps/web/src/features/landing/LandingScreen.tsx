@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
-  Blocks, FileCheck2, FileSearch, Fingerprint, Hash, Landmark, ShieldCheck, Sparkles, Ticket, Wallet,
+  BadgeCheck, Blocks, FileCheck2, FileSearch, Fingerprint, Hash, Landmark, ShieldCheck, Sparkles, Ticket, Trophy, Wallet,
 } from "lucide-react";
 import { apiFetch } from "../../shared/api/http-client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../../shared/components/ui/accordion";
@@ -102,15 +102,19 @@ export function LandingScreen() {
         </div>
       </section>
 
-      <section className="mb-16">
+      <section className="mb-14">
         <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.activeCampaignsTitle}</h2>
         {campaignsQuery.data?.length === 0 && <p className="text-center text-text-secondary">{copy.landing.noActiveCampaigns}</p>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {campaignsQuery.data?.map((campaign) => (
             <Link key={campaign.id} to={`/participar/${campaign.id}`}>
-              <Card>
+              <Card className="h-full overflow-hidden transition-transform hover:-translate-y-0.5">
+                <div className="flex h-28 items-center justify-center bg-brand-gradient">
+                  <Ticket className="h-10 w-10 text-white/90" aria-hidden="true" />
+                </div>
                 <CardHeader>
                   <CardTitle>{campaign.name}</CardTitle>
+                  <p className="text-xs text-text-secondary">{copy.landing.eventCountLabel(campaign.eventCount)}</p>
                 </CardHeader>
               </Card>
             </Link>
@@ -118,19 +122,24 @@ export function LandingScreen() {
         </div>
       </section>
 
-      <section className="mb-16">
+      <section className="mb-20">
         <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.recentWinnersTitle}</h2>
         {recentWinnersQuery.data?.length === 0 && <p className="text-center text-text-secondary">{copy.landing.noRecentWinners}</p>}
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {recentWinnersQuery.data?.map((winner) => (
-            <Card key={winner.eventDrawWinnerId}>
-              <CardHeader>
-                <CardTitle>{winner.publicName}</CardTitle>
-                <p className="text-sm text-text-secondary">{winner.campaignName} — {winner.eventName}</p>
+            <Card key={winner.eventDrawWinnerId} className="transition-transform hover:-translate-y-0.5">
+              <CardHeader className="flex-row items-center gap-3 space-y-0">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-premium/15 text-brand-premium">
+                  <Trophy className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <CardTitle>{winner.publicName}</CardTitle>
+                  <p className="text-xs text-text-secondary">{winner.campaignName} — {winner.eventName}</p>
+                </div>
               </CardHeader>
-              <CardContent className="pt-0 text-sm text-text-secondary">
-                <p>{winner.prizeDescription}</p>
-                <p>{copy.landing.winnerNumbersLabel}: {winner.numbers.join(", ")}</p>
+              <CardContent className="pt-0">
+                <p className="text-2xl font-bold text-text-primary">{winner.prizeDescription}</p>
+                <p className="mt-1 text-sm text-text-secondary">{copy.landing.winnerNumbersLabel}: {winner.numbers.join(", ")}</p>
               </CardContent>
             </Card>
           ))}
@@ -138,23 +147,34 @@ export function LandingScreen() {
       </section>
 
       <section className="mb-16 text-center">
-        <h2 className="mb-4 text-2xl font-bold text-text-primary">{copy.landing.auditTitle}</h2>
-        <p className="mx-auto mb-6 max-w-xl text-text-secondary">{copy.landing.auditDescription}</p>
-        <Button asChild variant="secondary">
-          <Link to="/participar">{copy.landing.auditCta}</Link>
-        </Button>
+        <Card className="mx-auto max-w-2xl">
+          <CardContent className="pt-6">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-brand-primary/15 text-brand-primary">
+              <BadgeCheck className="h-6 w-6" aria-hidden="true" />
+            </div>
+            <h2 className="mb-4 text-2xl font-bold text-text-primary">{copy.landing.auditTitle}</h2>
+            <p className="mx-auto mb-6 max-w-xl text-text-secondary">{copy.landing.auditDescription}</p>
+            <Button asChild variant="secondary">
+              <Link to="/participar">{copy.landing.auditCta}</Link>
+            </Button>
+          </CardContent>
+        </Card>
       </section>
 
       <section>
         <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.faqTitle}</h2>
-        <Accordion type="single" collapsible className="mx-auto max-w-2xl">
-          {copy.landing.faqItems.map((item) => (
-            <AccordionItem key={item.question} value={item.question}>
-              <AccordionTrigger>{item.question}</AccordionTrigger>
-              <AccordionContent>{item.answer}</AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
+        <Card className="mx-auto max-w-2xl">
+          <CardContent className="pt-6">
+            <Accordion type="single" collapsible>
+              {copy.landing.faqItems.map((item) => (
+                <AccordionItem key={item.question} value={item.question}>
+                  <AccordionTrigger>{item.question}</AccordionTrigger>
+                  <AccordionContent>{item.answer}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </CardContent>
+        </Card>
       </section>
     </PublicShell>
   );

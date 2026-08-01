@@ -339,6 +339,7 @@ export const copy = {
     ],
     activeCampaignsTitle: "Campañas activas",
     noActiveCampaigns: "No hay campañas activas en este momento.",
+    eventCountLabel: (count: number) => `${count} evento${count === 1 ? "" : "s"}`,
     recentWinnersTitle: "Últimos ganadores",
     noRecentWinners: "Todavía no hay ganadores registrados.",
     winnerNumbersLabel: "Números ganadores",
