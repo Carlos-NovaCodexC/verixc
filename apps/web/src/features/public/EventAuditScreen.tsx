@@ -1,7 +1,7 @@
 import { FormEvent, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useParams } from "react-router-dom";
-import { apiFetch } from "../../shared/api/http-client";
+import { API_URL, apiFetch } from "../../shared/api/http-client";
 import { Badge } from "../../shared/components/ui/badge";
 import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
@@ -86,7 +86,7 @@ export function EventAuditScreen() {
       {data.pdfReport && (
         <Card className="mb-6">
           <CardContent className="space-y-1 pt-6 text-sm">
-            <a href={data.pdfReport.pdfUrl} className="text-brand-primary" target="_blank" rel="noreferrer">
+            <a href={`${API_URL}${data.pdfReport.pdfUrl}`} className="text-brand-primary" target="_blank" rel="noreferrer">
               {copy.publicAudit.downloadPdfButton}
             </a>
             <p className="text-xs text-text-secondary">

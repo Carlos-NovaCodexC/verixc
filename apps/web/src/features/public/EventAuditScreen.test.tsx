@@ -9,7 +9,7 @@ vi.mock("../../shared/api/http-client", async () => {
   return { ...actual, apiFetch: vi.fn() };
 });
 
-import { apiFetch } from "../../shared/api/http-client";
+import { API_URL, apiFetch } from "../../shared/api/http-client";
 import { copy } from "../../shared/copy";
 import { EventAuditScreen } from "./EventAuditScreen";
 
@@ -67,7 +67,10 @@ describe("EventAuditScreen", () => {
     renderScreen();
 
     await waitFor(() => expect(screen.getByText("a".repeat(64))).toBeInTheDocument());
-    expect(screen.getByRole("link", { name: copy.publicAudit.downloadPdfButton })).toHaveAttribute("href", "/uploads/events/e1/audit-reports/x.pdf");
+    expect(screen.getByRole("link", { name: copy.publicAudit.downloadPdfButton })).toHaveAttribute(
+      "href",
+      `${API_URL}/uploads/events/e1/audit-reports/x.pdf`,
+    );
     expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
     expect(screen.getByText(copy.publicAudit.deliveredSummary("0x1111111111111111111111111111111111111111", "0xdeliveryhash"))).toBeInTheDocument();
   });
