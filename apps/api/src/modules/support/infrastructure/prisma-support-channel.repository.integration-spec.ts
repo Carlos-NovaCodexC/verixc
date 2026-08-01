@@ -28,7 +28,7 @@ describe("PrismaSupportChannelRepository (integración)", () => {
     expect(all.map((c) => c.id)).toContain(created.id);
   });
 
-  it("activate desactiva atómicamente cualquier otro canal activo", async () => {
+  it("activate no afecta a otros canales — pueden quedar varios activos simultáneamente", async () => {
     const first = await repository.create({ type: "WHATSAPP", handle: "50688887777" });
     createdIds.push(first.id);
     const second = await repository.create({ type: "TELEGRAM", handle: "verixc_soporte" });
@@ -38,19 +38,25 @@ describe("PrismaSupportChannelRepository (integración)", () => {
     const secondActivated = await repository.activate(second.id);
 
     const firstReloaded = await repository.findById(first.id);
-    expect(firstReloaded!.isActive).toBe(false);
+    expect(firstReloaded!.isActive).toBe(true);
     expect(secondActivated.isActive).toBe(true);
     const activeCount = await prisma.supportChannel.count({ where: { isActive: true, id: { in: [first.id, second.id] } } });
-    expect(activeCount).toBe(1);
+    expect(activeCount).toBe(2);
   });
 
-  it("findActive devuelve null si ninguno está activo", async () => {
-    const channel = await repository.create({ type: "WHATSAPP", handle: "50699998888" });
-    createdIds.push(channel.id);
-    await repository.deactivate((await repository.activate(channel.id)).id);
+  it("listActive devuelve un arreglo vacío si ninguno está activo, y todos los activos cuando hay varios", async () => {
+    const first = await repository.create({ type: "WHATSAPP", handle: "50699998888" });
+    createdIds.push(first.id);
+    const second = await repository.create({ type: "TELEGRAM", handle: "verixc_soporte2" });
+    createdIds.push(second.id);
+    await repository.deactivate((await repository.activate(first.id)).id);
 
-    const active = await repository.findActive();
+    expect((await repository.listActive()).map((c) => c.id)).not.toContain(first.id);
 
-    expect(active).toBeNull();
+    await repository.activate(first.id);
+    await repository.activate(second.id);
+    const active = await repository.listActive();
+
+    expect(active.map((c) => c.id)).toEqual(expect.arrayContaining([first.id, second.id]));
   });
 });

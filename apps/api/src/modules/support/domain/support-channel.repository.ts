@@ -10,5 +10,5 @@ export interface SupportChannelRepository {
   activate(id: string): Promise<SupportChannel>;
   deactivate(id: string): Promise<SupportChannel>;
   delete(id: string): Promise<void>;
-  findActive(): Promise<SupportChannel | null>;
+  listActive(): Promise<SupportChannel[]>;
 }

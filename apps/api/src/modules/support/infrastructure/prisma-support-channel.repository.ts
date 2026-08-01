@@ -24,10 +24,7 @@ export class PrismaSupportChannelRepository implements SupportChannelRepository 
   }
 
   async activate(id: string): Promise<SupportChannel> {
-    return this.prisma.$transaction(async (tx) => {
-      await tx.supportChannel.updateMany({ where: { isActive: true }, data: { isActive: false } });
-      return tx.supportChannel.update({ where: { id }, data: { isActive: true } });
-    });
+    return this.prisma.supportChannel.update({ where: { id }, data: { isActive: true } });
   }
 
   async deactivate(id: string): Promise<SupportChannel> {
@@ -38,7 +35,7 @@ export class PrismaSupportChannelRepository implements SupportChannelRepository 
     await this.prisma.supportChannel.delete({ where: { id } });
   }
 
-  async findActive(): Promise<SupportChannel | null> {
-    return this.prisma.supportChannel.findFirst({ where: { isActive: true } });
+  async listActive(): Promise<SupportChannel[]> {
+    return this.prisma.supportChannel.findMany({ where: { isActive: true } });
   }
 }

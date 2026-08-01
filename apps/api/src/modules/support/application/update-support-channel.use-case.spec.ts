@@ -14,7 +14,7 @@ describe("UpdateSupportChannelUseCase", () => {
     await expect(useCase.execute({ id: "no-existe", handle: undefined, isActive: undefined, actorUserId: "admin-1" })).rejects.toThrow(NotFoundException);
   });
 
-  it("con isActive:true, llama a repository.activate (desactiva a los demás atómicamente)", async () => {
+  it("con isActive:true, llama a repository.activate", async () => {
     const repository = {
       findById: jest.fn().mockResolvedValue(baseChannel),
       activate: jest.fn().mockResolvedValue({ ...baseChannel, isActive: true }),

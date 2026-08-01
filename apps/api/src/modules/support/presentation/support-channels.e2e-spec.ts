@@ -37,7 +37,7 @@ describe("SupportChannelsController (e2e)", () => {
     expect(res.status).toBe(403);
   });
 
-  it("flujo real: crea dos canales, activa uno, activar el otro desactiva atómicamente al primero", async () => {
+  it("flujo real: crea dos canales, activa ambos, los dos quedan activos simultáneamente", async () => {
     const first = await request(app.getHttpServer())
       .post("/support-channels").set("Authorization", `Bearer ${superAdminToken}`)
       .send({ type: "WHATSAPP", handle: "50688887777" });
@@ -47,19 +47,27 @@ describe("SupportChannelsController (e2e)", () => {
       .send({ type: "TELEGRAM", handle: "verixc_soporte" });
     createdIds.push(second.body.id);
 
-    await request(app.getHttpServer())
+    const activateFirst = await request(app.getHttpServer())
       .patch(`/support-channels/${first.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
       .send({ isActive: true });
     const activateSecond = await request(app.getHttpServer())
       .patch(`/support-channels/${second.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
       .send({ isActive: true });
 
+    expect(activateFirst.body.isActive).toBe(true);
     expect(activateSecond.body.isActive).toBe(true);
     const listRes = await request(app.getHttpServer())
       .get("/support-channels").set("Authorization", `Bearer ${superAdminToken}`);
-    const activeOnes = listRes.body.filter((c: { isActive: boolean }) => c.isActive);
-    expect(activeOnes).toHaveLength(1);
-    expect(activeOnes[0].id).toBe(second.body.id);
+    const activeIds = listRes.body.filter((c: { isActive: boolean }) => c.isActive).map((c: { id: string }) => c.id);
+    expect(activeIds).toEqual(expect.arrayContaining([first.body.id, second.body.id]));
+
+    // Limpieza: desactivar ambos para no dejar contaminación para el siguiente test de este archivo.
+    await request(app.getHttpServer())
+      .patch(`/support-channels/${first.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ isActive: false });
+    await request(app.getHttpServer())
+      .patch(`/support-channels/${second.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ isActive: false });
   });
 
   it("DELETE /support-channels/:id elimina el canal", async () => {
@@ -76,10 +84,8 @@ describe("SupportChannelsController (e2e)", () => {
     expect(listRes.body.map((c: { id: string }) => c.id)).not.toContain(created.body.id);
   });
 
-  it("GET /public/support-channel devuelve null sin canal activo, y el link correcto cuando hay uno activo", async () => {
-    // El test "flujo real" anterior deja un canal activo sin desactivarlo — a diferencia del test
-    // del plan, este no puede asumir aislamiento: primero desactiva cualquier canal que haya quedado
-    // activo de un test previo en este mismo archivo, para que la aserción "null" sea real.
+  it("GET /public/support-channel devuelve [] sin canales activos, y uno por cada canal activo — pueden ser varios a la vez", async () => {
+    // Aísla este test de cualquier canal que haya quedado activo de un test previo en este archivo.
     const currentlyActive = (await request(app.getHttpServer())
       .get("/support-channels").set("Authorization", `Bearer ${superAdminToken}`))
       .body.filter((c: { isActive: boolean }) => c.isActive);
@@ -91,18 +97,34 @@ describe("SupportChannelsController (e2e)", () => {
 
     const before = await request(app.getHttpServer()).get("/public/support-channel");
     expect(before.status).toBe(200);
-    expect(before.body).toBeNull();
+    expect(before.body).toEqual([]);
 
-    const created = await request(app.getHttpServer())
+    const whatsapp = await request(app.getHttpServer())
       .post("/support-channels").set("Authorization", `Bearer ${superAdminToken}`)
       .send({ type: "WHATSAPP", handle: "50677776666" });
-    createdIds.push(created.body.id);
+    createdIds.push(whatsapp.body.id);
     await request(app.getHttpServer())
-      .patch(`/support-channels/${created.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
+      .patch(`/support-channels/${whatsapp.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
       .send({ isActive: true });
 
-    const after = await request(app.getHttpServer()).get("/public/support-channel");
-    expect(after.status).toBe(200);
-    expect(after.body).toEqual({ type: "WHATSAPP", handle: "50677776666", link: "https://wa.me/50677776666" });
+    const afterOne = await request(app.getHttpServer()).get("/public/support-channel");
+    expect(afterOne.status).toBe(200);
+    expect(afterOne.body).toEqual([{ type: "WHATSAPP", handle: "50677776666", link: "https://wa.me/50677776666" }]);
+
+    const telegram = await request(app.getHttpServer())
+      .post("/support-channels").set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ type: "TELEGRAM", handle: "verixc_soporte_e2e" });
+    createdIds.push(telegram.body.id);
+    await request(app.getHttpServer())
+      .patch(`/support-channels/${telegram.body.id}`).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ isActive: true });
+
+    const afterBoth = await request(app.getHttpServer()).get("/public/support-channel");
+    expect(afterBoth.status).toBe(200);
+    expect(afterBoth.body).toEqual(expect.arrayContaining([
+      { type: "WHATSAPP", handle: "50677776666", link: "https://wa.me/50677776666" },
+      { type: "TELEGRAM", handle: "verixc_soporte_e2e", link: "https://t.me/verixc_soporte_e2e" },
+    ]));
+    expect(afterBoth.body).toHaveLength(2);
   });
 });

@@ -7,7 +7,7 @@ import { CreateSupportChannelUseCase } from "./application/create-support-channe
 import { UpdateSupportChannelUseCase } from "./application/update-support-channel.use-case";
 import { DeleteSupportChannelUseCase } from "./application/delete-support-channel.use-case";
 import { ListSupportChannelsUseCase } from "./application/list-support-channels.use-case";
-import { GetActiveSupportChannelUseCase } from "./application/get-active-support-channel.use-case";
+import { ListActiveSupportChannelsUseCase } from "./application/list-active-support-channels.use-case";
 import { SupportChannelsController } from "./presentation/support-channels.controller";
 import { PublicSupportChannelController } from "./presentation/public-support-channel.controller";
 
@@ -20,7 +20,7 @@ import { PublicSupportChannelController } from "./presentation/public-support-ch
     UpdateSupportChannelUseCase,
     DeleteSupportChannelUseCase,
     ListSupportChannelsUseCase,
-    GetActiveSupportChannelUseCase,
+    ListActiveSupportChannelsUseCase,
   ],
 })
 export class SupportModule {}
