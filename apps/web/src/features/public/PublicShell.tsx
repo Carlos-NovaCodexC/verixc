@@ -20,8 +20,9 @@ export function PublicShell({ children }: PropsWithChildren) {
   return (
     <div className="min-h-screen bg-surface">
       <nav className="border-b border-white/[0.08] px-6 py-4">
-        <Link to="/participar" className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">
-          {copy.common.brand}
+        <Link to="/participar" className="flex items-center gap-2">
+          <img src="/pwa-192x192.png" alt="" className="h-8 w-8 rounded-lg" />
+          <span className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">{copy.common.brand}</span>
         </Link>
       </nav>
       <div className="p-6">{children}</div>

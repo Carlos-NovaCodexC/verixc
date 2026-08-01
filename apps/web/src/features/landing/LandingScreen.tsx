@@ -1,11 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
+import {
+  Blocks, FileCheck2, FileSearch, Fingerprint, Hash, Landmark, ShieldCheck, Sparkles, Ticket, Wallet,
+} from "lucide-react";
 import { apiFetch } from "../../shared/api/http-client";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "../../shared/components/ui/accordion";
 import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { copy } from "../../shared/copy";
 import { PublicShell } from "../public/PublicShell";
+
+const HOW_IT_WORKS_ICONS = [Hash, Wallet, ShieldCheck, Ticket, Sparkles];
+const TRANSPARENCY_ICONS = [Blocks, Landmark, FileSearch, FileCheck2, Fingerprint];
 
 interface ActiveCampaignSummary {
   id: string;
@@ -39,7 +45,12 @@ export function LandingScreen() {
 
   return (
     <PublicShell>
-      <section className="mb-16 text-center">
+      <section className="relative mb-20 overflow-hidden px-4 py-8 text-center">
+        <div
+          className="pointer-events-none absolute -top-16 left-1/2 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-brand-gradient opacity-20 blur-3xl sm:h-96 sm:w-96"
+          aria-hidden="true"
+        />
+        <img src="/pwa-512x512.png" alt="" className="mx-auto mb-6 h-20 w-20 rounded-2xl sm:h-24 sm:w-24" />
         <h1 className="mb-4 bg-brand-gradient bg-clip-text text-4xl font-bold text-transparent">
           {copy.landing.heroTitle}
         </h1>
@@ -50,28 +61,44 @@ export function LandingScreen() {
         </Button>
       </section>
 
-      <section className="mb-16">
+      <section className="mb-14">
         <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.howItWorksTitle}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {copy.landing.howItWorksSteps.map((step, index) => (
-            <Card key={step}>
-              <CardHeader>
-                <span className="text-sm font-bold text-brand-primary">{index + 1}</span>
-                <CardTitle className="text-sm font-normal text-text-secondary">{step}</CardTitle>
-              </CardHeader>
-            </Card>
-          ))}
+          {copy.landing.howItWorksSteps.map((step, index) => {
+            const Icon = HOW_IT_WORKS_ICONS[index];
+            return (
+              <Card key={step} className="transition-transform hover:-translate-y-0.5">
+                <CardHeader>
+                  <div className="mb-2 flex items-center gap-2">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-primary/15 text-brand-primary">
+                      <Icon className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <span className="text-sm font-bold text-brand-primary">{index + 1}</span>
+                  </div>
+                  <CardTitle className="text-sm font-normal text-text-secondary">{step}</CardTitle>
+                </CardHeader>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
-      <section className="mb-16">
+      <section className="mb-20">
         <h2 className="mb-6 text-center text-2xl font-bold text-text-primary">{copy.landing.transparencyTitle}</h2>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {copy.landing.transparencyItems.map((item) => (
-            <Card key={item}>
-              <CardContent className="pt-6 text-center text-sm text-text-secondary">{item}</CardContent>
-            </Card>
-          ))}
+          {copy.landing.transparencyItems.map((item, index) => {
+            const Icon = TRANSPARENCY_ICONS[index];
+            return (
+              <Card key={item} className="transition-transform hover:-translate-y-0.5">
+                <CardContent className="pt-6 text-center text-sm text-text-secondary">
+                  <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-brand-primary/15 text-brand-primary">
+                    <Icon className="h-5 w-5" aria-hidden="true" />
+                  </div>
+                  {item}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </section>
 
