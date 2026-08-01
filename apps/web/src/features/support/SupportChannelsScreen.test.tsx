@@ -91,6 +91,36 @@ describe("SupportChannelsScreen", () => {
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ["public", "support-channel"] });
   });
 
+  it("activar un canal no desactiva a los demás — pueden quedar varios activos a la vez", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/support-channels" && !options) {
+        return Promise.resolve([
+          { id: "c1", type: "WHATSAPP", handle: "50688887777", isActive: false },
+          { id: "c2", type: "TELEGRAM", handle: "verixc_soporte", isActive: true },
+        ]);
+      }
+      if (path === "/support-channels/c1" && options?.method === "PATCH") {
+        return Promise.resolve({ id: "c1", type: "WHATSAPP", handle: "50688887777", isActive: true });
+      }
+      return Promise.reject(new Error(`ruta no mockeada: ${path} ${options?.method ?? "GET"}`));
+    });
+    const user = userEvent.setup();
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("50688887777")).toBeInTheDocument());
+    expect(screen.getAllByText(copy.support.activeBadge)).toHaveLength(1);
+
+    await user.click(screen.getByRole("button", { name: copy.support.activateButton }));
+
+    await waitFor(() => expect(apiFetch).toHaveBeenCalledWith(
+      "/support-channels/c1",
+      expect.objectContaining({ method: "PATCH", body: JSON.stringify({ isActive: true }) }),
+    ));
+    // Activar WhatsApp nunca dispara ninguna petición sobre Telegram (c2) —
+    // confirma que no hay lógica de exclusión mutua en el cliente.
+    expect(apiFetch).not.toHaveBeenCalledWith("/support-channels/c2", expect.objectContaining({ method: "PATCH" }));
+  });
+
   it("desactivar un canal activo invalida también la query pública de soporte", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
       if (path === "/support-channels" && !options) return Promise.resolve([{ id: "c1", type: "WHATSAPP", handle: "50688887777", isActive: true }]);

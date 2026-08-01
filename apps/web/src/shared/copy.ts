@@ -193,7 +193,10 @@ export const copy = {
     salesClosedTitle: "Ventas cerradas",
     salesClosedMessage: "Las ventas para este evento ya cerraron.",
     lotteryInfoLabel: (name: string) => `Sorteo realizado por: ${name}`,
-    contactSupportButton: "Contactar soporte",
+    contactSupportButtonByType: {
+      WHATSAPP: "Soporte por WhatsApp",
+      TELEGRAM: "Soporte por Telegram",
+    },
   },
   payments: {
     txHashLabel: "Hash de la transacción",

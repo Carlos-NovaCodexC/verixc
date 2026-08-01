@@ -12,9 +12,9 @@ interface ActiveSupportChannel {
 }
 
 export function PublicShell({ children }: PropsWithChildren) {
-  const supportChannelQuery = useQuery({
+  const supportChannelsQuery = useQuery({
     queryKey: ["public", "support-channel"],
-    queryFn: () => apiFetch<ActiveSupportChannel | null>("/public/support-channel"),
+    queryFn: () => apiFetch<ActiveSupportChannel[]>("/public/support-channel"),
   });
 
   return (
@@ -25,12 +25,16 @@ export function PublicShell({ children }: PropsWithChildren) {
         </Link>
       </nav>
       <div className="p-6">{children}</div>
-      {supportChannelQuery.data && (
-        <Button asChild className="fixed bottom-4 right-4 rounded-full shadow-lg">
-          <a href={supportChannelQuery.data.link} target="_blank" rel="noreferrer">
-            {copy.public.contactSupportButton}
-          </a>
-        </Button>
+      {supportChannelsQuery.data && supportChannelsQuery.data.length > 0 && (
+        <div className="fixed bottom-4 right-4 flex flex-col items-end gap-2">
+          {supportChannelsQuery.data.map((channel) => (
+            <Button key={channel.type} asChild className="rounded-full shadow-lg">
+              <a href={channel.link} target="_blank" rel="noreferrer">
+                {copy.public.contactSupportButtonByType[channel.type]}
+              </a>
+            </Button>
+          ))}
+        </div>
       )}
     </div>
   );

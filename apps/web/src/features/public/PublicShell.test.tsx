@@ -23,20 +23,36 @@ function renderShell() {
   );
 }
 
-describe("PublicShell — botón de soporte", () => {
-  it("no muestra el botón si no hay ningún canal activo", async () => {
-    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+describe("PublicShell — botones de soporte", () => {
+  it("no muestra ningún botón si no hay ningún canal activo", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
     renderShell();
 
     await waitFor(() => expect(screen.getByText("contenido")).toBeInTheDocument());
-    expect(screen.queryByText(copy.public.contactSupportButton)).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.public.contactSupportButtonByType.WHATSAPP)).not.toBeInTheDocument();
+    expect(screen.queryByText(copy.public.contactSupportButtonByType.TELEGRAM)).not.toBeInTheDocument();
   });
 
-  it("muestra el botón con el link correcto cuando hay un canal activo", async () => {
-    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ type: "WHATSAPP", handle: "50688887777", link: "https://wa.me/50688887777" });
+  it("muestra un solo botón con su etiqueta específica cuando hay un único canal activo", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { type: "WHATSAPP", handle: "50688887777", link: "https://wa.me/50688887777" },
+    ]);
     renderShell();
 
-    await waitFor(() => expect(screen.getByText(copy.public.contactSupportButton)).toBeInTheDocument());
-    expect(screen.getByText(copy.public.contactSupportButton).closest("a")).toHaveAttribute("href", "https://wa.me/50688887777");
+    await waitFor(() => expect(screen.getByText(copy.public.contactSupportButtonByType.WHATSAPP)).toBeInTheDocument());
+    expect(screen.getByText(copy.public.contactSupportButtonByType.WHATSAPP).closest("a")).toHaveAttribute("href", "https://wa.me/50688887777");
+    expect(screen.queryByText(copy.public.contactSupportButtonByType.TELEGRAM)).not.toBeInTheDocument();
+  });
+
+  it("muestra un botón por cada canal activo, cada uno con su propio link, cuando hay varios simultáneamente", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { type: "WHATSAPP", handle: "50688887777", link: "https://wa.me/50688887777" },
+      { type: "TELEGRAM", handle: "verixc_soporte", link: "https://t.me/verixc_soporte" },
+    ]);
+    renderShell();
+
+    await waitFor(() => expect(screen.getByText(copy.public.contactSupportButtonByType.WHATSAPP)).toBeInTheDocument());
+    expect(screen.getByText(copy.public.contactSupportButtonByType.WHATSAPP).closest("a")).toHaveAttribute("href", "https://wa.me/50688887777");
+    expect(screen.getByText(copy.public.contactSupportButtonByType.TELEGRAM).closest("a")).toHaveAttribute("href", "https://t.me/verixc_soporte");
   });
 });
