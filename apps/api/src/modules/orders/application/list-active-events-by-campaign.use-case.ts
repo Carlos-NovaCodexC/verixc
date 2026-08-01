@@ -8,6 +8,6 @@ export class ListActiveEventsByCampaignUseCase {
 
   async execute(campaignId: string): Promise<Event[]> {
     const events = await this.eventRepository.listByCampaign(campaignId);
-    return events.filter((e) => e.status === "ACTIVA");
+    return events.filter((e) => e.status === "ACTIVA" || e.status === "FINALIZADA");
   }
 }

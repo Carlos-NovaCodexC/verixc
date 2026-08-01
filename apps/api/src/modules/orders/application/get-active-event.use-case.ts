@@ -8,7 +8,7 @@ export class GetActiveEventUseCase {
 
   async execute(id: string): Promise<Event> {
     const event = await this.eventRepository.findById(id);
-    if (!event || event.status !== "ACTIVA") throw new NotFoundException("evento no encontrado");
+    if (!event || (event.status !== "ACTIVA" && event.status !== "FINALIZADA")) throw new NotFoundException("evento no encontrado");
     return event;
   }
 }

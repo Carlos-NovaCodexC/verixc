@@ -21,7 +21,7 @@ describe("PublicCatalogController (e2e)", () => {
     await app.close();
   });
 
-  it("solo expone campañas y eventos ACTIVA, sin autenticación", async () => {
+  it("solo expone campañas ACTIVA, sin autenticación", async () => {
     const activeCampaign = await prisma.campaign.create({
       data: { name: `Campaña pública activa ${Date.now()}`, description: "desc", currency: "USDT_BEP20", rules: "reglas", status: "ACTIVA" },
     });
@@ -57,5 +57,37 @@ describe("PublicCatalogController (e2e)", () => {
     const numbersRes = await request(app.getHttpServer()).get(`/public/events/${activeEvent.id}/numbers`);
     expect(numbersRes.status).toBe(200);
     expect(numbersRes.body).toEqual([]);
+  });
+
+  it("expone eventos ACTIVA y FINALIZADA (auditoría pública permanente), oculta BORRADOR y CANCELADA", async () => {
+    const campaign = await prisma.campaign.create({
+      data: { name: `Campaña pública mixta ${Date.now()}`, description: "desc", currency: "USDT_BEP20", rules: "reglas", status: "ACTIVA" },
+    });
+    createdCampaignIds.push(campaign.id);
+
+    const baseEventData = {
+      campaignId: campaign.id, prizeDescription: "100 USDT", eventDate: new Date("2026-12-01T20:00:00Z"),
+      selectionMethod: "BLOCKCHAIN" as const, digitCount: 2, maxBuyersPerNumber: 1, numberPrice: 2,
+    };
+    const finalizedEvent = await prisma.event.create({ data: { ...baseEventData, name: "Evento finalizado", status: "FINALIZADA" } });
+    const draftEvent = await prisma.event.create({ data: { ...baseEventData, name: "Evento borrador", status: "BORRADOR" } });
+    const cancelledEvent = await prisma.event.create({ data: { ...baseEventData, name: "Evento cancelado", status: "CANCELADA" } });
+
+    const listEventsRes = await request(app.getHttpServer()).get(`/public/campaigns/${campaign.id}/events`);
+    expect(listEventsRes.status).toBe(200);
+    const listedIds = listEventsRes.body.map((e: { id: string }) => e.id);
+    expect(listedIds).toContain(finalizedEvent.id);
+    expect(listedIds).not.toContain(draftEvent.id);
+    expect(listedIds).not.toContain(cancelledEvent.id);
+
+    const getFinalizedRes = await request(app.getHttpServer()).get(`/public/events/${finalizedEvent.id}`);
+    expect(getFinalizedRes.status).toBe(200);
+    expect(getFinalizedRes.body.status).toBe("FINALIZADA");
+
+    const getDraftRes = await request(app.getHttpServer()).get(`/public/events/${draftEvent.id}`);
+    expect(getDraftRes.status).toBe(404);
+
+    const getCancelledRes = await request(app.getHttpServer()).get(`/public/events/${cancelledEvent.id}`);
+    expect(getCancelledRes.status).toBe(404);
   });
 });
