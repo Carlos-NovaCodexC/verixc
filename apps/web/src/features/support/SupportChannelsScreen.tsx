@@ -29,22 +29,35 @@ export function SupportChannelsScreen() {
 
   const createMutation = useMutation({
     mutationFn: () => apiFetch<SupportChannel>("/support-channels", { method: "POST", body: JSON.stringify({ type, handle }) }),
-    onSuccess: () => { setHandle(""); queryClient.invalidateQueries({ queryKey: ["support-channels"] }); },
+    onSuccess: () => {
+      setHandle("");
+      queryClient.invalidateQueries({ queryKey: ["support-channels"] });
+      queryClient.invalidateQueries({ queryKey: ["public", "support-channel"] });
+    },
   });
 
   const activateMutation = useMutation({
     mutationFn: (id: string) => apiFetch(`/support-channels/${id}`, { method: "PATCH", body: JSON.stringify({ isActive: true }) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["support-channels"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["support-channels"] });
+      queryClient.invalidateQueries({ queryKey: ["public", "support-channel"] });
+    },
   });
 
   const deactivateMutation = useMutation({
     mutationFn: (id: string) => apiFetch(`/support-channels/${id}`, { method: "PATCH", body: JSON.stringify({ isActive: false }) }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["support-channels"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["support-channels"] });
+      queryClient.invalidateQueries({ queryKey: ["public", "support-channel"] });
+    },
   });
 
   const deleteMutation = useMutation({
     mutationFn: (id: string) => apiFetch(`/support-channels/${id}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["support-channels"] }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["support-channels"] });
+      queryClient.invalidateQueries({ queryKey: ["public", "support-channel"] });
+    },
   });
 
   function handleCreate(event: FormEvent) {
