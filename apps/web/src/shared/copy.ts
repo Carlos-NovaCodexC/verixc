@@ -192,6 +192,7 @@ export const copy = {
       `Este número ya fue elegido por ${count} de ${max} cupos disponibles.`,
     salesClosedTitle: "Ventas cerradas",
     salesClosedMessage: "Las ventas para este evento ya cerraron.",
+    eventFinishedMessage: "Este evento ya finalizó — ver resultado en la auditoría.",
     lotteryInfoLabel: (name: string) => `Sorteo realizado por: ${name}`,
     contactSupportButtonByType: {
       WHATSAPP: "Soporte por WhatsApp",

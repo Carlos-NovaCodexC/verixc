@@ -47,6 +47,7 @@ const activeEventFixture = {
   maxBuyersPerNumber: 2,
   eventDate: new Date(Date.now() + 24 * 60 * 60_000).toISOString(),
   salesCutoffMinutes: 120,
+  status: "ACTIVA",
 };
 
 // TanStack Query no garantiza que las dos queryFn de esta pantalla (evento y
@@ -295,6 +296,33 @@ describe("PublicEventScreen", () => {
   it("muestra el link 'Ver auditoría de este evento' apuntando a la ruta correcta", async () => {
     mockApiByPath({
       "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.getByRole("link", { name: "Ver auditoría de este evento" })).toHaveAttribute(
+      "href", "/participar/c1/e1/auditoria",
+    );
+  });
+
+  it("cuando el evento está FINALIZADA, muestra el mensaje de evento finalizado y oculta el formulario de compra", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({ ...activeEventFixture, status: "FINALIZADA" }),
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    expect(screen.getByText(/este evento ya finalizó/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^número$/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/nombre público/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/las ventas para este evento ya cerraron/i)).not.toBeInTheDocument();
+  });
+
+  it("cuando el evento está FINALIZADA, el link 'Ver auditoría de este evento' sigue visible y funcional", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({ ...activeEventFixture, status: "FINALIZADA" }),
       "/public/events/e1/numbers": () => [],
     });
     renderScreen();

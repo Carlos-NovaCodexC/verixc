@@ -22,6 +22,7 @@ interface ActiveEvent {
   salesCutoffMinutes: number;
   selectionMethod: "BLOCKCHAIN" | "LOTTERY";
   lotteryName: string | null;
+  status: "ACTIVA" | "FINALIZADA";
 }
 
 interface NumberOccupancy {
@@ -64,16 +65,18 @@ export function PublicEventScreen() {
   const [unavailableNumbers, setUnavailableNumbers] = useState<number[] | null>(null);
 
   const hasEventData = Boolean(eventQuery.data);
-  const salesClosed = hasEventData && isSalesCutoffPassed(eventQuery.data as ActiveEvent);
+  const eventFinished = hasEventData && (eventQuery.data as ActiveEvent).status === "FINALIZADA";
+  const salesClosed = hasEventData && !eventFinished && isSalesCutoffPassed(eventQuery.data as ActiveEvent);
+  const showPurchaseForm = hasEventData && !eventFinished && !salesClosed;
 
   useEffect(() => {
     // El <div ref={captchaRef}> solo existe en la rama que se renderiza una
-    // vez que eventQuery.data está disponible y las ventas siguen abiertas —
-    // un efecto con deps [] se dispara en el primer montaje, cuando esa rama
-    // (y el ref) todavía no existen, así que el widget nunca se renderizaría
-    // en el caso real donde el evento tarda cualquier cantidad de tiempo en
-    // cargar.
-    if (!hasEventData || salesClosed) return;
+    // vez que eventQuery.data está disponible, el evento no ha finalizado, y
+    // las ventas siguen abiertas — un efecto con deps [] se dispara en el
+    // primer montaje, cuando esa rama (y el ref) todavía no existen, así que
+    // el widget nunca se renderizaría en el caso real donde el evento tarda
+    // cualquier cantidad de tiempo en cargar.
+    if (!showPurchaseForm) return;
     let widgetId: string | undefined;
     loadTurnstileScript().then(() => {
       if (!captchaRef.current) return;
@@ -85,7 +88,7 @@ export function PublicEventScreen() {
     return () => {
       if (widgetId) removeTurnstile(widgetId);
     };
-  }, [hasEventData, salesClosed]);
+  }, [showPurchaseForm]);
 
   const createOrderMutation = useMutation({
     mutationFn: () =>
@@ -182,7 +185,9 @@ export function PublicEventScreen() {
         </CardHeader>
       </Card>
 
-      {salesClosed ? (
+      {eventFinished ? (
+        <p className="rounded bg-surface-secondary p-4 text-text-primary">{copy.public.eventFinishedMessage}</p>
+      ) : salesClosed ? (
         <p className="rounded bg-surface-secondary p-4 text-text-primary">{copy.public.salesClosedMessage}</p>
       ) : (
         <>
