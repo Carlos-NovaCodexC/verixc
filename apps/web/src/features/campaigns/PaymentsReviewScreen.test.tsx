@@ -115,7 +115,7 @@ describe("PaymentsReviewScreen", () => {
     };
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
       if (options?.method === "PATCH") return Promise.resolve(undefined);
-      return Promise.resolve(apiFetch.mock.calls.filter((c) => !c[1]?.method).length <= 1 ? queue : queueAfterDecision);
+      return Promise.resolve((apiFetch as unknown as ReturnType<typeof vi.fn>).mock.calls.filter((c: unknown[]) => !(c[1] as RequestInit | undefined)?.method).length <= 1 ? queue : queueAfterDecision);
     });
     renderScreen();
     const user = userEvent.setup();

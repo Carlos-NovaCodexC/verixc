@@ -1,5 +1,5 @@
 import {
-  AuditParticipant, DrawResultForAudit, EventForAudit, PrizeDeliveryForAudit, ReceivingWalletForAudit, WinnerForAudit,
+  AuditParticipant, DrawResultForAudit, EventForAudit, FreezeForAudit, PrizeDeliveryForAudit, ReceivingWalletForAudit, WinnerForAudit,
 } from "./public-audit-data";
 
 export const PUBLIC_AUDIT_DATA_REPOSITORY = Symbol("PublicAuditDataRepository");
@@ -7,6 +7,9 @@ export const PUBLIC_AUDIT_DATA_REPOSITORY = Symbol("PublicAuditDataRepository");
 export interface PublicAuditDataRepository {
   findEventForAudit(eventId: string): Promise<EventForAudit | null>;
   listApprovedParticipantsBeforeCutoff(eventId: string, cutoffAt: Date): Promise<AuditParticipant[]>;
+  /** Regla A+B: todas las órdenes APROBADAS (tras el congelamiento ya no entra ninguna más). */
+  listApprovedParticipants(eventId: string): Promise<AuditParticipant[]>;
+  findFreeze(eventId: string): Promise<FreezeForAudit | null>;
   countApprovedParticipantsLive(eventId: string): Promise<number>;
   findDrawResult(eventId: string): Promise<DrawResultForAudit | null>;
   findWinner(eventId: string): Promise<WinnerForAudit | null>;

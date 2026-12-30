@@ -5,7 +5,9 @@ export type OrderStatus =
   | "RECHAZADA"
   | "EXPIRADA"
   | "CANCELADA"
-  | "REQUIERE_REVISION";
+  | "REQUIERE_REVISION"
+  // Congelamiento a T-10 min: no estaba aprobada; queda en la cola de devoluciones.
+  | "EXCLUIDA_DEVOLUCION";
 
 export type OrderCurrency = "USDT_BEP20" | "USDC_BEP20";
 
@@ -16,7 +18,6 @@ export interface Order {
   publicName: string;
   whatsapp: string;
   telegram: string | null;
-  email: string | null;
   quantity: number;
   unitPrice: number;
   totalValue: number;
@@ -41,13 +42,14 @@ export interface OrderWithNumbers extends Order {
 // cancelación). El resto del grafo de OrderStatus (RESERVADA -> PAGO_EN_VERIFICACION,
 // etc.) es responsabilidad de Módulo 4 y se agrega ahí, no se adivina aquí.
 const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
-  RESERVADA: ["EXPIRADA", "CANCELADA"],
-  PAGO_EN_VERIFICACION: [],
+  RESERVADA: ["EXPIRADA", "CANCELADA", "EXCLUIDA_DEVOLUCION"],
+  PAGO_EN_VERIFICACION: ["EXCLUIDA_DEVOLUCION"],
   APROBADA: [],
-  RECHAZADA: [],
+  RECHAZADA: ["EXCLUIDA_DEVOLUCION"],
   EXPIRADA: [],
   CANCELADA: [],
-  REQUIERE_REVISION: [],
+  REQUIERE_REVISION: ["EXCLUIDA_DEVOLUCION"],
+  EXCLUIDA_DEVOLUCION: [],
 };
 
 export function canTransitionOrderStatus(from: OrderStatus, to: OrderStatus): boolean {

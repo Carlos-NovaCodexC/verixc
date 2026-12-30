@@ -10,6 +10,7 @@ const EVENT_DRAW_SELECT = {
   id: true, eventId: true, method: true, status: true, winningNumber: true,
   blockNumber: true, blockHash: true, sha256Hash: true, attemptCount: true, nextAttemptAt: true,
   lotteryName: true, officialUrl: true, screenshotUrl: true, enteredByUserId: true, drawnAt: true,
+  winnerIndex: true, soldNumbersCount: true,
   winners: { select: { orderId: true, order: { select: { publicName: true } } } },
 } as const;
 
@@ -32,6 +33,8 @@ function toDomainEventDraw(row: EventDrawRow): EventDraw {
     screenshotUrl: row.screenshotUrl,
     enteredByUserId: row.enteredByUserId,
     drawnAt: row.drawnAt,
+    winnerIndex: row.winnerIndex,
+    soldNumbersCount: row.soldNumbersCount,
     winners: row.winners.map((w) => ({ orderId: w.orderId, publicName: w.order.publicName })),
   };
 }
@@ -88,6 +91,10 @@ export class PrismaEventDrawRepository implements EventDrawRepository {
     });
   }
 
+  async deleteIfNotCompleted(eventId: string): Promise<void> {
+    await this.prisma.eventDraw.deleteMany({ where: { eventId, status: { not: "COMPLETADO" } } });
+  }
+
   async ensureExistsForManualEntry(eventId: string): Promise<void> {
     await this.prisma.eventDraw.upsert({
       where: { eventId },
@@ -112,6 +119,11 @@ export class PrismaEventDrawRepository implements EventDrawRepository {
           enteredByUserId: input.enteredByUserId,
           drawnAt: new Date(),
           nextAttemptAt: null,
+          winnerIndex: input.winnerIndex ?? null,
+          soldNumbersCount: input.soldNumbersCount ?? null,
+          blockTimestamp: input.blockTimestamp ?? null,
+          blockFinalized: input.blockFinalized ?? null,
+          crossChecked: input.crossChecked ?? null,
         },
         select: { id: true },
       });

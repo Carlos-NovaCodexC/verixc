@@ -18,8 +18,8 @@ function makeDeps() {
   } as unknown as jest.Mocked<OrderRepository>;
   const paymentRepository = {
     incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(),
-    finalizePaymentDecision: jest.fn(), reviewPayment: jest.fn().mockResolvedValue(undefined),
-    listReviewQueue: jest.fn(), getPaymentStatus: jest.fn(),
+    finalizePaymentDecision: jest.fn().mockResolvedValue(true), reviewPayment: jest.fn().mockResolvedValue(true),
+    listReviewQueue: jest.fn(), listRefundQueue: jest.fn(), getPaymentStatus: jest.fn(),
   } as jest.Mocked<PaymentRepository>;
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
   return { orderRepository, paymentRepository, recordAuditEvent };

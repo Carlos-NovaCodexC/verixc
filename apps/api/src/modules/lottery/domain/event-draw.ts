@@ -22,6 +22,8 @@ export interface EventDraw {
   officialUrl: string | null;
   screenshotUrl: string | null;
   enteredByUserId: string | null;
+  winnerIndex: number | null;
+  soldNumbersCount: number | null;
   drawnAt: Date | null;
   winners: EventDrawWinnerView[];
 }
@@ -36,6 +38,12 @@ export interface CompleteDrawInput {
   screenshotUrl: string | null;
   enteredByUserId: string | null;
   winnerOrderIds: string[];
+  // Regla A+B
+  winnerIndex?: number | null;
+  soldNumbersCount?: number | null;
+  blockTimestamp?: Date | null;
+  blockFinalized?: boolean | null;
+  crossChecked?: boolean | null;
 }
 
 export interface FailedAttemptEvidence {

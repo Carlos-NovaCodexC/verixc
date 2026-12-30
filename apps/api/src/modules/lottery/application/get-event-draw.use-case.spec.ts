@@ -22,7 +22,7 @@ function makeEventDrawRepository(overrides = {}): jest.Mocked<EventDrawRepositor
   return {
     claimAttempt: jest.fn(), findByEventId: jest.fn().mockResolvedValue(null),
     rescheduleWithoutProgress: jest.fn(), recordFailedAttempt: jest.fn(), completeDraw: jest.fn(),
-    ensureExistsForManualEntry: jest.fn(), ...overrides,
+    ensureExistsForManualEntry: jest.fn(), deleteIfNotCompleted: jest.fn(), ...overrides,
   } as jest.Mocked<EventDrawRepository>;
 }
 

@@ -45,6 +45,13 @@ describe("Flujo completo de autenticación (e2e)", () => {
       await prisma.refreshToken.deleteMany({ where: { userId: { in: userIds } } });
       await prisma.stepUpToken.deleteMany({ where: { userId: { in: userIds } } });
     }
+    // AuditLog es inmutable para la aplicación (sin FK), pero estos registros son de una
+    // base de pruebas: se limpian aquí por usuario para no contaminar la DB compartida.
+    if (userIds.length > 0) {
+      await prisma.auditLog.deleteMany({
+        where: { OR: [{ actorUserId: { in: userIds } }, { entityId: { in: userIds } }] },
+      });
+    }
     await prisma.user.deleteMany({ where: { email: { in: [email, operatorEmail] } } });
     await prisma.$disconnect();
     await app.close();

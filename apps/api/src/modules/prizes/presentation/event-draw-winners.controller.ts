@@ -1,6 +1,6 @@
 import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from "@nestjs/common";
-import { IsISO8601, IsNotEmpty, IsString } from "class-validator";
-import { Role } from "@verixc/shared";
+import { IsISO8601, IsNotEmpty, IsString, Matches } from "class-validator";
+import { Role, TX_HASH_REGEX } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
 import { Roles } from "../../auth/presentation/roles.decorator";
@@ -12,7 +12,7 @@ import { RegisterPrizeDeliveryUseCase } from "../application/register-prize-deli
 class RegisterPrizeDeliveryDto {
   @IsString() @IsNotEmpty() stepUpToken!: string;
   @IsString() @IsNotEmpty() destinationWallet!: string;
-  @IsString() @IsNotEmpty() deliveryTxHash!: string;
+  @IsString() @Matches(TX_HASH_REGEX, { message: "deliveryTxHash debe ser 0x seguido de 64 caracteres hexadecimales" }) deliveryTxHash!: string;
   @IsISO8601() deliveredAt!: string;
 }
 

@@ -1,3 +1,4 @@
+import { Public } from "../../auth/presentation/public.decorator";
 import { Controller, Get, Param, Patch, UseGuards } from "@nestjs/common";
 import { Role } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
@@ -15,6 +16,7 @@ export class OrdersController {
   ) {}
 
   @Get(":accessToken")
+  @Public()
   get(@Param("accessToken") accessToken: string) {
     return this.getOrderByToken.execute(accessToken);
   }

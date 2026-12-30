@@ -1,17 +1,18 @@
+import { Public } from "../../auth/presentation/public.decorator";
 import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { Throttle } from "@nestjs/throttler";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
 import { Roles } from "../../auth/presentation/roles.decorator";
 import { RolesGuard } from "../../auth/presentation/roles.guard";
-import { Role } from "@verixc/shared";
-import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { Role, TX_HASH_REGEX } from "@verixc/shared";
+import { IsIn, IsOptional, IsString, Matches } from "class-validator";
 import { SubmitPaymentHashUseCase } from "../application/submit-payment-hash.use-case";
 import { ReviewPaymentUseCase } from "../application/review-payment.use-case";
 import { GetPaymentStatusUseCase } from "../application/get-payment-status.use-case";
 
 class SubmitPaymentHashDto {
-  @IsString() @IsNotEmpty() txHash!: string;
+  @IsString() @Matches(TX_HASH_REGEX, { message: "txHash debe ser 0x seguido de 64 caracteres hexadecimales" }) txHash!: string;
 }
 
 class ReviewPaymentDto {
@@ -28,7 +29,7 @@ export class OrdersPaymentController {
   ) {}
 
   @Post(":accessToken/payment")
-  @UseGuards(ThrottlerGuard)
+  @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   submit(
     @Param("accessToken") accessToken: string,
@@ -55,6 +56,7 @@ export class OrdersPaymentController {
   }
 
   @Get(":accessToken/payment")
+  @Public()
   getStatus(@Param("accessToken") accessToken: string) {
     return this.getPaymentStatus.execute(accessToken);
   }

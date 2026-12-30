@@ -1,7 +1,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import {
-  AuditParticipant, DrawResultForAudit, EventForAudit, PrizeDeliveryForAudit, ReceivingWalletForAudit, WinnerForAudit,
+  AuditParticipant, DrawResultForAudit, EventForAudit, FreezeForAudit, PrizeDeliveryForAudit, ReceivingWalletForAudit, WinnerForAudit,
 } from "../domain/public-audit-data";
 import { PublicAuditDataRepository } from "../domain/public-audit-data.repository";
 
@@ -14,14 +14,14 @@ export class PrismaPublicAuditDataRepository implements PublicAuditDataRepositor
       where: { id: eventId },
       select: {
         id: true, campaignId: true, name: true, eventDate: true, salesCutoffMinutes: true, selectionMethod: true,
-        numberPrice: true, digitCount: true, campaign: { select: { name: true, currency: true } },
+        numberPrice: true, digitCount: true, drawRuleVersion: true, campaign: { select: { name: true, currency: true } },
       },
     });
     if (!event) return null;
     return {
       id: event.id, campaignId: event.campaignId, campaignName: event.campaign.name, eventName: event.name,
       eventDate: event.eventDate, salesCutoffMinutes: event.salesCutoffMinutes, selectionMethod: event.selectionMethod,
-      currency: event.campaign.currency, numberPrice: Number(event.numberPrice), digitCount: event.digitCount,
+      currency: event.campaign.currency, numberPrice: Number(event.numberPrice), digitCount: event.digitCount, drawRuleVersion: event.drawRuleVersion,
     };
   }
 
@@ -32,6 +32,26 @@ export class PrismaPublicAuditDataRepository implements PublicAuditDataRepositor
       orderBy: { createdAt: "asc" },
     });
     return orders.map((o) => ({ publicName: o.publicName, numbers: o.numbers.map((n) => n.number) }));
+  }
+
+  async listApprovedParticipants(eventId: string): Promise<AuditParticipant[]> {
+    const orders = await this.prisma.order.findMany({
+      where: { eventId, status: "APROBADA" },
+      select: { publicName: true, numbers: { select: { number: true } } },
+      orderBy: { createdAt: "asc" },
+    });
+    return orders.map((o) => ({ publicName: o.publicName, numbers: o.numbers.map((n) => n.number).sort((a, b) => a - b) }));
+  }
+
+  async findFreeze(eventId: string): Promise<FreezeForAudit | null> {
+    const freeze = await this.prisma.eventFreeze.findUnique({ where: { eventId } });
+    return freeze
+      ? {
+          frozenAt: freeze.frozenAt, freezeAt: freeze.freezeAt, closeAt: freeze.closeAt, numbers: freeze.numbers,
+          numbersSha256: freeze.numbersSha256, approvedOrdersCount: freeze.approvedOrdersCount,
+          excludedOrdersCount: freeze.excludedOrdersCount, lateFreeze: freeze.lateFreeze,
+        }
+      : null;
   }
 
   async countApprovedParticipantsLive(eventId: string): Promise<number> {
@@ -45,6 +65,8 @@ export class PrismaPublicAuditDataRepository implements PublicAuditDataRepositor
       method: draw.method, status: draw.status, winningNumber: draw.winningNumber,
       blockNumber: draw.blockNumber === null ? null : draw.blockNumber.toString(), blockHash: draw.blockHash,
       sha256Hash: draw.sha256Hash, lotteryName: draw.lotteryName, officialUrl: draw.officialUrl, screenshotUrl: draw.screenshotUrl,
+      winnerIndex: draw.winnerIndex, soldNumbersCount: draw.soldNumbersCount, blockTimestamp: draw.blockTimestamp,
+      blockFinalized: draw.blockFinalized, crossChecked: draw.crossChecked,
     };
   }
 

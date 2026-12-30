@@ -1,8 +1,7 @@
 import { Test } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
-import { ThrottlerGuard } from "@nestjs/throttler";
 import request from "supertest";
-import { AppModule } from "../../../app.module";
+import { AppModule, GlobalThrottlerGuard } from "../../../app.module";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 
 describe("Concurrencia real en la reserva de números (e2e)", () => {
@@ -26,7 +25,7 @@ describe("Concurrencia real en la reserva de números (e2e)", () => {
     // las 10 solicitudes nunca llegarían al caso de uso (429 en vez de 409), lo
     // cual no dice nada sobre el mecanismo de lock que esta prueba sí verifica.
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideGuard(ThrottlerGuard)
+      .overrideProvider(GlobalThrottlerGuard)
       .useValue({ canActivate: () => true })
       .compile();
     app = moduleRef.createNestApplication();
@@ -49,7 +48,7 @@ describe("Concurrencia real en la reserva de números (e2e)", () => {
     const event = await prisma.event.create({
       data: {
         campaignId: campaign.id, name: "Evento concurrencia", prizeDescription: "100 USDT",
-        eventDate: new Date("2026-12-01T20:00:00Z"), selectionMethod: "BLOCKCHAIN",
+        eventDate: new Date(Date.now() + 30 * 24 * 3600 * 1000), selectionMethod: "BLOCKCHAIN",
         digitCount: 3, maxBuyersPerNumber: 1, numberPrice: 2, status: "ACTIVA",
       },
     });

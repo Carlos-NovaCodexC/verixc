@@ -1,5 +1,6 @@
+import { Public } from "./public.decorator";
 import { Body, Controller, Headers, Ip, Post, Req, Res, UnauthorizedException, UseGuards } from "@nestjs/common";
-import { ThrottlerGuard } from "@nestjs/throttler";
+import { Throttle } from "@nestjs/throttler";
 import { IsEmail, IsNotEmpty, IsString, Length, MinLength } from "class-validator";
 import type { Request, Response } from "express";
 import { LoginUseCase } from "../application/login.use-case";
@@ -18,6 +19,9 @@ import { CurrentUser, AuthenticatedUser } from "./current-user.decorator";
 // refresh-token.use-case.ts (vida del token en el servidor) — sin `maxAge`
 // explícito la cookie es de sesión (el navegador la descarta al cerrarse),
 // desalineada con un refresh token que en el servidor sigue vivo 30 días.
+// Límite estricto de auth: 5 intentos por minuto y por IP (lo aplica el ThrottlerGuard global).
+const AUTH_THROTTLE = { default: { limit: 5, ttl: 60_000 } };
+
 const REFRESH_TOKEN_COOKIE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 // `secure` depende de NODE_ENV en vez de estar fijo en `true`: sobre HTTP
@@ -101,32 +105,44 @@ export class AuthController {
   ) {}
 
   @Post("login")
-  @UseGuards(ThrottlerGuard)
+  @Public()
+  @Throttle(AUTH_THROTTLE)
   handleLogin(@Body() dto: LoginDto, @Ip() ip: string, @Headers("user-agent") userAgent: string) {
     return this.login.execute({ email: dto.email, password: dto.password }, ip, userAgent);
   }
 
   @Post("password/change")
-  handleChangePassword(@Body() dto: ChangePasswordDto) {
-    return this.changePassword.execute(dto);
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  handleChangePassword(@Body() dto: ChangePasswordDto, @Ip() ip: string, @Headers("user-agent") userAgent: string) {
+    return this.changePassword.execute(dto, ip, userAgent);
   }
 
   @Post("2fa/enroll")
+  @Public()
+  @Throttle(AUTH_THROTTLE)
   handleEnroll(@Body() dto: EnrollDto) {
     return this.enrollTotp.execute(dto);
   }
 
   @Post("2fa/enroll/confirm")
-  @UseGuards(ThrottlerGuard)
-  handleEnrollConfirm(@Body() dto: EnrollConfirmDto, @Res({ passthrough: true }) res: Response) {
-    return this.confirmTotpEnrollment.execute(dto).then(({ refreshToken, ...body }) => {
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  handleEnrollConfirm(
+    @Body() dto: EnrollConfirmDto,
+    @Ip() ip: string,
+    @Headers("user-agent") userAgent: string,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    return this.confirmTotpEnrollment.execute(dto, ip, userAgent).then(({ refreshToken, ...body }) => {
       res.cookie("refreshToken", refreshToken, refreshTokenCookieOptions());
       return body;
     });
   }
 
   @Post("2fa/verify")
-  @UseGuards(ThrottlerGuard)
+  @Public()
+  @Throttle(AUTH_THROTTLE)
   handleVerify(
     @Body() dto: VerifyDto,
     @Ip() ip: string,
@@ -140,6 +156,7 @@ export class AuthController {
   }
 
   @Post("refresh")
+  @Public()
   handleRefresh(@Req() req: Request, @Ip() ip: string, @Headers("user-agent") userAgent: string, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.refreshToken;
     if (!token) throw new UnauthorizedException("falta la cookie refreshToken");
@@ -150,6 +167,7 @@ export class AuthController {
   }
 
   @Post("logout")
+  @Public()
   async handleLogout(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     const token = req.cookies?.refreshToken;
     if (token) await this.logoutUseCase.execute(token);
@@ -164,8 +182,14 @@ export class AuthController {
   }
 
   @Post("step-up/verify")
-  @UseGuards(JwtAuthGuard, ThrottlerGuard)
-  handleStepUp(@Body() dto: StepUpDto, @CurrentUser() actor: AuthenticatedUser) {
-    return this.stepUpAuth.execute(dto.code, actor.id);
+  @UseGuards(JwtAuthGuard)
+  @Throttle(AUTH_THROTTLE)
+  handleStepUp(
+    @Body() dto: StepUpDto,
+    @CurrentUser() actor: AuthenticatedUser,
+    @Ip() ip: string,
+    @Headers("user-agent") userAgent: string,
+  ) {
+    return this.stepUpAuth.execute(dto.code, actor.id, ip, userAgent);
   }
 }

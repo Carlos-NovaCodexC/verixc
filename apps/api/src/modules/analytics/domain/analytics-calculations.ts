@@ -1,5 +1,5 @@
 export type OrderStatus =
-  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION";
+  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION" | "EXCLUIDA_DEVOLUCION";
 
 export type Currency = "USDT_BEP20" | "USDC_BEP20";
 
@@ -27,6 +27,7 @@ export function summarizeOrderStatuses(rawCountsByStatus: Partial<Record<OrderSt
     EXPIRADA: rawCountsByStatus.EXPIRADA ?? 0,
     CANCELADA: rawCountsByStatus.CANCELADA ?? 0,
     REQUIERE_REVISION: rawCountsByStatus.REQUIERE_REVISION ?? 0,
+    EXCLUIDA_DEVOLUCION: rawCountsByStatus.EXCLUIDA_DEVOLUCION ?? 0,
   };
 }
 

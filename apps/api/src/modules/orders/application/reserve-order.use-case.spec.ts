@@ -10,7 +10,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(Date.now() + 24 * 60 * 60_000), selectionMethod: "BLOCKCHAIN" as const, digitCount: 3,
   maxBuyersPerNumber: 1, numberPrice: 2, salesCutoffMinutes: 120,
-  receivingWalletAddress: "0xWallet0000000000000000000000000000000", lotteryName: null,
+  receivingWalletAddress: "0xWallet0000000000000000000000000000000", lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20" as const, drawRuleVersion: 2,
   status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
@@ -25,7 +25,6 @@ const validInput = {
   publicName: "Ana",
   whatsapp: "+50688887777",
   telegram: null,
-  email: null,
   captchaToken: "captcha-valido",
   ip: "1.2.3.4",
   userAgent: "vitest",
@@ -114,6 +113,19 @@ describe("ReserveOrderUseCase", () => {
     );
     const result = await useCase.execute(validInput);
     expect(result.id).toBe("order-1");
+  });
+
+  it("la reserva vence como máximo al cierre de ventas, aunque falten menos de 15 min para cerrar", async () => {
+    const deps = makeDeps();
+    const closeAt = Date.now() + 5 * 60_000;
+    deps.eventRepository.findById.mockResolvedValue({
+      ...baseEvent, salesCutoffMinutes: 120, eventDate: new Date(closeAt + 120 * 60_000),
+    });
+    const useCase = new ReserveOrderUseCase(
+      deps.orderRepository, deps.eventRepository, deps.campaignRepository, deps.turnstileVerification, deps.recordAuditEvent,
+    );
+    await useCase.execute(validInput);
+    expect(deps.orderRepository.reserveOrder.mock.calls[0][0].expiresAt.getTime()).toBe(closeAt);
   });
 
   it("lanza BadRequestException si el CAPTCHA es inválido, sin reservar nada", async () => {

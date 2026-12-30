@@ -32,7 +32,7 @@ describe("Expiración real de reservas (e2e)", () => {
     const event = await prisma.event.create({
       data: {
         campaignId: campaign.id, name: "Evento expiración", prizeDescription: "100 USDT",
-        eventDate: new Date("2026-12-01T20:00:00Z"), selectionMethod: "BLOCKCHAIN",
+        eventDate: new Date(Date.now() + 30 * 24 * 3600 * 1000), selectionMethod: "BLOCKCHAIN",
         digitCount: 3, maxBuyersPerNumber: 1, numberPrice: 2, status: "ACTIVA",
       },
     });

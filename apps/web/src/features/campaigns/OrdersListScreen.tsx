@@ -8,7 +8,7 @@ import { Button } from "../../shared/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
 
 type OrderStatus =
-  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION";
+  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION" | "EXCLUIDA_DEVOLUCION";
 
 const ORDER_STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger" | "neutral"> = {
   RESERVADA: "neutral",
@@ -18,6 +18,7 @@ const ORDER_STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "d
   EXPIRADA: "danger",
   CANCELADA: "danger",
   REQUIERE_REVISION: "warning",
+  EXCLUIDA_DEVOLUCION: "neutral",
 };
 
 interface OrderSummary {

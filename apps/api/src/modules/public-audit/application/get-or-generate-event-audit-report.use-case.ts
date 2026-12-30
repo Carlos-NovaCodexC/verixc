@@ -23,15 +23,26 @@ export class GetOrGenerateEventAuditReportUseCase {
     if (!event) throw new NotFoundException("evento no encontrado");
 
     const cutoffAt = new Date(event.eventDate.getTime() - event.salesCutoffMinutes * 60_000);
-    if (Date.now() < cutoffAt.getTime()) return { status: "pendiente_cierre_ventas" };
+    const isAb = event.drawRuleVersion >= 2;
+    // Regla A+B: el PDF oficial sale del congelamiento (T-10 min), no del cierre de ventas.
+    const freeze = isAb ? await this.publicAuditDataRepository.findFreeze(eventId) : null;
+    if (isAb ? !freeze : Date.now() < cutoffAt.getTime()) return { status: "pendiente_cierre_ventas" };
 
     const existing = await this.eventAuditReportRepository.findByEventId(eventId);
     if (existing) return { status: "disponible", report: existing };
 
-    const participants = await this.publicAuditDataRepository.listApprovedParticipantsBeforeCutoff(eventId, cutoffAt);
+    const participants = isAb
+      ? await this.publicAuditDataRepository.listApprovedParticipants(eventId)
+      : await this.publicAuditDataRepository.listApprovedParticipantsBeforeCutoff(eventId, cutoffAt);
     const pdfBuffer = await generateAuditPdf({
       campaignName: event.campaignName, eventName: event.eventName, eventDate: event.eventDate,
       selectionMethod: event.selectionMethod, currency: event.currency, numberPrice: event.numberPrice, participants,
+      frozen: freeze
+        ? {
+            numbers: freeze.numbers, numbersSha256: freeze.numbersSha256, digitCount: event.digitCount,
+            closeAt: freeze.closeAt, freezeAt: freeze.freezeAt, excludedOrdersCount: freeze.excludedOrdersCount,
+          }
+        : undefined,
     });
     const pdfSha256 = createHash("sha256").update(pdfBuffer).digest("hex");
     const pdfPath = await this.pdfStorage.saveAuditPdf(eventId, pdfBuffer);

@@ -129,7 +129,7 @@ describe("PrismaPaymentRepository (integración)", () => {
   });
 
   it("getPaymentStatus devuelve el estado de pago actual de la orden", async () => {
-    const order = await createOrder({ status: "APROBADA" });
+    const order = await createOrder({ status: "PAGO_EN_VERIFICACION" });
     await repository.finalizePaymentDecision(order.id, {
       status: "APROBADA", paymentAmountReceived: "2.500000000000000000",
     });
@@ -146,5 +146,44 @@ describe("PrismaPaymentRepository (integración)", () => {
     await repository.finalizePaymentDecision(order.id, { status: "RECHAZADA", rejectionReason: "hash-duplicado" });
     const status = await repository.getPaymentStatus(order.id);
     expect(status.paymentRejectionReason).toBe("hash-duplicado");
+  });
+
+  describe("guardas de estado frente al congelamiento (E3)", () => {
+    it("finalizePaymentDecision APROBADA guarda approvedAt y devuelve true", async () => {
+      const order = await createOrder({ status: "PAGO_EN_VERIFICACION" });
+      const applied = await repository.finalizePaymentDecision(order.id, { status: "APROBADA" });
+      expect(applied).toBe(true);
+      const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(updated.status).toBe("APROBADA");
+      expect(updated.approvedAt).not.toBeNull();
+    });
+
+    it("finalizePaymentDecision NO revive una orden ya EXCLUIDA_DEVOLUCION (devuelve false)", async () => {
+      const order = await createOrder({ status: "EXCLUIDA_DEVOLUCION" });
+      const applied = await repository.finalizePaymentDecision(order.id, { status: "APROBADA" });
+      expect(applied).toBe(false);
+      const untouched = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(untouched.status).toBe("EXCLUIDA_DEVOLUCION");
+      expect(untouched.approvedAt).toBeNull();
+    });
+
+    it("reviewPayment APROBADA guarda approvedAt; sobre EXCLUIDA_DEVOLUCION no hace nada (false)", async () => {
+      const ok = await createOrder({ status: "REQUIERE_REVISION" });
+      expect(await repository.reviewPayment(ok.id, "APROBADA", null)).toBe(true);
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: ok.id } })).approvedAt).not.toBeNull();
+
+      const excluded = await createOrder({ status: "EXCLUIDA_DEVOLUCION" });
+      expect(await repository.reviewPayment(excluded.id, "APROBADA", "tarde")).toBe(false);
+      expect((await prisma.order.findUniqueOrThrow({ where: { id: excluded.id } })).status).toBe("EXCLUIDA_DEVOLUCION");
+    });
+
+    it("recordPaymentSubmission sobre una orden EXCLUIDA_DEVOLUCION devuelve order-not-submittable y no la modifica", async () => {
+      const excluded = await createOrder({ status: "EXCLUIDA_DEVOLUCION" });
+      const result = await repository.recordPaymentSubmission(excluded.id, "0xhash-excluida-1");
+      expect(result).toEqual({ status: "order-not-submittable" });
+      const untouched = await prisma.order.findUniqueOrThrow({ where: { id: excluded.id } });
+      expect(untouched.status).toBe("EXCLUIDA_DEVOLUCION");
+      expect(untouched.paymentTxHash).toBeNull();
+    });
   });
 });

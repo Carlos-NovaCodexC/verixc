@@ -7,6 +7,7 @@ import { User } from "../../users/domain/user";
 import { UserRepository } from "../../users/domain/user.repository";
 import { BackupCodeRepository } from "../domain/backup-code.repository";
 import { PendingAuthTokenService } from "../infrastructure/pending-auth-token.service";
+import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
 import { IssueSessionUseCase } from "./issue-session.use-case";
 import { ConfirmTotpEnrollmentUseCase } from "./confirm-totp-enrollment.use-case";
 
@@ -23,6 +24,8 @@ const user: User = {
   createdAt: new Date(),
   updatedAt: new Date(),
 };
+
+const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
 
 describe("ConfirmTotpEnrollmentUseCase", () => {
   it("activa totpEnabled, genera 10 códigos de respaldo y emite sesión", async () => {
@@ -49,10 +52,14 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
       passwordHasher,
       backupCodeRepository,
       issueSession,
+      recordAuditEvent,
     );
-    const result = await useCase.execute({ pendingAuthToken: "token", code: "123456" });
+    const result = await useCase.execute({ pendingAuthToken: "token", code: "123456" }, "1.2.3.4", "jest");
 
     expect(userRepository.update).toHaveBeenCalledWith("user-1", { totpEnabled: true });
+    expect(recordAuditEvent.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ actorUserId: "user-1", action: "TOTP_ENABLED", ip: "1.2.3.4", userAgent: "jest" }),
+    );
     expect(result.backupCodes).toHaveLength(10);
     expect(new Set(result.backupCodes).size).toBe(10);
     expect(backupCodeRepository.createMany).toHaveBeenCalledWith("user-1", expect.arrayContaining([expect.any(String)]));
@@ -76,6 +83,7 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
       passwordHasher,
       backupCodeRepository,
       issueSession,
+      recordAuditEvent,
     );
     await expect(useCase.execute({ pendingAuthToken: "token", code: "000000" })).rejects.toThrow(
       "código TOTP inválido",
@@ -99,6 +107,7 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
       passwordHasher,
       backupCodeRepository,
       issueSession,
+      recordAuditEvent,
     );
 
     await expect(useCase.execute({ pendingAuthToken: "token", code: "123456" })).rejects.toThrow(UnauthorizedException);

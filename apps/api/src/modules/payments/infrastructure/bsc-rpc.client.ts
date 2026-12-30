@@ -1,5 +1,6 @@
 import { Inject, Injectable, ServiceUnavailableException } from "@nestjs/common";
-import { BscProviderClient, ExpectedTransferCriteria, RawTransferLookup } from "./bsc-provider.client";
+import { BlockLookup, BscProviderClient, ExpectedTransferCriteria, RawTransferLookup } from "./bsc-provider.client";
+import { findFirstBlockAtOrAfter } from "../../lottery/domain/draw-rule-ab";
 import { TransferLookupResult } from "../domain/payment-validation-result";
 
 export const ANKR_PROVIDER_CLIENT = Symbol("AnkrProviderClient");
@@ -9,6 +10,16 @@ export type DrawBlockLookupResult =
   | { kind: "confirmed"; blockNumber: bigint; blockHash: string }
   | { kind: "anomaly"; ankrSummary: string; chainstackSummary: string }
   | { kind: "unavailable" };
+
+export type DrawBlockForTimeResult =
+  | { kind: "confirmed"; blockNumber: bigint; blockHash: string; blockTimestamp: Date; crossChecked: boolean }
+  | { kind: "not-final-yet" }
+  | { kind: "anomaly"; ankrSummary: string; chainstackSummary: string }
+  | { kind: "unavailable" };
+
+function summarizeBlock(b: BlockLookup | null): string {
+  return b && b.available ? `bloque ${b.blockNumber}, hash=${b.blockHash}, timestamp=${b.timestamp}` : "no disponible";
+}
 
 function summarize(result: RawTransferLookup): string {
   if (!result.found) return "no encontrada";
@@ -97,5 +108,90 @@ export class BscRpcClient {
 
     const primary = ankrAvailable ?? chainstackAvailable!;
     return { kind: "confirmed", blockNumber: primary.blockNumber, blockHash: primary.blockHash };
+  }
+
+  /**
+   * Regla A: primer bloque (número más bajo) con timestamp >= drawTime, solo si ya está
+   * finalizado (finalidad nativa de BSC; con dos proveedores se exige el menor "finalized").
+   * Determinista: el resultado depende solo de la cadena y de drawTime, así que repetir la
+   * consulta tras un fallo siempre apunta al mismo bloque. Se verifica el bloque elegido y su
+   * anterior en ambos proveedores; si difieren, anomalía (no se procede automáticamente).
+   */
+  async findDrawBlock(drawTime: Date): Promise<DrawBlockForTimeResult> {
+    const targetTs = Math.floor(drawTime.getTime() / 1000);
+    const providers = [this.ankr, this.chainstack];
+
+    const finalizedSettled = await Promise.allSettled(providers.map((p) => p.getLatestFinalizedBlock()));
+    const alive: BscProviderClient[] = [];
+    const finalizedNumbers: number[] = [];
+    finalizedSettled.forEach((r, i) => {
+      if (r.status === "fulfilled" && r.value.available) {
+        alive.push(providers[i]);
+        finalizedNumbers.push(Number(r.value.blockNumber));
+      }
+    });
+    if (alive.length === 0) return { kind: "unavailable" };
+    const finalized = Math.min(...finalizedNumbers);
+
+    const timestampOf = async (n: number): Promise<number> => {
+      for (const provider of alive) {
+        try {
+          const b = await provider.getBlock(n);
+          if (b.available) return b.timestamp;
+        } catch {
+          // sigue con el otro proveedor
+        }
+      }
+      throw new ServiceUnavailableException("RPC no disponible durante la búsqueda del bloque");
+    };
+
+    let blockNumber: number | null;
+    try {
+      blockNumber = await findFirstBlockAtOrAfter(targetTs, finalized, timestampOf);
+    } catch {
+      return { kind: "unavailable" };
+    }
+    if (blockNumber === null) return { kind: "not-final-yet" };
+
+    const fetchBoth = async (n: number): Promise<[BlockLookup | null, BlockLookup | null]> => {
+      const [a, c] = await Promise.allSettled([this.ankr.getBlock(n), this.chainstack.getBlock(n)]);
+      return [
+        a.status === "fulfilled" && a.value.available ? a.value : null,
+        c.status === "fulfilled" && c.value.available ? c.value : null,
+      ];
+    };
+    const same = (x: BlockLookup, y: BlockLookup) =>
+      x.available && y.available && x.blockHash.toLowerCase() === y.blockHash.toLowerCase() && x.timestamp === y.timestamp;
+
+    const [aTarget, cTarget] = await fetchBoth(blockNumber);
+    if (!aTarget && !cTarget) return { kind: "unavailable" };
+    if (aTarget && cTarget && !same(aTarget, cTarget)) {
+      return { kind: "anomaly", ankrSummary: summarizeBlock(aTarget), chainstackSummary: summarizeBlock(cTarget) };
+    }
+    const target = (aTarget ?? cTarget)!;
+    if (!target.available) return { kind: "unavailable" };
+
+    if (blockNumber > 1) {
+      const [aPrev, cPrev] = await fetchBoth(blockNumber - 1);
+      if (aPrev && cPrev && !same(aPrev, cPrev)) {
+        return { kind: "anomaly", ankrSummary: summarizeBlock(aPrev), chainstackSummary: summarizeBlock(cPrev) };
+      }
+      const prev = aPrev ?? cPrev;
+      // El anterior debe ser estrictamente < T; si no, el bloque elegido no es "el primero".
+      if (prev && prev.available && prev.timestamp >= targetTs) {
+        return { kind: "anomaly", ankrSummary: summarizeBlock(aPrev), chainstackSummary: summarizeBlock(cPrev) };
+      }
+    }
+    if (target.timestamp < targetTs) {
+      return { kind: "anomaly", ankrSummary: summarizeBlock(aTarget), chainstackSummary: summarizeBlock(cTarget) };
+    }
+
+    return {
+      kind: "confirmed",
+      blockNumber: BigInt(blockNumber),
+      blockHash: target.blockHash,
+      blockTimestamp: new Date(target.timestamp * 1000),
+      crossChecked: Boolean(aTarget && cTarget),
+    };
   }
 }

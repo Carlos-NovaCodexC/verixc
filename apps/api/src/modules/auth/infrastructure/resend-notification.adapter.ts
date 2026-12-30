@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { Resend } from "resend";
 import { NotificationPort, SecurityAlertEvent } from "../domain/notification.port";
 
@@ -9,12 +9,22 @@ const SUBJECTS: Record<SecurityAlertEvent["type"], string> = {
 };
 
 @Injectable()
-export class ResendNotificationAdapter implements NotificationPort {
+export class ResendNotificationAdapter implements NotificationPort, OnModuleInit {
+  private readonly logger = new Logger(ResendNotificationAdapter.name);
+
   constructor(
     @Inject("RESEND_CLIENT") private readonly client: Resend | null,
     @Inject("NOTIFICATION_FROM_EMAIL") private readonly fromEmail: string,
     @Inject("SUPER_ADMIN_ALERT_EMAIL") private readonly toEmail: string,
   ) {}
+
+  onModuleInit(): void {
+    if (!this.client) {
+      this.logger.warn(
+        "RESEND_API_KEY no está configurada: las alertas de seguridad (código de respaldo usado, reuso de sesión, cambio de wallet receptora) NO se enviarán.",
+      );
+    }
+  }
 
   async sendSecurityAlert(event: SecurityAlertEvent): Promise<void> {
     if (!this.client) {

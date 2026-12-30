@@ -61,7 +61,6 @@ interface PrizeDeliveryWinner {
   publicName: string;
   whatsapp: string;
   telegram: string | null;
-  email: string | null;
   quantity: number;
   numbers: number[];
   delivery: { destinationWallet: string; deliveryTxHash: string; deliveredAt: string } | null;
@@ -288,7 +287,7 @@ function PrizeDeliverySection({ campaignId, event }: { campaignId: string; event
                 <span> — {copy.prizes.winnerNumbersLabel}: {winner.numbers.join(", ")}</span>
               </p>
               <p className="text-text-secondary">
-                {winner.whatsapp}{winner.telegram ? ` · ${winner.telegram}` : ""}{winner.email ? ` · ${winner.email}` : ""}
+                {winner.whatsapp}{winner.telegram ? ` · ${winner.telegram}` : ""}
               </p>
               {winner.delivery ? (
                 <p className="mt-1 text-text-secondary">{copy.prizes.deliveredSummary(winner.delivery.destinationWallet, winner.delivery.deliveryTxHash)}</p>

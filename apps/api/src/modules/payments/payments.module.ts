@@ -11,7 +11,7 @@ import { EthersBscProviderClient } from "./infrastructure/bsc-provider.client";
 import { ANKR_PROVIDER_CLIENT, CHAINSTACK_PROVIDER_CLIENT, BscRpcClient } from "./infrastructure/bsc-rpc.client";
 import { SubmitPaymentHashUseCase } from "./application/submit-payment-hash.use-case";
 import { ReviewPaymentUseCase } from "./application/review-payment.use-case";
-import { ListPaymentReviewQueueUseCase } from "./application/list-payment-review-queue.use-case";
+import { ListPaymentReviewQueueUseCase, ListRefundQueueUseCase } from "./application/list-payment-review-queue.use-case";
 import { GetPaymentStatusUseCase } from "./application/get-payment-status.use-case";
 import { OrdersPaymentController } from "./presentation/orders-payment.controller";
 import { PaymentsReviewController } from "./presentation/payments-review.controller";
@@ -41,6 +41,7 @@ import { PaymentsReviewController } from "./presentation/payments-review.control
     SubmitPaymentHashUseCase,
     ReviewPaymentUseCase,
     ListPaymentReviewQueueUseCase,
+    ListRefundQueueUseCase,
     GetPaymentStatusUseCase,
   ],
   exports: [BscRpcClient],

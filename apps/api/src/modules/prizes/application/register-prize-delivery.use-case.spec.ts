@@ -8,7 +8,7 @@ import { RegisterPrizeDeliveryUseCase } from "./register-prize-delivery.use-case
 const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x", eventDate: new Date(),
   selectionMethod: "LOTTERY" as const, digitCount: 2, maxBuyersPerNumber: 1, numberPrice: 1,
-  salesCutoffMinutes: 120, receivingWalletAddress: null, lotteryName: null, status: "FINALIZADA" as const,
+  salesCutoffMinutes: 120, receivingWalletAddress: null, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20" as const, drawRuleVersion: 2, status: "FINALIZADA" as const,
   createdAt: new Date(), updatedAt: new Date(),
 };
 const baseWinnerRef = { id: "winner-1", eventId: "event-1", orderId: "order-1" };

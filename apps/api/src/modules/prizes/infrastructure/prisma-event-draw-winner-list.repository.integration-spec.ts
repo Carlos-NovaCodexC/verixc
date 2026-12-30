@@ -1,3 +1,4 @@
+import { deleteCampaignCascade } from "../../../test-support/cleanup";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { PrismaEventDrawWinnerListRepository } from "./prisma-event-draw-winner-list.repository";
 
@@ -17,7 +18,7 @@ describe("PrismaEventDrawWinnerListRepository (integración)", () => {
   });
 
   afterAll(async () => {
-    await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
+    await deleteCampaignCascade(prisma, campaignId);
     await prisma.$disconnect();
   });
 
@@ -43,7 +44,7 @@ describe("PrismaEventDrawWinnerListRepository (integración)", () => {
     });
     const order = await prisma.order.create({
       data: {
-        eventId: event.id, publicName: "Ana Pérez", whatsapp: "+50688887777", telegram: "@ana", email: "ana@example.com",
+        eventId: event.id, publicName: "Ana Pérez", whatsapp: "+50688887777", telegram: "@ana",
         quantity: 1, unitPrice: 1, totalValue: 1, currency: "USDT_BEP20", status: "APROBADA", expiresAt: new Date(Date.now() + 15 * 60_000),
         numbers: { create: [{ eventId: event.id, number: 7 }] },
       },
@@ -55,7 +56,7 @@ describe("PrismaEventDrawWinnerListRepository (integración)", () => {
 
     expect(result).toEqual([{
       eventDrawWinnerId: winner.id, orderId: order.id, publicName: "Ana Pérez", whatsapp: "+50688887777",
-      telegram: "@ana", email: "ana@example.com", quantity: 1, numbers: [7], delivery: null,
+      telegram: "@ana", quantity: 1, numbers: [7], delivery: null,
     }]);
   });
 

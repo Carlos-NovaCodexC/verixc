@@ -12,7 +12,6 @@ export interface ReserveOrderExecuteInput {
   publicName: string;
   whatsapp: string;
   telegram: string | null;
-  email: string | null;
   captchaToken: string;
   ip: string | null;
   userAgent: string | null;
@@ -54,10 +53,10 @@ export class ReserveOrderUseCase {
       publicName: input.publicName,
       whatsapp: input.whatsapp,
       telegram: input.telegram,
-      email: input.email,
       unitPrice: event.numberPrice,
       currency: campaign.currency,
-      expiresAt: new Date(Date.now() + this.reservationMinutes() * 60_000),
+      // La reserva nunca vive más allá del cierre de ventas: así, al cerrar, ya no queda nada pendiente de pago.
+      expiresAt: new Date(Math.min(Date.now() + this.reservationMinutes() * 60_000, salesCutoffAt.getTime())),
       ip: input.ip,
       userAgent: input.userAgent,
     });

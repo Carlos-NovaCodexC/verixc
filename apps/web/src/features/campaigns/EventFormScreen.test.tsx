@@ -51,6 +51,7 @@ describe("EventFormScreen", () => {
 
     await user.type(screen.getByLabelText(/^nombre$/i), "Evento 1");
     await user.type(screen.getByLabelText(/premio/i), "100 USDT");
+    await user.type(screen.getByLabelText(/monto a entregar/i), "100");
     await user.type(screen.getByLabelText(/^fecha$/i), "2026-12-01");
     await user.type(screen.getByLabelText(/^hora$/i), "20:00");
     await user.selectOptions(screen.getByLabelText(/cantidad de dígitos/i), "3");
@@ -79,6 +80,8 @@ describe("EventFormScreen", () => {
           salesCutoffMinutes: 120,
           maxBuyersPerNumber: 5,
           lotteryName: null,
+          prizeAmount: "100",
+          prizeCurrency: "USDT_BEP20",
         }),
       }),
     );
@@ -93,6 +96,7 @@ describe("EventFormScreen", () => {
 
     await user.type(screen.getByLabelText(/^nombre$/i), "Evento 1");
     await user.type(screen.getByLabelText(/premio/i), "100 USDT");
+    await user.type(screen.getByLabelText(/monto a entregar/i), "100");
     await user.type(screen.getByLabelText(/^fecha$/i), "2026-12-01");
     await user.type(screen.getByLabelText(/^hora$/i), "20:00");
     await user.selectOptions(screen.getByLabelText(/método de selección/i), "LOTTERY");
@@ -118,6 +122,7 @@ describe("EventFormScreen", () => {
 
     await user.type(screen.getByLabelText(/^nombre$/i), "Evento 1");
     await user.type(screen.getByLabelText(/premio/i), "100 USDT");
+    await user.type(screen.getByLabelText(/monto a entregar/i), "100");
     await user.type(screen.getByLabelText(/^fecha$/i), "2026-12-01");
     await user.type(screen.getByLabelText(/^hora$/i), "20:00");
     const numberPriceInput = screen.getByLabelText(/precio por número/i);
@@ -154,7 +159,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) {
@@ -195,7 +200,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: "0xBBB", lotteryName: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: "0xBBB", lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) {
@@ -236,7 +241,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
@@ -262,7 +267,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
@@ -289,7 +294,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
@@ -318,7 +323,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1/receiving-wallets" && !options) return Promise.resolve([]);
@@ -331,6 +336,7 @@ describe("EventFormScreen", () => {
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/^nombre$/i), "Evento 1");
     await user.type(screen.getByLabelText(/premio/i), "100 USDT");
+    await user.type(screen.getByLabelText(/monto a entregar/i), "100");
     await user.type(screen.getByLabelText(/^fecha$/i), "2026-12-01");
     await user.type(screen.getByLabelText(/^hora$/i), "20:00");
     const numberPriceInput = screen.getByLabelText(/precio por número/i);
@@ -355,7 +361,7 @@ describe("EventFormScreen", () => {
         return Promise.resolve({
           id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
           eventDate: originalEventDate, selectionMethod: "BLOCKCHAIN", digitCount: 3,
-          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20",
         });
       }
       if (path === "/campaigns/c1/events/e1" && options?.method === "PATCH") {

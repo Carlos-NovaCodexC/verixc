@@ -23,5 +23,6 @@ import { PublicAuditController } from "./presentation/public-audit.controller";
     GetEventAuditDataUseCase,
     VerifyPdfIntegrityUseCase,
   ],
+  exports: [GetOrGenerateEventAuditReportUseCase],
 })
 export class PublicAuditModule {}

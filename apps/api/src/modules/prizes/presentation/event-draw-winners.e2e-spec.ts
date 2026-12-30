@@ -9,6 +9,9 @@ import { PrismaService } from "../../../core/prisma/prisma.service";
 import { hashOpaqueToken } from "../../../shared/security/hash-opaque-token";
 import { STEP_UP_TOKEN_REPOSITORY, StepUpTokenRepository } from "../../auth/domain/step-up-token.repository";
 
+const VALID_HASH = "0x" + "a".repeat(64);
+const VALID_HASH_2 = "0x" + "b".repeat(64);
+
 describe("EventDrawWinnersController (e2e)", () => {
   let app: INestApplication;
   let prisma: PrismaService;
@@ -98,7 +101,7 @@ describe("EventDrawWinnersController (e2e)", () => {
 
     const res = await request(app.getHttpServer())
       .post(`/campaigns/${campaign.id}/events/${event.id}/draw/winners/${winner.id}/delivery`)
-      .send({ stepUpToken: "x", destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xabc", deliveredAt: new Date().toISOString() });
+      .send({ stepUpToken: "x", destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH, deliveredAt: new Date().toISOString() });
 
     expect(res.status).toBe(401);
   });
@@ -109,7 +112,7 @@ describe("EventDrawWinnersController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post(`/campaigns/${campaign.id}/events/${event.id}/draw/winners/${winner.id}/delivery`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken: "token-invalido", destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xabc", deliveredAt: new Date().toISOString() });
+      .send({ stepUpToken: "token-invalido", destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH, deliveredAt: new Date().toISOString() });
 
     expect(res.status).toBe(401);
   });
@@ -121,7 +124,7 @@ describe("EventDrawWinnersController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post(`/campaigns/${campaign.id}/events/${event.id}/draw/winners/00000000-0000-0000-0000-000000000000/delivery`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken, destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xabc", deliveredAt: new Date().toISOString() });
+      .send({ stepUpToken, destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH, deliveredAt: new Date().toISOString() });
 
     expect(res.status).toBe(404);
   });
@@ -134,7 +137,7 @@ describe("EventDrawWinnersController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post(`/campaigns/${campaignB.id}/events/${eventB.id}/draw/winners/${winnerA.id}/delivery`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken, destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xabc", deliveredAt: new Date().toISOString() });
+      .send({ stepUpToken, destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH, deliveredAt: new Date().toISOString() });
 
     expect(res.status).toBe(404);
   });
@@ -146,7 +149,7 @@ describe("EventDrawWinnersController (e2e)", () => {
     const res = await request(app.getHttpServer())
       .post(`/campaigns/${campaign.id}/events/${event.id}/draw/winners/${winner.id}/delivery`)
       .set("Authorization", `Bearer ${superAdminToken}`)
-      .send({ stepUpToken, destinationWallet: "no-es-una-wallet", deliveryTxHash: "0xabc", deliveredAt: new Date().toISOString() });
+      .send({ stepUpToken, destinationWallet: "no-es-una-wallet", deliveryTxHash: VALID_HASH, deliveredAt: new Date().toISOString() });
 
     expect(res.status).toBe(400);
   });
@@ -160,7 +163,7 @@ describe("EventDrawWinnersController (e2e)", () => {
       .set("Authorization", `Bearer ${superAdminToken}`)
       .send({
         stepUpToken, destinationWallet: "0x1111111111111111111111111111111111111111",
-        deliveryTxHash: "0xrealhash123", deliveredAt: new Date().toISOString(),
+        deliveryTxHash: VALID_HASH_2, deliveredAt: new Date().toISOString(),
       });
     expect(res.status).toBe(201);
 
@@ -172,7 +175,7 @@ describe("EventDrawWinnersController (e2e)", () => {
     expect(auditEntry!.actorUserId).toBe(superAdminUserId);
     expect(auditEntry!.metadata).toEqual(expect.objectContaining({
       eventDrawWinnerId: winner.id, orderId: (await prisma.eventDrawWinner.findUniqueOrThrow({ where: { id: winner.id } })).orderId,
-      destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xrealhash123",
+      destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH_2,
     }));
 
     const secondStepUpToken = await issueStepUpToken();
@@ -181,13 +184,13 @@ describe("EventDrawWinnersController (e2e)", () => {
       .set("Authorization", `Bearer ${superAdminToken}`)
       .send({
         stepUpToken: secondStepUpToken, destinationWallet: "0x2222222222222222222222222222222222222222",
-        deliveryTxHash: "0xotrohash", deliveredAt: new Date().toISOString(),
+        deliveryTxHash: "0x" + "c".repeat(64), deliveredAt: new Date().toISOString(),
       });
     expect(secondRes.status).toBe(409);
 
     const listRes = await request(app.getHttpServer())
       .get(`/campaigns/${campaign.id}/events/${event.id}/draw/winners`)
       .set("Authorization", `Bearer ${superAdminToken}`);
-    expect(listRes.body[0].delivery).toEqual(expect.objectContaining({ destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xrealhash123" }));
+    expect(listRes.body[0].delivery).toEqual(expect.objectContaining({ destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH_2 }));
   });
 });

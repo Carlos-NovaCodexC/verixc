@@ -176,7 +176,6 @@ describe("PrismaOrderRepository.reserveOrder", () => {
   let prisma: PrismaService;
   let repository: PrismaOrderRepository;
   let campaignId: string;
-  let eventId: string;
 
   beforeAll(async () => {
     prisma = new PrismaService();
@@ -222,7 +221,6 @@ describe("PrismaOrderRepository.reserveOrder", () => {
       publicName: "Ana",
       whatsapp: "+50688887777",
       telegram: null,
-      email: null,
       unitPrice: 2,
       currency: "USDT_BEP20" as const,
       expiresAt: new Date(Date.now() + 15 * 60_000),

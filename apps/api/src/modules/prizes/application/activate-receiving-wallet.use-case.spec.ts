@@ -10,7 +10,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(), selectionMethod: "BLOCKCHAIN" as const, digitCount: 2,
   maxBuyersPerNumber: 1, numberPrice: 1, salesCutoffMinutes: 120, receivingWalletAddress: "0xaaa",
-  lotteryName: null, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20" as const, drawRuleVersion: 2, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 const inactiveWallet = {

@@ -135,6 +135,12 @@ model Event {
   salesCutoffMinutes     Int             @default(120)
   receivingWalletAddress String?
   lotteryName            String?
+  // Premio verificable on-chain (E4): monto y moneda; prizeDescription sigue siendo texto libre.
+  prizeAmount            Decimal?        @db.Decimal(30, 18)
+  prizeCurrency          CampaignCurrency?
+  // Versión de la regla de sorteo anunciada: 1 = regla original (eventos previos a dic 2026),
+  // 2 = regla A+B (primer bloque con timestamp >= hora del sorteo; ganador entre vendidos).
+  drawRuleVersion        Int             @default(1)
   status                 EventStatus     @default(BORRADOR)
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
@@ -143,6 +149,7 @@ model Event {
   eventDraw        EventDraw?
   receivingWallets EventReceivingWallet[]
   auditReport      EventAuditReport?
+  freeze           EventFreeze?
 
   @@index([campaignId])
   @@index([status])
@@ -156,6 +163,8 @@ enum OrderStatus {
   EXPIRADA
   CANCELADA
   REQUIERE_REVISION
+  // Congelamiento a T-10 min: no estaba aprobada, entra a la cola de devoluciones.
+  EXCLUIDA_DEVOLUCION
 }
 
 model Order {
@@ -167,7 +176,6 @@ model Order {
   publicName String
   whatsapp   String
   telegram   String?
-  email      String?
 
   quantity   Int
   unitPrice  Decimal          @db.Decimal(18, 6)
@@ -186,6 +194,8 @@ model Order {
   paymentBlockNumber        BigInt?
   paymentSubmittedAt        DateTime?
   paymentValidatedAt        DateTime?
+  // Momento en que la orden pasó a APROBADA (define si entra a la lista congelada del sorteo).
+  approvedAt                DateTime?
   paymentSubmissionAttempts Int       @default(0)
   staffReviewNote           String?
   paymentRejectionReason    String?
@@ -232,6 +242,13 @@ model EventDraw {
   sha256Hash    String?
   attemptCount  Int       @default(0)
   nextAttemptAt DateTime?
+
+  // Regla A+B (drawRuleVersion 2): datos para recalcular el resultado a mano.
+  winnerIndex       Int?
+  soldNumbersCount  Int?
+  blockTimestamp    DateTime?
+  blockFinalized    Boolean?
+  crossChecked      Boolean?
 
   lotteryName     String?
   officialUrl     String?
@@ -306,4 +323,20 @@ model EventAuditReport {
   pdfSha256        String   @unique
   participantCount Int
   generatedAt      DateTime @default(now())
+}
+
+// Congelamiento a T-10 min (regla A+B): lista ordenada de números vendidos y su huella.
+model EventFreeze {
+  id                  String   @id @default(uuid())
+  eventId             String   @unique
+  event               Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  frozenAt            DateTime @default(now())
+  freezeAt            DateTime // T - 10 min (hora comprometida)
+  closeAt             DateTime // T - corte de ventas
+  numbers             Int[]
+  numbersSha256       String
+  approvedOrdersCount Int
+  excludedOrdersCount Int
+  // true si el congelamiento corrió después de la hora comprometida (servidor caído).
+  lateFreeze          Boolean  @default(false)
 }
