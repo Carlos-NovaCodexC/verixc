@@ -5,6 +5,7 @@ import { cn } from "../../shared/lib/utils";
 import { apiFetch } from "../../shared/api/http-client";
 import { Button } from "../../shared/components/ui/button";
 import { copy } from "../../shared/copy";
+import { InstallPrompt } from "../../shared/pwa/InstallPrompt";
 import { PublicBottomNav } from "./PublicBottomNav";
 
 interface ActiveSupportChannel {
@@ -46,7 +47,9 @@ export function PublicShell({ children }: PropsWithChildren) {
           </ul>
         </div>
       </nav>
-      <div className="mx-auto w-full max-w-5xl p-6 [&>*]:mx-auto pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</div>
+      <div className="mx-auto w-full max-w-5xl p-6 [&>*]:mx-auto pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6"><InstallPrompt />
+        {children}
+      </div>
       {supportChannelsQuery.data && supportChannelsQuery.data.length > 0 && (
         <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 flex md:bottom-4 flex-col items-end gap-2">
           {supportChannelsQuery.data.map((channel) => (

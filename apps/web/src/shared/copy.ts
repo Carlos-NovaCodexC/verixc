@@ -141,6 +141,18 @@ export const copy = {
     loadMore: "Cargar más",
     empty: "No hay registros para este filtro.",
   },
+  pwa: {
+    offline: "Sin conexión. Mostramos lo último que guardamos; los pagos y consultas necesitan internet.",
+    updateAvailable: "Hay una versión nueva de VERIXC.",
+    updateButton: "Actualizar",
+    later: "Después",
+    installText: "Instala VERIXC en tu pantalla de inicio para entrar más rápido.",
+    installButton: "Instalar",
+    installDismiss: "Ahora no",
+    offlineTitle: "Sin conexión",
+    offlineBody: "No pudimos cargar esta pantalla porque no hay internet. Revisa tu conexión e inténtalo de nuevo.",
+    retry: "Reintentar",
+  },
   shell: {
     usersLink: "Usuarios",
     campaignsLink: "Campañas",
