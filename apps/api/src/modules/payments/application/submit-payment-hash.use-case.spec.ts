@@ -13,7 +13,7 @@ const TOKEN = "0x55d398326f99059fF775485246999027B3197955";
 
 const baseOrder = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana",
-  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10,
+  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10, payableAmount: null, excessAmount: null,
   currency: "USDT_BEP20" as const, status: "RESERVADA" as const, expiresAt: new Date(Date.now() + 60_000),
   ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(), numbers: [{ number: 5 }],
 };
@@ -38,7 +38,8 @@ function makeDeps() {
     incrementSubmissionAttempts: jest.fn().mockResolvedValue(1),
     recordPaymentSubmission: jest.fn().mockResolvedValue({ status: "recorded" }),
     finalizePaymentDecision: jest.fn().mockResolvedValue(true),
-    reviewPayment: jest.fn().mockResolvedValue(true), listReviewQueue: jest.fn(), listRefundQueue: jest.fn(), getPaymentStatus: jest.fn(),
+    recordLatePaymentSubmission: jest.fn().mockResolvedValue({ status: "recorded" }),
+    reviewPayment: jest.fn().mockResolvedValue(true), approveReviewedPayment: jest.fn().mockResolvedValue({ status: "approved" }), listReviewQueue: jest.fn(), listRefundQueue: jest.fn(), getPaymentStatus: jest.fn(),
   } as jest.Mocked<PaymentRepository>;
   const bscRpcClient = { getConfirmedTransfer: jest.fn() } as unknown as jest.Mocked<BscRpcClient>;
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
@@ -81,7 +82,7 @@ describe("SubmitPaymentHashUseCase", () => {
     await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(NotFoundException);
   });
 
-  it.each(["APROBADA", "CANCELADA", "EXPIRADA", "PAGO_EN_VERIFICACION"] as const)(
+  it.each(["APROBADA", "CANCELADA", "PAGO_EN_VERIFICACION"] as const)(
     "lanza ConflictException si la orden está %s (no admite reenvío)",
     async (status) => {
       const deps = makeDeps();
@@ -191,6 +192,17 @@ describe("SubmitPaymentHashUseCase", () => {
     expect(result).toEqual({ orderStatus: "APROBADA", outcome: "aprobado", reason: "monto-excedente" });
   });
 
+  it("pago de más: aprueba, guarda el excedente sobre el monto a pagar y lo deja en la auditoría", async () => {
+    const deps = makeDeps();
+    deps.orderRepository.findByAccessToken.mockResolvedValue({ ...baseOrder, payableAmount: 10.0042 });
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ amount: new Decimal("12") }));
+    await makeUseCase(deps).execute(validInput);
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", expect.objectContaining({ status: "APROBADA", excessAmount: "1.9958" }));
+    expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({
+      action: "PAYMENT_VALIDATED", metadata: expect.objectContaining({ excessAmount: "1.9958" }),
+    }));
+  });
+
   it("aprueba con monto exacto y persiste blockNumber/tokenContract/amount", async () => {
     const deps = makeDeps();
     deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer());
@@ -230,5 +242,45 @@ describe("SubmitPaymentHashUseCase", () => {
     deps.eventRepository.findById.mockResolvedValue({ ...baseEvent, receivingWalletAddress: null });
     await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(ConflictException);
     expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
+  });
+
+  describe("pago tardío: la reserva ya venció (QA E5)", () => {
+    const expiredOrder = { ...baseOrder, status: "EXPIRADA" as const, expiresAt: new Date(Date.now() - 60_000) };
+
+    it("valida el hash en la cadena y, si es real y va a la wallet correcta, pasa a REVISIÓN del operador (nunca aprueba solo)", async () => {
+      const deps = makeDeps();
+      deps.orderRepository.findByAccessToken.mockResolvedValue(expiredOrder);
+      deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer());
+      const result = await makeUseCase(deps).execute(validInput);
+
+      expect(result).toMatchObject({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "pago-tardio" });
+      expect(deps.paymentRepository.recordLatePaymentSubmission).toHaveBeenCalledWith("order-1", VALID_HASH);
+      expect(deps.paymentRepository.recordPaymentSubmission).not.toHaveBeenCalled();
+      expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", expect.objectContaining({ status: "REQUIERE_REVISION", rejectionReason: "pago-tardio" }));
+    });
+
+    it("si el hash no es válido (wallet incorrecta) se rechaza igual que en una orden vigente", async () => {
+      const deps = makeDeps();
+      deps.orderRepository.findByAccessToken.mockResolvedValue(expiredOrder);
+      deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ to: "0xOtra000000000000000000000000000000000000" }));
+      const result = await makeUseCase(deps).execute(validInput);
+      expect(result.outcome).toBe("rechazado");
+    });
+
+    it("si el evento ya se congeló o cerró, la orden vencida no admite pagos (409)", async () => {
+      const deps = makeDeps();
+      deps.orderRepository.findByAccessToken.mockResolvedValue(expiredOrder);
+      deps.paymentRepository.recordLatePaymentSubmission.mockResolvedValue({ status: "order-not-submittable" });
+      await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(ConflictException);
+      expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
+    });
+
+    it("una orden cancelada o excluida sigue sin admitir comprobante", async () => {
+      for (const status of ["CANCELADA", "EXCLUIDA_DEVOLUCION"] as const) {
+        const deps = makeDeps();
+        deps.orderRepository.findByAccessToken.mockResolvedValue({ ...baseOrder, status });
+        await expect(makeUseCase(deps).execute(validInput)).rejects.toThrow(ConflictException);
+      }
+    });
   });
 });

@@ -33,8 +33,22 @@ export class ReviewPaymentUseCase {
       throw new BadRequestException("se requiere un motivo para rechazar manualmente un pago");
     }
 
-    const applied = await this.paymentRepository.reviewPayment(input.orderId, input.decision, input.note);
-    if (!applied) throw new ConflictException("la orden cambió de estado y ya no admite revisión manual");
+    if (input.decision === "APROBADA") {
+      const result = await this.paymentRepository.approveReviewedPayment(input.orderId, input.note);
+      if (result.status === "not-reviewable") throw new ConflictException("la orden cambió de estado y ya no admite revisión manual");
+      if (result.status === "numbers-taken") {
+        await this.recordAuditEvent.execute({
+          actorUserId: input.actorUserId, action: "PAYMENT_APPROVAL_BLOCKED_NUMBERS_TAKEN", entityType: "Order", entityId: input.orderId,
+          ip: input.ip, userAgent: input.userAgent, metadata: { from: order.status, to: "EXCLUIDA_DEVOLUCION", numbers: result.numbers },
+        });
+        throw new ConflictException(
+          `No se aprobó: los números ${result.numbers.join(", ")} ya fueron tomados por otra persona. La orden quedó en la cola de devoluciones para devolver el pago.`,
+        );
+      }
+    } else {
+      const applied = await this.paymentRepository.reviewPayment(input.orderId, input.decision, input.note);
+      if (!applied) throw new ConflictException("la orden cambió de estado y ya no admite revisión manual");
+    }
 
     await this.recordAuditEvent.execute({
       actorUserId: input.actorUserId,

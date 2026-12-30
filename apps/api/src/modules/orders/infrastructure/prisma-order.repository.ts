@@ -1,5 +1,7 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
+import { pickPayableAmount } from "../../payments/domain/payable-amount";
 import { Order, OrderStatus, OrderWithNumbers } from "../domain/order";
 import { OrderNumberRow, OrderRepository, ReserveOrderInput, ReserveOrderResult } from "../domain/order.repository";
 
@@ -14,7 +16,7 @@ import { OrderNumberRow, OrderRepository, ReserveOrderInput, ReserveOrderResult 
 // manual de BSC Testnet, no un caso hipotético.
 const ORDER_SELECT = {
   id: true, accessToken: true, eventId: true, publicName: true, whatsapp: true,
-  telegram: true, quantity: true, unitPrice: true, totalValue: true,
+  telegram: true, quantity: true, unitPrice: true, totalValue: true, payableAmount: true, excessAmount: true,
   currency: true, status: true, expiresAt: true, ip: true, userAgent: true,
   createdAt: true, updatedAt: true,
 } as const;
@@ -23,15 +25,30 @@ const ORDER_SELECT = {
 // toJSON() produce un string (no un number) al pasar por JSON.stringify —
 // sin esta conversión explícita, unitPrice/totalValue llegan al frontend
 // como "2"/"4" en vez de 2/4, rompiendo cualquier .toFixed() aguas abajo.
-function toDomainOrder<T extends { unitPrice: unknown; totalValue: unknown }>(
+function toDomainOrder<T extends { unitPrice: unknown; totalValue: unknown; payableAmount: unknown; excessAmount: unknown }>(
   raw: T,
-): T & { unitPrice: number; totalValue: number } {
-  return { ...raw, unitPrice: Number(raw.unitPrice), totalValue: Number(raw.totalValue) };
+): Omit<T, "payableAmount" | "excessAmount"> & { unitPrice: number; totalValue: number; payableAmount: number | null; excessAmount: string | null } {
+  return {
+    ...raw,
+    unitPrice: Number(raw.unitPrice),
+    totalValue: Number(raw.totalValue),
+    payableAmount: raw.payableAmount === null || raw.payableAmount === undefined ? null : Number(raw.payableAmount),
+    excessAmount: raw.excessAmount === null || raw.excessAmount === undefined ? null : String(raw.excessAmount),
+  };
+}
+
+function payableCooldownMs(): number {
+  const hours = Number(process.env.PAYABLE_AMOUNT_COOLDOWN_HOURS);
+  return (Number.isFinite(hours) && hours > 0 ? hours : 24) * 3600_000;
 }
 
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
-  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+  constructor(
+    @Inject(PrismaService) private readonly prisma: PrismaService,
+    // Inyectable solo para las pruebas (elige la firma de forma determinista).
+    @Optional() private readonly random: () => number = Math.random,
+  ) {}
 
   async reserveOrder(input: ReserveOrderInput): Promise<ReserveOrderResult> {
     const sortedNumbers = [...new Set(input.numbers)].sort((a, b) => a - b);
@@ -65,8 +82,13 @@ export class PrismaOrderRepository implements OrderRepository {
         return { status: "unavailable", numbers: exhausted };
       }
 
+      const totalValue = input.unitPrice * sortedNumbers.length;
+      const payableAmount = await this.assignPayableAmount(tx, input.eventId, input.currency, totalValue);
+      if (payableAmount === "exhausted") return { status: "busy" } as unknown as ReserveOrderResult;
+
       const order = await tx.order.create({
         data: {
+          payableAmount,
           eventId: input.eventId,
           publicName: input.publicName,
           whatsapp: input.whatsapp,
@@ -85,6 +107,37 @@ export class PrismaOrderRepository implements OrderRepository {
 
       return { status: "created", order: toDomainOrder(order) } as unknown as ReserveOrderResult;
     });
+  }
+
+  /**
+   * Monto único a pagar: total + firma que ninguna otra orden ABIERTA (misma wallet receptora y token, de cualquier
+   * campaña) tiene. Se bloquea por wallet+token para que reservas simultáneas no se pisen. Al cerrarse la orden
+   * (expirada, cancelada, aprobada, etc.) su monto vuelve a quedar libre.
+   */
+  private async assignPayableAmount(
+    tx: Prisma.TransactionClient, eventId: string, currency: string, totalValue: number,
+  ): Promise<string | null | "exhausted"> {
+    const event = await tx.event.findUniqueOrThrow({ where: { id: eventId }, select: { receivingWalletAddress: true } });
+    const wallet = event.receivingWalletAddress?.toLowerCase();
+    if (!wallet) return null;
+
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`payable:${wallet}:${currency}`}, 0))`;
+    const open = await tx.order.findMany({
+      where: {
+        currency: currency as never,
+        payableAmount: { not: null },
+        event: { receivingWalletAddress: { equals: wallet, mode: "insensitive" } },
+        // Abiertas, o cerradas hace menos del enfriamiento: un pago tardío de una reserva vencida no debe poder
+        // confundirse con una orden nueva que recibió el mismo monto.
+        OR: [
+          { status: "PAGO_EN_VERIFICACION" },
+          { expiresAt: { gt: new Date(Date.now() - payableCooldownMs()) } },
+        ],
+      },
+      select: { payableAmount: true },
+    });
+    const taken = new Set(open.map((o) => (o.payableAmount as Prisma.Decimal).toFixed(4)));
+    return pickPayableAmount(String(totalValue), taken, this.random) ?? "exhausted";
   }
 
   async findById(id: string): Promise<OrderWithNumbers | null> {

@@ -5,6 +5,8 @@ import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
 import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent } from "../../shared/components/ui/card";
+import { OrphanTransfersSection } from "./OrphanTransfersSection";
+import { WatcherPausedBanner } from "./WatcherPausedBanner";
 import { Textarea } from "../../shared/components/ui/textarea";
 
 interface PaymentReviewRow {
@@ -99,6 +101,8 @@ export function PaymentsReviewScreen() {
       {renderSection(copy.payments.requiresReviewSection, queueQuery.data?.requiresReview)}
       {renderSection(copy.payments.recentlyRejectedSection, queueQuery.data?.recentlyRejected)}
       {renderSection(copy.payments.stalePendingSection, queueQuery.data?.stalePendingVerification)}
+      <WatcherPausedBanner />
+      <OrphanTransfersSection />
     </AppShell>
   );
 }

@@ -5,6 +5,11 @@ import { AuthModule } from "../auth/auth.module";
 import { CampaignsModule } from "../campaigns/campaigns.module";
 import { OrdersModule } from "../orders/orders.module";
 import { UsersModule } from "../users/users.module";
+import { PAYMENT_WATCHER_REPOSITORY } from "./domain/payment-watcher.repository";
+import { PrismaPaymentWatcherRepository } from "./infrastructure/prisma-payment-watcher.repository";
+import { PaymentWatcherScheduler } from "./infrastructure/payment-watcher.scheduler";
+import { ReconcileIncomingTransfersUseCase } from "./application/reconcile-incoming-transfers.use-case";
+import { GetWatcherStatusUseCase, ListOrphanTransfersUseCase } from "./application/payment-watcher-admin.use-cases";
 import { PAYMENT_REPOSITORY } from "./domain/payment.repository";
 import { PrismaPaymentRepository } from "./infrastructure/prisma-payment.repository";
 import { EthersBscProviderClient } from "./infrastructure/bsc-provider.client";
@@ -38,6 +43,11 @@ import { PaymentsReviewController } from "./presentation/payments-review.control
       useFactory: () => new EthersBscProviderClient(new ethers.JsonRpcProvider(process.env.BSC_RPC_CHAINSTACK_URL || "http://localhost:8545")),
     },
     BscRpcClient,
+    { provide: PAYMENT_WATCHER_REPOSITORY, useClass: PrismaPaymentWatcherRepository },
+    PaymentWatcherScheduler,
+    ReconcileIncomingTransfersUseCase,
+    ListOrphanTransfersUseCase,
+    GetWatcherStatusUseCase,
     SubmitPaymentHashUseCase,
     ReviewPaymentUseCase,
     ListPaymentReviewQueueUseCase,

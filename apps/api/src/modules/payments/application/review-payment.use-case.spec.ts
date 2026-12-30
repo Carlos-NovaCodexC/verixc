@@ -6,7 +6,7 @@ import { ReviewPaymentUseCase } from "./review-payment.use-case";
 
 const baseOrder = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana",
-  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10,
+  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10, payableAmount: null, excessAmount: null,
   currency: "USDT_BEP20" as const, status: "REQUIERE_REVISION" as const, expiresAt: new Date(),
   ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(), numbers: [],
 };
@@ -17,8 +17,8 @@ function makeDeps() {
     listByEvent: jest.fn(), updateStatus: jest.fn(), listNumbersByEvent: jest.fn(), findExpiredReserved: jest.fn(),
   } as unknown as jest.Mocked<OrderRepository>;
   const paymentRepository = {
-    incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(),
-    finalizePaymentDecision: jest.fn().mockResolvedValue(true), reviewPayment: jest.fn().mockResolvedValue(true),
+    incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(), recordLatePaymentSubmission: jest.fn(),
+    finalizePaymentDecision: jest.fn().mockResolvedValue(true), reviewPayment: jest.fn().mockResolvedValue(true), approveReviewedPayment: jest.fn().mockResolvedValue({ status: "approved" }),
     listReviewQueue: jest.fn(), listRefundQueue: jest.fn(), getPaymentStatus: jest.fn(),
   } as jest.Mocked<PaymentRepository>;
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
@@ -65,5 +65,22 @@ describe("ReviewPaymentUseCase", () => {
         metadata: { from: "REQUIERE_REVISION", to: "RECHAZADA", note: "hash inválido tras revisión manual" },
       }),
     );
+  });
+
+  describe("aprobación manual con números ya tomados", () => {
+    it("aprueba solo si los números siguen libres (usa la aprobación transaccional)", async () => {
+      const deps = makeDeps();
+      await new ReviewPaymentUseCase(deps.orderRepository, deps.paymentRepository, deps.recordAuditEvent).execute(validInput);
+      expect(deps.paymentRepository.approveReviewedPayment).toHaveBeenCalledWith("order-1", null);
+      expect(deps.paymentRepository.reviewPayment).not.toHaveBeenCalled();
+    });
+
+    it("si algún número ya fue tomado: no aprueba, avisa claro al operador (409) y deja constancia en auditoría", async () => {
+      const deps = makeDeps();
+      deps.paymentRepository.approveReviewedPayment.mockResolvedValue({ status: "numbers-taken", numbers: [5, 9] });
+      const useCase = new ReviewPaymentUseCase(deps.orderRepository, deps.paymentRepository, deps.recordAuditEvent);
+      await expect(useCase.execute(validInput)).rejects.toThrow(/números 5, 9 ya fueron tomados.*devoluciones/);
+      expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "PAYMENT_APPROVAL_BLOCKED_NUMBERS_TAKEN" }));
+    });
   });
 });

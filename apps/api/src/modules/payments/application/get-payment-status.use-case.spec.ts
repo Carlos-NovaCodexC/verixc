@@ -5,7 +5,7 @@ import { GetPaymentStatusUseCase } from "./get-payment-status.use-case";
 
 const baseOrder = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana",
-  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 2, totalValue: 2,
+  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 2, totalValue: 2, payableAmount: null, excessAmount: null,
   currency: "USDT_BEP20" as const, status: "APROBADA" as const, expiresAt: new Date(),
   ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(), numbers: [],
 };
@@ -27,7 +27,7 @@ describe("GetPaymentStatusUseCase", () => {
       listByEvent: jest.fn(), updateStatus: jest.fn(), listNumbersByEvent: jest.fn(), findExpiredReserved: jest.fn(),
     } as unknown as jest.Mocked<OrderRepository>;
     const status: PaymentStatusView = {
-      orderStatus: "APROBADA", paymentTxHash: "0xhash", paymentAmountReceived: 2.5,
+      orderStatus: "APROBADA", paymentTxHash: "0xhash", paymentAmountReceived: 2.5, payableAmount: null, excessAmount: null,
       staffReviewNote: null, paymentRejectionReason: null,
       receivingWalletAddress: "0xWallet0000000000000000000000000000000",
     };

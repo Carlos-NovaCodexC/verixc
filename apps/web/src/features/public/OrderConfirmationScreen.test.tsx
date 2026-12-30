@@ -12,6 +12,7 @@ vi.mock("../../shared/api/http-client", async () => {
 vi.mock("qrcode", () => ({ default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,FAKE") } }));
 
 import { apiFetch, ApiError } from "../../shared/api/http-client";
+import { copy } from "../../shared/copy";
 import { OrderConfirmationScreen } from "./OrderConfirmationScreen";
 
 function renderScreen() {
@@ -41,13 +42,13 @@ function mockApiByPath(handlers: Record<string, () => unknown>) {
 }
 
 const baseOrder = {
-  id: "order-1", publicName: "Ana", quantity: 2, totalValue: 4, currency: "USDT_BEP20",
+  id: "order-1", publicName: "Ana", quantity: 2, totalValue: 4, payableAmount: 4.0137, currency: "USDT_BEP20",
   status: "RESERVADA", expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
   numbers: [{ number: 5 }, { number: 12 }],
 };
 
 const noPaymentYet = {
-  orderStatus: "RESERVADA", paymentTxHash: null, paymentAmountReceived: null,
+  orderStatus: "RESERVADA", paymentTxHash: null, paymentAmountReceived: null, payableAmount: 4.0137, excessAmount: null,
   staffReviewNote: null, paymentRejectionReason: null,
   receivingWalletAddress: "0x799ed1471831fa771844563e340B76469D468a63",
 };
@@ -127,13 +128,34 @@ describe("OrderConfirmationScreen", () => {
     expect(screen.queryByLabelText(/hash de la transacción/i)).not.toBeInTheDocument();
   });
 
-  it("muestra el aviso de excedente cuando el monto recibido supera el total esperado", async () => {
+  it("pagó de más: aprobada, con el excedente, aviso de mensaje privado y de que la devolución cuesta la transacción", async () => {
     mockApiByPath({
       "/orders/token-123": () => ({ ...baseOrder, status: "APROBADA" }),
-      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "APROBADA", paymentAmountReceived: 5 }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, orderStatus: "APROBADA", paymentAmountReceived: 5, excessAmount: "0.9863" }),
     });
     renderScreen();
-    await waitFor(() => expect(screen.getByText(/posible que te devolvamos el excedente/i)).toBeInTheDocument());
+    const notice = await screen.findByText(/pagaste de más/i);
+    expect(notice).toHaveTextContent("0.9863");
+    expect(notice).toHaveTextContent(/mensaje privado/i);
+    expect(notice).toHaveTextContent(/costo de la transacción/i);
+  });
+
+  it("muestra el monto exacto a pagar (con la firma de decimales) y el aviso destacado de pagar exacto o pegar el hash", async () => {
+    mockApiByPath({ "/orders/token-123": () => baseOrder, "/orders/token-123/payment": () => noPaymentYet });
+    renderScreen();
+    expect(await screen.findByText(/4\.0137/)).toBeInTheDocument();
+    expect(screen.getByText(/debes pagar el monto exacto/i)).toHaveTextContent(/pegar el hash/i);
+    expect(screen.getByRole("button", { name: /copiar monto/i })).toBeInTheDocument();
+  });
+
+  it("orden anterior a E5 (sin monto firmado): muestra el total sin el aviso de monto exacto", async () => {
+    mockApiByPath({
+      "/orders/token-123": () => ({ ...baseOrder, payableAmount: null }),
+      "/orders/token-123/payment": () => ({ ...noPaymentYet, payableAmount: null }),
+    });
+    renderScreen();
+    await waitFor(() => expect(screen.getByText(/4.*USDT \(BEP20\) sobre BNB Smart Chain/)).toBeInTheDocument());
+    expect(screen.queryByText(/debes pagar el monto exacto/i)).not.toBeInTheDocument();
   });
 
   it("muestra la nota de revisión manual cuando REQUIERE_REVISION tiene staffReviewNote", async () => {
@@ -209,9 +231,9 @@ describe("OrderConfirmationScreen", () => {
     renderScreen();
 
     await waitFor(() => expect(screen.getByText("0x799ed1471831fa771844563e340B76469D468a63")).toBeInTheDocument());
-    expect(screen.getByText(/4.*USDT \(BEP20\) sobre BNB Smart Chain/)).toBeInTheDocument();
+    expect(screen.getByText(/4\.0137.*USDT \(BEP20\) sobre BNB Smart Chain/)).toBeInTheDocument();
     expect(await screen.findByAltText(/código qr/i)).toHaveAttribute("src", "data:image/png;base64,FAKE");
-    expect(screen.getByRole("button", { name: /copiar/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /copiar dirección/i })).toBeInTheDocument();
   });
 
   it("el botón copiar copia la dirección de la wallet al portapapeles", async () => {
@@ -226,7 +248,7 @@ describe("OrderConfirmationScreen", () => {
     Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
 
     await waitFor(() => expect(screen.getByText("0x799ed1471831fa771844563e340B76469D468a63")).toBeInTheDocument());
-    await user.click(screen.getByRole("button", { name: /copiar/i }));
+    await user.click(screen.getByRole("button", { name: /copiar dirección/i }));
 
     expect(writeText).toHaveBeenCalledWith("0x799ed1471831fa771844563e340B76469D468a63");
   });
@@ -240,5 +262,31 @@ describe("OrderConfirmationScreen", () => {
     await waitFor(() => expect(screen.getByText(/Aprobada/)).toBeInTheDocument());
     expect(screen.queryByText("0x799ed1471831fa771844563e340B76469D468a63")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /copiar/i })).not.toBeInTheDocument();
+  });
+
+  describe("reserva vencida (QA E5)", () => {
+    const expired = { ...baseOrder, status: "EXPIRADA", expiresAt: new Date(Date.now() - 60_000).toISOString() };
+    const expiredPayment = { ...noPaymentYet, orderStatus: "EXPIRADA" };
+
+    it("permite pegar el hash si ya pagaste, y explica que el pago irá a revisión (sin volver a mostrar cómo pagar)", async () => {
+      mockApiByPath({ "/orders/token-123": () => expired, "/orders/token-123/payment": () => expiredPayment });
+      renderScreen();
+      expect(await screen.findByText(copy.payments.expiredPaidNotice)).toBeInTheDocument();
+      expect(screen.getByLabelText(copy.payments.txHashLabel)).toBeInTheDocument();
+      expect(screen.queryByText(copy.payments.howToPayTitle)).not.toBeInTheDocument();
+    });
+
+    it("tras enviar el hash, un pago tardío válido muestra que quedó en revisión", async () => {
+      (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, init?: { method?: string }) => {
+        if (path === "/orders/token-123") return Promise.resolve(expired);
+        if (path === "/orders/token-123/payment" && init?.method === "POST")
+          return Promise.resolve({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "pago-tardio" });
+        return Promise.resolve(expiredPayment);
+      });
+      renderScreen();
+      await userEvent.type(await screen.findByLabelText(copy.payments.txHashLabel), "0x" + "a".repeat(64));
+      await userEvent.click(screen.getByRole("button", { name: copy.payments.submitButton }));
+      expect(await screen.findByText(copy.payments.rejectionReasons["pago-tardio"])).toBeInTheDocument();
+    });
   });
 });

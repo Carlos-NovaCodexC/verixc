@@ -18,7 +18,9 @@ export interface ReserveOrderInput {
 
 export type ReserveOrderResult =
   | { status: "created"; order: OrderWithNumbers }
-  | { status: "unavailable"; numbers: number[] };
+  | { status: "unavailable"; numbers: number[] }
+  // No quedó ninguna firma libre para el monto a pagar (demasiadas reservas simultáneas).
+  | { status: "busy" };
 
 export interface OrderNumberRow {
   number: number;

@@ -49,6 +49,7 @@ interface OrderDetail {
   publicName: string;
   quantity: number;
   totalValue: number;
+  payableAmount: number | null;
   currency: "USDT_BEP20" | "USDC_BEP20";
   status: OrderStatus;
   expiresAt: string;
@@ -59,6 +60,8 @@ interface PaymentStatus {
   orderStatus: OrderStatus;
   paymentTxHash: string | null;
   paymentAmountReceived: number | null;
+  payableAmount: number | null;
+  excessAmount: string | null;
   staffReviewNote: string | null;
   paymentRejectionReason: string | null;
   receivingWalletAddress: string | null;
@@ -70,7 +73,8 @@ interface SubmitPaymentResult {
   reason?: string;
 }
 
-const HASH_SUBMISSION_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"];
+const WAITING_STATUSES: OrderStatus[] = ["RESERVADA", "PAGO_EN_VERIFICACION"];
+const HASH_SUBMISSION_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION", "EXPIRADA"];
 
 // Prioridad: nota manual del staff (siempre gana, es una decisión humana
 // explícita) > motivo automático mapeado a copy localizado > mensaje
@@ -94,20 +98,23 @@ export function OrderConfirmationScreen() {
   const orderQuery = useQuery({
     queryKey: ["orders", accessToken],
     queryFn: () => apiFetch<OrderDetail>(`/orders/${accessToken}`),
-    refetchInterval: 15_000,
+    // Mientras se espera el pago se consulta más seguido: el vigilante lo aprueba solo en cuanto la red lo confirma.
+    refetchInterval: (query) => (query.state.data && WAITING_STATUSES.includes(query.state.data.status) ? 5_000 : 15_000),
   });
   const paymentStatusQuery = useQuery({
     queryKey: ["orders", accessToken, "payment"],
     queryFn: () => apiFetch<PaymentStatus>(`/orders/${accessToken}/payment`),
     enabled: Boolean(orderQuery.data),
-    refetchInterval: 15_000,
+    refetchInterval: orderQuery.data && WAITING_STATUSES.includes(orderQuery.data.status) ? 5_000 : 15_000,
   });
 
   const [txHash, setTxHash] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitNotice, setSubmitNotice] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [addressCopied, setAddressCopied] = useState(false);
+  const [amountCopied, setAmountCopied] = useState(false);
 
   useEffect(() => {
     if (!orderQuery.data || orderQuery.data.status !== "RESERVADA") {
@@ -138,14 +145,21 @@ export function OrderConfirmationScreen() {
     setTimeout(() => setAddressCopied(false), 2000);
   }
 
+  function handleCopyAmount(amount: string) {
+    navigator.clipboard.writeText(amount);
+    setAmountCopied(true);
+    setTimeout(() => setAmountCopied(false), 2000);
+  }
+
   const submitPaymentMutation = useMutation({
     mutationFn: () =>
       apiFetch<SubmitPaymentResult>(`/orders/${accessToken}/payment`, {
         method: "POST",
         body: JSON.stringify({ txHash }),
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       setTxHash("");
+      setSubmitNotice(result.reason ? copy.payments.rejectionReasons[result.reason] ?? null : null);
       queryClient.invalidateQueries({ queryKey: ["orders", accessToken] });
     },
     onError: (error) => setSubmitError(error instanceof Error ? error.message : copy.payments.submitError),
@@ -154,6 +168,7 @@ export function OrderConfirmationScreen() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitError(null);
+    setSubmitNotice(null);
     submitPaymentMutation.mutate();
   }
 
@@ -182,8 +197,10 @@ export function OrderConfirmationScreen() {
   const order = orderQuery.data;
   const paymentStatus = paymentStatusQuery.data;
   const showHashForm = HASH_SUBMISSION_STATUSES.includes(order.status);
-  const isExcess =
-    order.status === "APROBADA" && paymentStatus?.paymentAmountReceived != null && paymentStatus.paymentAmountReceived > order.totalValue;
+  const isExpired = order.status === "EXPIRADA";
+  // Monto exacto (total + firma de decimales) que el vigilante reconoce solo; las órdenes antiguas solo tienen el total.
+  const exactAmount = order.payableAmount !== null && order.payableAmount !== undefined ? order.payableAmount.toFixed(4) : null;
+  const excessAmount = order.status === "APROBADA" ? paymentStatus?.excessAmount ?? null : null;
   const StatusIcon = STATUS_ICON[order.status];
 
   return (
@@ -211,10 +228,10 @@ export function OrderConfirmationScreen() {
         </CardContent>
       </Card>
 
-      {isExcess && (
+      {excessAmount && (
         <p className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
-          <span>{copy.payments.excessNotice}</span>
+          <span>{copy.payments.excessPaidNotice(excessAmount, copy.payments.currencyNetworkNames[order.currency] ?? order.currency)}</span>
         </p>
       )}
 
@@ -244,7 +261,7 @@ export function OrderConfirmationScreen() {
         </p>
       )}
 
-      {showHashForm && receivingWalletAddress && (
+      {showHashForm && !isExpired && receivingWalletAddress && (
         <Card className="mb-6 max-w-lg">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -257,9 +274,25 @@ export function OrderConfirmationScreen() {
           <CardContent className="space-y-4 pt-0">
             <div>
               <p className="mb-1 text-sm text-text-secondary">{copy.payments.amountToPayLabel}</p>
-              <p className="text-lg font-semibold text-text-primary">
-                {order.totalValue} {copy.payments.currencyNetworkNames[order.currency] ?? order.currency}
-              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="font-mono text-2xl font-bold text-text-primary">
+                  {exactAmount ?? order.totalValue} {copy.payments.currencyNetworkNames[order.currency] ?? order.currency}
+                </p>
+                {exactAmount && (
+                  <Button type="button" variant="secondary" size="sm" onClick={() => handleCopyAmount(exactAmount)}>
+                    {amountCopied ? copy.payments.amountCopied : copy.payments.copyAmountButton}
+                  </Button>
+                )}
+              </div>
+              {exactAmount && (
+                <p role="note" className="mt-2 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm font-medium text-warning">
+                  <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{copy.payments.exactAmountNotice}</span>
+                </p>
+              )}
+              {order.status === "RESERVADA" && exactAmount && (
+                <p className="mt-2 text-xs text-text-secondary">{copy.payments.autoDetecting}</p>
+              )}
             </div>
 
             <div>
@@ -281,6 +314,20 @@ export function OrderConfirmationScreen() {
         </Card>
       )}
 
+      {isExpired && (
+        <p role="note" className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{copy.payments.expiredPaidNotice}</span>
+        </p>
+      )}
+
+      {submitNotice && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{submitNotice}</span>
+        </p>
+      )}
+
       {showHashForm && (
         <Card className="max-w-lg">
           <CardContent className="pt-6">
@@ -290,6 +337,7 @@ export function OrderConfirmationScreen() {
                   <Send className="h-4 w-4 text-brand-primary" aria-hidden="true" />
                   <Label htmlFor="txHash">{copy.payments.txHashLabel}</Label>
                 </div>
+                <p className="mb-2 text-xs text-text-secondary">{copy.payments.hashFallbackNote}</p>
                 <Input id="txHash" value={txHash} onChange={(e) => setTxHash(e.target.value)} required />
               </div>
               {submitError && <p className="text-sm text-warning">{submitError}</p>}
