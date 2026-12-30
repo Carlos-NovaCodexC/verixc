@@ -180,6 +180,19 @@ describe("PublicEventScreen", () => {
     expect(screen.getByText(/el número debe estar entre 0 y 99/i)).toBeInTheDocument();
   });
 
+  it("el botón Al azar agrega un número libre a la selección", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => activeEventFixture,
+      "/public/events/e1/numbers": () => [],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+
+    await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
+    await user.click(screen.getByRole("button", { name: "Al azar" }));
+    expect(within(screen.getByRole("list", { name: "Tu selección" })).getAllByRole("button", { name: /quitar/i })).toHaveLength(1);
+  });
+
   it("permite quitar un número ya agregado", async () => {
     mockApiByPath({
       "/public/events/e1": () => activeEventFixture,
