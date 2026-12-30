@@ -74,7 +74,7 @@ interface SubmitPaymentResult {
 }
 
 const WAITING_STATUSES: OrderStatus[] = ["RESERVADA", "PAGO_EN_VERIFICACION"];
-const HASH_SUBMISSION_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"];
+const HASH_SUBMISSION_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION", "EXPIRADA"];
 
 // Prioridad: nota manual del staff (siempre gana, es una decisión humana
 // explícita) > motivo automático mapeado a copy localizado > mensaje
@@ -110,6 +110,7 @@ export function OrderConfirmationScreen() {
 
   const [txHash, setTxHash] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitNotice, setSubmitNotice] = useState<string | null>(null);
   const [remainingSeconds, setRemainingSeconds] = useState<number | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [addressCopied, setAddressCopied] = useState(false);
@@ -156,8 +157,9 @@ export function OrderConfirmationScreen() {
         method: "POST",
         body: JSON.stringify({ txHash }),
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
       setTxHash("");
+      setSubmitNotice(result.reason ? copy.payments.rejectionReasons[result.reason] ?? null : null);
       queryClient.invalidateQueries({ queryKey: ["orders", accessToken] });
     },
     onError: (error) => setSubmitError(error instanceof Error ? error.message : copy.payments.submitError),
@@ -166,6 +168,7 @@ export function OrderConfirmationScreen() {
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSubmitError(null);
+    setSubmitNotice(null);
     submitPaymentMutation.mutate();
   }
 
@@ -194,6 +197,7 @@ export function OrderConfirmationScreen() {
   const order = orderQuery.data;
   const paymentStatus = paymentStatusQuery.data;
   const showHashForm = HASH_SUBMISSION_STATUSES.includes(order.status);
+  const isExpired = order.status === "EXPIRADA";
   // Monto exacto (total + firma de decimales) que el vigilante reconoce solo; las órdenes antiguas solo tienen el total.
   const exactAmount = order.payableAmount !== null && order.payableAmount !== undefined ? order.payableAmount.toFixed(4) : null;
   const excessAmount = order.status === "APROBADA" ? paymentStatus?.excessAmount ?? null : null;
@@ -257,7 +261,7 @@ export function OrderConfirmationScreen() {
         </p>
       )}
 
-      {showHashForm && receivingWalletAddress && (
+      {showHashForm && !isExpired && receivingWalletAddress && (
         <Card className="mb-6 max-w-lg">
           <CardHeader>
             <div className="flex items-center gap-2">
@@ -308,6 +312,20 @@ export function OrderConfirmationScreen() {
             )}
           </CardContent>
         </Card>
+      )}
+
+      {isExpired && (
+        <p role="note" className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{copy.payments.expiredPaidNotice}</span>
+        </p>
+      )}
+
+      {submitNotice && (
+        <p role="status" className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+          <span>{submitNotice}</span>
+        </p>
       )}
 
       {showHashForm && (

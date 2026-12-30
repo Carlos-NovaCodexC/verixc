@@ -53,7 +53,7 @@ describe("Vigilante de pagos: flujo con base real", () => {
       kind: "ok", fromBlock: 1n, toBlock: 50n, crossChecked: true, calls: { ankr: 2, chainstack: 2 },
       transfers: transfers.map((t) => ({
         txHash: t.txHash, logIndex: t.logIndex ?? 0, tokenContract: TOKEN, from: "0x" + "9".repeat(40), to: wallet,
-        amount: new Decimal(t.amount), blockNumber: 40n,
+        amount: new Decimal(t.amount), blockNumber: 40n, blockTimestamp: Math.floor(Date.now() / 1000) + 5,
       })),
     };
     const audit = { execute: jest.fn() };

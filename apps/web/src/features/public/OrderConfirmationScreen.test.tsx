@@ -12,6 +12,7 @@ vi.mock("../../shared/api/http-client", async () => {
 vi.mock("qrcode", () => ({ default: { toDataURL: vi.fn().mockResolvedValue("data:image/png;base64,FAKE") } }));
 
 import { apiFetch, ApiError } from "../../shared/api/http-client";
+import { copy } from "../../shared/copy";
 import { OrderConfirmationScreen } from "./OrderConfirmationScreen";
 
 function renderScreen() {
@@ -261,5 +262,31 @@ describe("OrderConfirmationScreen", () => {
     await waitFor(() => expect(screen.getByText(/Aprobada/)).toBeInTheDocument());
     expect(screen.queryByText("0x799ed1471831fa771844563e340B76469D468a63")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /copiar/i })).not.toBeInTheDocument();
+  });
+
+  describe("reserva vencida (QA E5)", () => {
+    const expired = { ...baseOrder, status: "EXPIRADA", expiresAt: new Date(Date.now() - 60_000).toISOString() };
+    const expiredPayment = { ...noPaymentYet, orderStatus: "EXPIRADA" };
+
+    it("permite pegar el hash si ya pagaste, y explica que el pago irá a revisión (sin volver a mostrar cómo pagar)", async () => {
+      mockApiByPath({ "/orders/token-123": () => expired, "/orders/token-123/payment": () => expiredPayment });
+      renderScreen();
+      expect(await screen.findByText(copy.payments.expiredPaidNotice)).toBeInTheDocument();
+      expect(screen.getByLabelText(copy.payments.txHashLabel)).toBeInTheDocument();
+      expect(screen.queryByText(copy.payments.howToPayTitle)).not.toBeInTheDocument();
+    });
+
+    it("tras enviar el hash, un pago tardío válido muestra que quedó en revisión", async () => {
+      (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, init?: { method?: string }) => {
+        if (path === "/orders/token-123") return Promise.resolve(expired);
+        if (path === "/orders/token-123/payment" && init?.method === "POST")
+          return Promise.resolve({ orderStatus: "REQUIERE_REVISION", outcome: "requiere-revision", reason: "pago-tardio" });
+        return Promise.resolve(expiredPayment);
+      });
+      renderScreen();
+      await userEvent.type(await screen.findByLabelText(copy.payments.txHashLabel), "0x" + "a".repeat(64));
+      await userEvent.click(screen.getByRole("button", { name: copy.payments.submitButton }));
+      expect(await screen.findByText(copy.payments.rejectionReasons["pago-tardio"])).toBeInTheDocument();
+    });
   });
 });

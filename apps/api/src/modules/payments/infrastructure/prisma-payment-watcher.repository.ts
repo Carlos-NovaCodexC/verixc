@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import {
-  IncomingTransferRecord, OpenSignedOrder, OrphanTransferRow, PaymentWatcherRepository, RpcUsageRow,
+  ClosedOrderWithAmount, IncomingTransferRecord, OpenSignedOrder, OrphanTransferRow, PaymentWatcherRepository, RpcUsageRow,
 } from "../domain/payment-watcher.repository";
 
 const CURSOR_ID = "main";
@@ -30,15 +30,27 @@ export class PrismaPaymentWatcherRepository implements PaymentWatcherRepository 
         OR: [{ status: "PAGO_EN_VERIFICACION" }, { status: "RESERVADA", expiresAt: { gt: now } }],
       },
       select: {
-        id: true, status: true, currency: true, payableAmount: true, totalValue: true, paymentTxHash: true,
+        id: true, status: true, currency: true, payableAmount: true, totalValue: true, paymentTxHash: true, createdAt: true, expiresAt: true,
         event: { select: { receivingWalletAddress: true } },
       },
     });
     return rows.map((r) => ({
       orderId: r.id, status: r.status as OpenSignedOrder["status"], wallet: r.event.receivingWalletAddress!,
       currency: r.currency as OpenSignedOrder["currency"], payableAmount: Number(r.payableAmount), totalValue: Number(r.totalValue),
-      paymentTxHash: r.paymentTxHash,
+      paymentTxHash: r.paymentTxHash, createdAt: r.createdAt, expiresAt: r.expiresAt,
     }));
+  }
+
+  async findClosedOrdersWithAmount(wallet: string, currency: OpenSignedOrder["currency"], payableAmount: string, since: Date): Promise<ClosedOrderWithAmount[]> {
+    const rows = await this.prisma.order.findMany({
+      where: {
+        currency, payableAmount, expiresAt: { gte: since },
+        event: { receivingWalletAddress: { equals: wallet, mode: "insensitive" } },
+        NOT: { OR: [{ status: "PAGO_EN_VERIFICACION" }, { status: "RESERVADA", expiresAt: { gt: new Date() } }] },
+      },
+      orderBy: { expiresAt: "desc" }, take: 1, select: { id: true, status: true, expiresAt: true },
+    });
+    return rows.map((r) => ({ orderId: r.id, status: r.status, expiresAt: r.expiresAt }));
   }
 
   async hasIncoming(txHash: string, logIndex: number): Promise<boolean> {

@@ -30,6 +30,8 @@ export interface IncomingTransferLog {
   to: string;
   amount: Decimal;
   blockNumber: bigint;
+  /** Hora del bloque en segundos; la agrega el cliente RPC (el proveedor no la conoce). */
+  blockTimestamp?: number;
 }
 
 export interface TransferLogsQuery {

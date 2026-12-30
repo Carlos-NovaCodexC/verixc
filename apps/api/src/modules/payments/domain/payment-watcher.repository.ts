@@ -12,6 +12,15 @@ export interface OpenSignedOrder {
   payableAmount: number;
   totalValue: number;
   paymentTxHash: string | null;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+/** Orden ya cerrada (vencida, cancelada…) que tuvo ese monto firmado. */
+export interface ClosedOrderWithAmount {
+  orderId: string;
+  status: string;
+  expiresAt: Date;
 }
 
 export type IncomingTransferStatus = "MATCHED" | "ORPHAN";
@@ -44,6 +53,8 @@ export interface PaymentWatcherRepository {
   getCursor(): Promise<bigint | null>;
   setCursor(block: bigint): Promise<void>;
   findOpenSignedOrders(now: Date): Promise<OpenSignedOrder[]>;
+  /** Órdenes no abiertas (vencidas, canceladas, etc.) de esa wallet y moneda con ese monto a pagar, recientes primero. */
+  findClosedOrdersWithAmount(wallet: string, currency: OrderCurrency, payableAmount: string, since: Date): Promise<ClosedOrderWithAmount[]>;
   hasIncoming(txHash: string, logIndex: number): Promise<boolean>;
   /** false si esa transferencia ya estaba guardada. */
   saveIncoming(record: IncomingTransferRecord): Promise<boolean>;

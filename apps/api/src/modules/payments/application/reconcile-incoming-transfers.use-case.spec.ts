@@ -13,23 +13,24 @@ const NOW = new Date("2027-01-01T12:00:00Z");
 const HASH = "0x" + "a".repeat(64);
 
 const openOrder = (over: Partial<OpenSignedOrder> = {}): OpenSignedOrder => ({
-  orderId: "order-1", status: "RESERVADA", wallet: WALLET, currency: "USDT_BEP20", payableAmount: 4.0137, totalValue: 4, paymentTxHash: null, ...over,
+  orderId: "order-1", status: "RESERVADA", wallet: WALLET, currency: "USDT_BEP20", payableAmount: 4.0137, totalValue: 4, paymentTxHash: null,
+  createdAt: new Date("2027-01-01T11:50:00Z"), expiresAt: new Date("2027-01-01T12:05:00Z"), ...over,
 });
 const incoming = (over: Partial<IncomingTransferLog> = {}): IncomingTransferLog => ({
   txHash: HASH, logIndex: 2, tokenContract: TOKEN, from: "0x2222222222222222222222222222222222222222", to: WALLET,
-  amount: new Decimal("4.0137"), blockNumber: 900n, ...over,
+  amount: new Decimal("4.0137"), blockNumber: 900n, blockTimestamp: Math.floor(new Date("2027-01-01T11:55:00Z").getTime() / 1000), ...over,
 });
 const scanOk = (transfers: IncomingTransferLog[]) => ({
   kind: "ok" as const, fromBlock: 891n, toBlock: 905n, transfers, crossChecked: true, calls: { ankr: 2, chainstack: 2 },
 });
 
-function setup(opts: { orders?: OpenSignedOrder[]; scan?: unknown; usage?: { provider: string; calls: number; capAlertedAt: Date | null }[]; hasIncoming?: boolean } = {}) {
+function setup(opts: { orders?: OpenSignedOrder[]; scan?: unknown; usage?: { provider: string; calls: number; capAlertedAt: Date | null }[]; hasIncoming?: boolean; closed?: { orderId: string; status: string; expiresAt: Date }[] } = {}) {
   const watcherRepository = {
     getCursor: jest.fn().mockResolvedValue(890n), setCursor: jest.fn(),
     findOpenSignedOrders: jest.fn().mockResolvedValue(opts.orders ?? [openOrder()]),
     hasIncoming: jest.fn().mockResolvedValue(opts.hasIncoming ?? false), saveIncoming: jest.fn().mockResolvedValue(true),
     listOrphans: jest.fn(), addUsage: jest.fn().mockResolvedValue(10), getUsage: jest.fn().mockResolvedValue(opts.usage ?? []),
-    markCapAlerted: jest.fn().mockResolvedValue(true),
+    markCapAlerted: jest.fn().mockResolvedValue(true), findClosedOrdersWithAmount: jest.fn().mockResolvedValue(opts.closed ?? []),
   } as unknown as jest.Mocked<PaymentWatcherRepository>;
   const paymentRepository = {
     recordPaymentSubmission: jest.fn().mockResolvedValue({ status: "recorded" }),
@@ -178,5 +179,51 @@ describe("ReconcileIncomingTransfersUseCase", () => {
     notification.sendSecurityAlert.mockClear();
     await useCase.execute(NOW);
     expect(notification.sendSecurityAlert).not.toHaveBeenCalled();
+  });
+
+  describe("hora del bloque vs. la orden (QA E5, crítico)", () => {
+    const ts = (iso: string) => Math.floor(new Date(iso).getTime() / 1000);
+
+    it("transferencia ANTERIOR a la creación de la orden: no aprueba, queda huérfana", async () => {
+      const { useCase, paymentRepository, watcherRepository } = setup({ scan: scanOk([incoming({ blockTimestamp: ts("2027-01-01T11:49:59Z") })]) });
+      const result = await useCase.execute(NOW);
+      expect(result).toMatchObject({ matched: 0, orphans: 1 });
+      expect(paymentRepository.finalizePaymentDecision).not.toHaveBeenCalled();
+      expect(watcherRepository.saveIncoming).toHaveBeenCalledWith(expect.objectContaining({ status: "ORPHAN" }));
+    });
+
+    it("transferencia DESPUÉS del vencimiento de la reserva: no aprueba y la nota indica la orden vencida con ese monto", async () => {
+      const { useCase, paymentRepository, watcherRepository } = setup({
+        scan: scanOk([incoming({ blockTimestamp: ts("2027-01-01T12:05:01Z") })]),
+        closed: [{ orderId: "order-old", status: "EXPIRADA", expiresAt: new Date("2027-01-01T12:05:00Z") }],
+      });
+      const result = await useCase.execute(NOW);
+      expect(result).toMatchObject({ matched: 0, orphans: 1 });
+      expect(paymentRepository.finalizePaymentDecision).not.toHaveBeenCalled();
+      const saved = watcherRepository.saveIncoming.mock.calls[0][0];
+      expect(saved.note).toContain("order-old");
+      expect(saved.note).toMatch(/venci/i);
+    });
+
+    it("transferencia sin hora de bloque conocida: no se aprueba sola", async () => {
+      const { useCase, paymentRepository } = setup({ scan: scanOk([incoming({ blockTimestamp: undefined })]) });
+      expect(await useCase.execute(NOW)).toMatchObject({ matched: 0, orphans: 1 });
+      expect(paymentRepository.finalizePaymentDecision).not.toHaveBeenCalled();
+    });
+
+    it("en el límite exacto (creación y vencimiento) sí aprueba", async () => {
+      for (const iso of ["2027-01-01T11:50:00Z", "2027-01-01T12:05:00Z"]) {
+        const { useCase } = setup({ scan: scanOk([incoming({ blockTimestamp: ts(iso) })]) });
+        expect(await useCase.execute(NOW)).toMatchObject({ matched: 1 });
+      }
+    });
+
+    it("orden ya en verificación por hash: solo exige que el pago sea posterior a su creación", async () => {
+      const { useCase } = setup({
+        orders: [openOrder({ status: "PAGO_EN_VERIFICACION", paymentTxHash: HASH, expiresAt: new Date("2027-01-01T11:52:00Z") })],
+        scan: scanOk([incoming({ blockTimestamp: ts("2027-01-01T11:55:00Z") })]),
+      });
+      expect(await useCase.execute(NOW)).toMatchObject({ matched: 1 });
+    });
   });
 });

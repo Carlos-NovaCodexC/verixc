@@ -74,13 +74,45 @@ describe("PrismaOrderRepository — monto único a pagar (E5)", () => {
     expect(new Set([a, b, c]).size).toBe(1);
   });
 
-  it("un monto de una orden ya cerrada (expirada) vuelve a estar disponible, también en otra campaña", async () => {
+  it("enfriamiento: el monto de una orden cerrada NO se reutiliza hasta pasadas 24 h del vencimiento de su reserva (un pago tardío no puede aprobar a otra persona)", async () => {
     const e1 = await createEvent(WALLET_B);
     const first = await reserve(e1.id);
-    await prisma.order.update({ where: { id: first.id }, data: { status: "EXPIRADA" } });
+    await prisma.order.update({ where: { id: first.id }, data: { status: "EXPIRADA", expiresAt: new Date(Date.now() - 60_000) } });
     const e2 = await createEvent(WALLET_B);
     const second = await reserve(e2.id);
-    expect(second.payableAmount).toBe(first.payableAmount);
+    expect(second.payableAmount).not.toBe(first.payableAmount);
+  });
+
+  it("pasado el enfriamiento, el monto vuelve a estar disponible, también en otra campaña", async () => {
+    const e1 = await createEvent(WALLET_B);
+    const first = await reserve(e1.id);
+    await prisma.order.update({ where: { id: first.id }, data: { status: "EXPIRADA", expiresAt: new Date(Date.now() - 25 * 3600_000) } });
+    const e2 = await createEvent(WALLET_B);
+    expect((await reserve(e2.id)).payableAmount).toBe(first.payableAmount);
+  });
+
+  it("el enfriamiento es configurable con PAYABLE_AMOUNT_COOLDOWN_HOURS", async () => {
+    process.env.PAYABLE_AMOUNT_COOLDOWN_HOURS = "1";
+    try {
+      const e1 = await createEvent(WALLET_B);
+      const first = await reserve(e1.id);
+      await prisma.order.update({ where: { id: first.id }, data: { status: "EXPIRADA", expiresAt: new Date(Date.now() - 2 * 3600_000) } });
+      const e2 = await createEvent(WALLET_B);
+      expect((await reserve(e2.id)).payableAmount).toBe(first.payableAmount);
+    } finally {
+      delete process.env.PAYABLE_AMOUNT_COOLDOWN_HOURS;
+    }
+  });
+
+  it("findClosedOrdersWithAmount encuentra la orden vencida con ese monto (para explicar el pago tardío)", async () => {
+    const { PrismaPaymentWatcherRepository } = await import("../../payments/infrastructure/prisma-payment-watcher.repository");
+    const watcherRepo = new PrismaPaymentWatcherRepository(prisma);
+    const e1 = await createEvent(WALLET_B);
+    const first = await reserve(e1.id);
+    await prisma.order.update({ where: { id: first.id }, data: { status: "EXPIRADA", expiresAt: new Date(Date.now() - 60_000) } });
+    const found = await watcherRepo.findClosedOrdersWithAmount(WALLET_B, "USDT_BEP20", first.payableAmount!.toFixed(4), new Date(Date.now() - 86400_000));
+    expect(found.map((o) => o.orderId)).toEqual([first.id]);
+    expect(await watcherRepo.findClosedOrdersWithAmount(WALLET_A, "USDT_BEP20", first.payableAmount!.toFixed(4), new Date(Date.now() - 86400_000))).toEqual([]);
   });
 
   it("reservas simultáneas nunca comparten monto", async () => {

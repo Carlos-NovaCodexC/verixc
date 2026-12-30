@@ -17,7 +17,7 @@ function makeDeps() {
     listByEvent: jest.fn(), updateStatus: jest.fn(), listNumbersByEvent: jest.fn(), findExpiredReserved: jest.fn(),
   } as unknown as jest.Mocked<OrderRepository>;
   const paymentRepository = {
-    incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(),
+    incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(), recordLatePaymentSubmission: jest.fn(),
     finalizePaymentDecision: jest.fn().mockResolvedValue(true), reviewPayment: jest.fn().mockResolvedValue(true),
     listReviewQueue: jest.fn(), listRefundQueue: jest.fn(), getPaymentStatus: jest.fn(),
   } as jest.Mocked<PaymentRepository>;

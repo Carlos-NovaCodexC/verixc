@@ -42,3 +42,12 @@ Cada orden reservada recibe un **monto único** (el total más una "firma" en lo
 - Un pago cuyo bloque se finaliza **después** de vencer la reserva (15 min) no se aprueba solo: queda como transferencia huérfana para el operador (devolución o aprobación manual). Se recomienda pagar con tiempo.
 - El vigilante empareja solo por monto exacto; una transferencia desde un exchange que descuente comisión nunca coincide y requiere pegar el hash.
 - Transferencias menores a `PAYMENT_WATCHER_ORPHAN_MIN_AMOUNT` (0.1) sin orden asociada no se guardan (evita ruido de polvo).
+
+## Correcciones tras QA (30 dic)
+
+1. **Hora del bloque (crítico).** El vigilante solo aprueba si la hora del bloque de la transferencia es ≥ la creación de la orden y ≤ el vencimiento de su reserva (una orden que ya pegó su hash solo exige ser posterior a su creación). Sin hora de bloque conocida no se aprueba sola. La hora se obtiene una vez por bloque distinto (1–2 llamadas extra solo cuando hay transferencias).
+2. **Enfriamiento de montos.** Una firma de decimales no se reutiliza hasta 24 h después del vencimiento de la reserva de la orden que la tuvo (`PAYABLE_AMOUNT_COOLDOWN_HOURS`, por defecto 24). Razonamiento: un pago tardío de una reserva vencida no puede confundirse con una orden nueva que recibió el mismo monto. Las órdenes abiertas siguen siendo únicas por wallet+token.
+3. **Pago tardío con hash.** Una orden vencida (no excluida ni cancelada, evento activo y sin congelar) admite el hash: se valida en la cadena y, si es real y va a la wallet correcta, pasa a **revisión del operador** (`pago-tardio`), nunca se aprueba sola. La pantalla lo explica. La transferencia huérfana indica la orden vencida que tenía ese monto.
+4. **Pausa por tope.** Aviso rojo/ámbar visible en "Revisión de pagos" (usa `/payments/watcher/status`), sin depender del email.
+
+Limitación conocida: un pago tardío aprobado a mano por el operador debe verificar que los números sigan libres; si ya se vendieron, corresponde devolver.

@@ -140,7 +140,27 @@ export class BscRpcClient {
         return { kind: "anomaly", ankrSummary: `${a.length} transferencia(s)`, chainstackSummary: `${c.length} transferencia(s)`, calls };
       }
     }
-    return { kind: "ok", fromBlock, toBlock, transfers: (a ?? c)!, crossChecked: a !== null && c !== null, calls };
+    const transfers = (a ?? c)!;
+    const timestamps = new Map<string, number | undefined>();
+    for (const blockNumber of new Set(transfers.map((t) => t.blockNumber))) {
+      timestamps.set(blockNumber.toString(), await this.blockTimestampOf(Number(blockNumber), calls));
+    }
+    const timed = transfers.map((t) => ({ ...t, blockTimestamp: timestamps.get(t.blockNumber.toString()) }));
+    return { kind: "ok", fromBlock, toBlock, transfers: timed, crossChecked: a !== null && c !== null, calls };
+  }
+
+  /** Hora del bloque (segundos): prueba un proveedor y luego el otro; undefined si ninguno la da. */
+  private async blockTimestampOf(blockNumber: number, calls: RpcCallCounts): Promise<number | undefined> {
+    for (const [name, provider] of [["ankr", this.ankr], ["chainstack", this.chainstack]] as const) {
+      calls[name] += 1;
+      try {
+        const block = await provider.getBlock(blockNumber);
+        if (block.available) return block.timestamp;
+      } catch {
+        // sigue con el otro proveedor
+      }
+    }
+    return undefined;
   }
 
   async getLatestFinalizedBlockCrossChecked(): Promise<DrawBlockLookupResult> {
