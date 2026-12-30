@@ -43,6 +43,11 @@ export class RegisterPrizeDeliveryUseCase {
     const existing = await this.prizeDeliveryRepository.findByEventDrawWinnerId(input.eventDrawWinnerId);
     if (existing) throw new ConflictException("ya se registró la entrega de este premio y no puede modificarse");
 
+    // Un mismo hash no puede respaldar dos entregas (también lo garantiza la base de datos).
+    if (await this.prizeDeliveryRepository.findByTxHash(input.deliveryTxHash)) {
+      throw new ConflictException("este hash de transacción ya se usó en otra entrega");
+    }
+
     if (!event.prizeAmount || !event.prizeCurrency) {
       throw new ConflictException("el evento no tiene monto de premio definido: complétalo antes de registrar la entrega");
     }

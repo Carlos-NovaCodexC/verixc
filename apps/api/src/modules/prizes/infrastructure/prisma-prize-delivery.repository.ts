@@ -11,6 +11,10 @@ export class PrismaPrizeDeliveryRepository implements PrizeDeliveryRepository {
     return this.prisma.prizeDelivery.findUnique({ where: { eventDrawWinnerId } });
   }
 
+  async findByTxHash(deliveryTxHash: string): Promise<PrizeDelivery | null> {
+    return this.prisma.prizeDelivery.findUnique({ where: { deliveryTxHash } });
+  }
+
   async create(input: NewPrizeDelivery): Promise<PrizeDelivery> {
     return this.prisma.prizeDelivery.create({ data: { ...input, verifiedOnChain: true } });
   }

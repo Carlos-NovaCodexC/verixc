@@ -75,7 +75,8 @@ describe("EventAuditScreen", () => {
     expect(screen.getByText("0xdeliveryhash")).toBeInTheDocument();
     expect(screen.getByText("0x1111111111111111111111111111111111111111")).toBeInTheDocument();
     expect(screen.getByText(new RegExp(copy.chain.verifiedSeal))).toBeInTheDocument();
-    expect(screen.getAllByRole("link", { name: /ver en bscscan/i })).toHaveLength(2);
+    expect(screen.getAllByRole("link", { name: /ver en bscscan/i })).toHaveLength(3); // bloque + wallet + tx
+    expect(screen.getAllByRole("link", { name: /ver en bscscan/i })[0]).toHaveAttribute("href", expect.stringContaining("/block/0xabc"));
   });
 
   it("el formulario de verificación llama a POST /public/audit/verify-pdf y muestra el resultado", async () => {
