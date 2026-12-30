@@ -9,6 +9,8 @@ import { ExpireOrdersScheduler } from "./infrastructure/expire-orders.scheduler"
 import { ReserveOrderUseCase } from "./application/reserve-order.use-case";
 import { CancelOrderUseCase } from "./application/cancel-order.use-case";
 import { ExpireOrdersUseCase } from "./application/expire-orders.use-case";
+import { ExportEventOrdersCsvUseCase } from "./application/export-event-orders-csv.use-case";
+import { LookupOrdersUseCase } from "./application/lookup-orders.use-case";
 import { GetOrderByTokenUseCase } from "./application/get-order-by-token.use-case";
 import { ListOrdersByEventUseCase } from "./application/list-orders-by-event.use-case";
 import { GetAvailableNumbersUseCase } from "./application/get-available-numbers.use-case";
@@ -31,6 +33,8 @@ import { PublicCatalogController } from "./presentation/public-catalog.controlle
     CancelOrderUseCase,
     ExpireOrdersUseCase,
     GetOrderByTokenUseCase,
+    LookupOrdersUseCase,
+    ExportEventOrdersCsvUseCase,
     ListOrdersByEventUseCase,
     GetAvailableNumbersUseCase,
     ListActiveCampaignsUseCase,

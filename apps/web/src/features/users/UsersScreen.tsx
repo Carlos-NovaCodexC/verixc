@@ -7,7 +7,7 @@ import { Badge } from "../../shared/components/ui/badge";
 import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent } from "../../shared/components/ui/card";
 import { Input } from "../../shared/components/ui/input";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STACK_TABLE_CLASS } from "../../shared/components/ui/table";
 
 interface OperatorSummary {
   id: string;
@@ -84,11 +84,11 @@ export function UsersScreen() {
         </p>
       )}
 
-      <Table>
+      <Table className={STACK_TABLE_CLASS}>
         <TableHeader>
           <TableRow>
             <TableHead>Email</TableHead>
-            <TableHead>Estado</TableHead>
+            <TableHead>{copy.common2.statusLabel}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>

@@ -56,9 +56,14 @@ export function LandingScreen() {
         </h1>
         <p className="mb-2 text-xl text-text-primary">{copy.landing.heroSubtitle}</p>
         <p className="mb-8 text-text-secondary">{copy.landing.heroTagline}</p>
-        <Button asChild size="default">
-          <Link to="/participar">{copy.landing.heroCta}</Link>
-        </Button>
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          <Button asChild size="default">
+            <Link to="/participar">{copy.landing.heroCta}</Link>
+          </Button>
+          <Button asChild size="default" variant="secondary">
+            <Link to="/reglas">{copy.landing.howVerifyCta}</Link>
+          </Button>
+        </div>
       </section>
 
       <section className="mb-14">
@@ -159,6 +164,11 @@ export function LandingScreen() {
             </Button>
           </CardContent>
         </Card>
+      </section>
+
+      <section className="mx-auto mb-14 max-w-2xl rounded-card border border-white/[0.08] bg-surface-secondary p-5">
+        <p className="font-semibold text-text-primary">{copy.landing.lostLinkTitle}</p>
+        <Link to="/consultar" className="font-semibold text-brand-primary">{copy.landing.lostLinkCta}</Link>
       </section>
 
       <section>

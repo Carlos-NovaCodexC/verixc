@@ -5,7 +5,7 @@ import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
 import { Badge } from "../../shared/components/ui/badge";
 import { Button } from "../../shared/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STACK_TABLE_CLASS } from "../../shared/components/ui/table";
 
 const CAMPAIGN_STATUS_BADGE_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   BORRADOR: "neutral",
@@ -50,13 +50,13 @@ export function CampaignsListScreen() {
         </Button>
       </div>
 
-      <Table>
+      <Table className={STACK_TABLE_CLASS}>
         <TableHeader>
           <TableRow>
             <TableHead>{copy.campaigns.nameLabel}</TableHead>
-            <TableHead>Estado</TableHead>
-            <TableHead>Moneda</TableHead>
-            <TableHead>Eventos</TableHead>
+            <TableHead>{copy.common2.statusLabel}</TableHead>
+            <TableHead>{copy.common2.currencyLabel}</TableHead>
+            <TableHead>{copy.common2.eventsLabel}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
@@ -69,9 +69,9 @@ export function CampaignsListScreen() {
                 </Link>
               </TableCell>
               <TableCell>
-                <Badge variant={CAMPAIGN_STATUS_BADGE_VARIANT[campaign.status] ?? "neutral"}>{campaign.status}</Badge>
+                <Badge variant={CAMPAIGN_STATUS_BADGE_VARIANT[campaign.status] ?? "neutral"}>{copy.common2.statusNames[campaign.status] ?? campaign.status}</Badge>
               </TableCell>
-              <TableCell>{campaign.currency}</TableCell>
+              <TableCell>{copy.common2.currencyNames[campaign.currency] ?? campaign.currency}</TableCell>
               <TableCell>{copy.campaigns.eventCountLabel(campaign.eventCount)}</TableCell>
               <TableCell>
                 {campaign.status === "BORRADOR" && (

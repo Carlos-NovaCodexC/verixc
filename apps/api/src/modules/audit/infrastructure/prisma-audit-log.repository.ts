@@ -23,6 +23,14 @@ export class PrismaAuditLogRepository implements AuditLogRepository {
     });
   }
 
+  async list(query: { limit: number; before?: Date; action?: string }): Promise<AuditLogEntry[]> {
+    const records = await this.prisma.auditLog.findMany({
+      where: { ...(query.before && { createdAt: { lt: query.before } }), ...(query.action && { action: query.action }) },
+      orderBy: { createdAt: "desc" }, take: query.limit,
+    });
+    return records.map((record) => ({ ...record, metadata: record.metadata === null ? null : (record.metadata as Record<string, unknown> | null) }));
+  }
+
   async findByEntity(entityType: string, entityId: string): Promise<AuditLogEntry[]> {
     const records = await this.prisma.auditLog.findMany({ where: { entityType, entityId } });
     return records.map((record) => ({

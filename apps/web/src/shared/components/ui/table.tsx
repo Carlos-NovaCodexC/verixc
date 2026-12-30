@@ -40,3 +40,8 @@ export const TableCell = forwardRef<HTMLTableCellElement, TdHTMLAttributes<HTMLT
   ),
 );
 TableCell.displayName = "TableCell";
+
+// Tarjetas en móvil: sin cabecera, cada fila es una tarjeta y la columna de
+// acciones queda siempre visible (sin cortar a la derecha).
+export const STACK_TABLE_CLASS =
+  "max-md:[&_thead]:hidden max-md:block max-md:[&_tbody]:block max-md:[&_tr]:mb-3 max-md:[&_tr]:block max-md:[&_tr]:rounded-2xl max-md:[&_tr]:border max-md:[&_tr]:border-white/10 max-md:[&_tr]:bg-surface-secondary max-md:[&_tr]:p-3 max-md:[&_td]:block max-md:[&_td]:px-0 max-md:[&_td]:py-1";

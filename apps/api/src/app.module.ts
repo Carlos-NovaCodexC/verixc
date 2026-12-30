@@ -15,6 +15,7 @@ import { PaymentsModule } from "./modules/payments/payments.module";
 import { LotteryModule } from "./modules/lottery/lottery.module";
 import { PrizesModule } from "./modules/prizes/prizes.module";
 import { SupportModule } from "./modules/support/support.module";
+import { AuditViewerModule } from "./modules/audit/audit-viewer.module";
 import { PublicAuditModule } from "./modules/public-audit/public-audit.module";
 import { PublicWinnersModule } from "./modules/public-winners/public-winners.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
@@ -41,6 +42,7 @@ export class GlobalThrottlerGuard extends ThrottlerGuard {}
     LotteryModule,
     PrizesModule,
     SupportModule,
+    AuditViewerModule,
     PublicAuditModule,
     PublicWinnersModule,
     AnalyticsModule,

@@ -87,3 +87,18 @@ export function validateOrderQuantity(numbers: number[]): void {
     throw new Error("números duplicados en la misma orden");
   }
 }
+
+/** Resultado de "Consultar mis números": solo apodo, números y estado (sin contacto). */
+export interface OrderLookupResult {
+  accessToken: string;
+  publicName: string;
+  eventName: string;
+  campaignName: string;
+  status: OrderStatus;
+  numbers: number[];
+  totalValue: number;
+  currency: OrderCurrency;
+  createdAt: Date;
+  // Solo en eventos ya sorteados.
+  outcome: "GANADOR" | "NO_GANADOR" | null;
+}

@@ -5,7 +5,7 @@ describe("RecordAuditEventUseCase", () => {
   it("delega el registro al repositorio", async () => {
     const repository: jest.Mocked<AuditLogRepository> = {
       record: jest.fn().mockResolvedValue(undefined),
-      findByEntity: jest.fn(),
+      findByEntity: jest.fn(), list: jest.fn(),
     };
     const useCase = new RecordAuditEventUseCase(repository);
 

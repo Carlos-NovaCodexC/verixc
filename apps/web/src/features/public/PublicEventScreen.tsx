@@ -3,11 +3,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { apiFetch, ApiError } from "../../shared/api/http-client";
 import { Button } from "../../shared/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
+import { Card, CardContent } from "../../shared/components/ui/card";
 import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { Separator } from "../../shared/components/ui/separator";
 import { copy } from "../../shared/copy";
+import { EventSummary } from "./EventSummary";
+import { NumberGrid } from "./NumberGrid";
+import { saveMyOrder } from "./my-orders-storage";
 import { loadTurnstileScript, removeTurnstile, renderTurnstile } from "../../shared/turnstile";
 import { PublicShell } from "./PublicShell";
 
@@ -101,7 +104,10 @@ export function PublicEventScreen() {
           captchaToken,
         }),
       }),
-    onSuccess: (order) => navigate(`/ordenes/${order.accessToken}`),
+    onSuccess: (order) => {
+      saveMyOrder({ accessToken: order.accessToken, eventName: eventQuery.data?.name ?? "" });
+      navigate(`/ordenes/${order.accessToken}`);
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) {
         const numbers = (error.body as { numbers?: number[] } | undefined)?.numbers ?? [];
@@ -147,6 +153,34 @@ export function PublicEventScreen() {
     setNumberInputError(null);
   }
 
+  function toggleNumber(number: number) {
+    if (cart.some((entry) => entry.number === number)) {
+      removeNumber(number);
+      return;
+    }
+    const activeEvent = eventQuery.data;
+    if (!activeEvent) return;
+    const count = (numbersQuery.data ?? []).find((entry) => entry.number === number)?.count ?? 0;
+    if (count >= activeEvent.maxBuyersPerNumber) return;
+    const warning = count > 0 ? copy.public.numberPartiallyTakenWarning(count, activeEvent.maxBuyersPerNumber) : null;
+    setCart((current) => [...current, { number, warning }]);
+    setNumberInputError(null);
+  }
+
+  function pickLucky() {
+    const activeEvent = eventQuery.data;
+    if (!activeEvent) return;
+    const total = 10 ** activeEvent.digitCount;
+    const busy = new Map((numbersQuery.data ?? []).map((o) => [o.number, o.count]));
+    const free: number[] = [];
+    for (let n = 0; n < total; n++) {
+      if (cart.some((c) => c.number === n)) continue;
+      if ((busy.get(n) ?? 0) < activeEvent.maxBuyersPerNumber) free.push(n);
+    }
+    if (free.length === 0) return;
+    toggleNumber(free[Math.floor(Math.random() * free.length)]);
+  }
+
   function removeNumber(number: number) {
     setCart((current) => current.filter((entry) => entry.number !== number));
   }
@@ -170,18 +204,13 @@ export function PublicEventScreen() {
 
   return (
     <PublicShell>
-      <Card className="mb-6 max-w-lg">
-        <CardHeader>
-          <CardTitle>{activeEvent.name}</CardTitle>
-          <p className="text-text-secondary">{activeEvent.prizeDescription}</p>
-          {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
-            <p className="text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
-          )}
-          <Link to={`/participar/${campaignId}/${eventId}/auditoria`} className="inline-block text-sm text-brand-primary">
-            Ver auditoría de este evento
-          </Link>
-        </CardHeader>
-      </Card>
+      <EventSummary event={activeEvent} soldNumbers={(numbersQuery.data ?? []).length} />
+      {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
+        <p className="mb-4 text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>
+      )}
+      <Link to={`/participar/${campaignId}/${eventId}/auditoria`} className="mb-6 inline-block text-sm text-brand-primary">
+        {copy.public.viewAuditLink}
+      </Link>
 
       {eventFinished ? (
         <p className="rounded bg-surface-secondary p-4 text-text-primary">{copy.public.eventFinishedMessage}</p>
@@ -195,6 +224,7 @@ export function PublicEventScreen() {
               <Input
                 id="numberInput"
                 value={numberInput}
+                inputMode="numeric"
                 onChange={(e) => {
                   setNumberInput(e.target.value);
                   setNumberInputError(null);
@@ -213,10 +243,25 @@ export function PublicEventScreen() {
             {numberInputError && <p className="mt-2 text-sm text-warning">{numberInputError}</p>}
           </div>
 
+          <div className="mb-6 max-w-2xl">
+            <div className="mb-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-slate-400">{copy.public.gridHint}</p>
+              <Button type="button" variant="secondary" size="sm" onClick={pickLucky} className="shrink-0">{copy.public.luckyButton}</Button>
+            </div>
+            <NumberGrid
+              digitCount={activeEvent.digitCount}
+              maxBuyersPerNumber={activeEvent.maxBuyersPerNumber}
+              occupancy={numbersQuery.data ?? []}
+              selected={cart.map((entry) => entry.number)}
+              onToggle={toggleNumber}
+              focusNumber={numberInput.trim() !== "" && Number.isInteger(Number(numberInput)) ? Number(numberInput) : null}
+            />
+          </div>
+
           {cart.length > 0 && (
-            <div className="mb-6 flex max-w-lg flex-wrap gap-2">
+            <div role="list" aria-label={copy.public.cartLabel} className="mb-6 flex max-w-lg flex-wrap gap-2">
               {cart.map((entry) => (
-                <div key={entry.number} className="flex flex-col gap-1">
+                <div key={entry.number} role="listitem" className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 rounded-full bg-surface-secondary py-1 pl-3 pr-1">
                     <span className="text-sm font-semibold text-text-primary">
                       {String(entry.number).padStart(activeEvent.digitCount, "0")}

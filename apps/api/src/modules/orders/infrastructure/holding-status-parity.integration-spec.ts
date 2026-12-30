@@ -12,6 +12,7 @@ describe("Paridad isHoldingNumber vs. filtro Prisma de reserveOrder", () => {
   let repository: PrismaOrderRepository;
   let campaignId: string;
   let eventId: string;
+  let nextNumber = 0;
 
   beforeAll(async () => {
     prisma = new PrismaService();
@@ -41,7 +42,8 @@ describe("Paridad isHoldingNumber vs. filtro Prisma de reserveOrder", () => {
     { status, expired: false },
     { status, expired: true },
   ]))("status=$status expired=$expired: isHoldingNumber coincide con el filtro Prisma", async ({ status, expired }) => {
-    const number = Math.floor(Math.random() * 1000);
+    // Número único por caso (determinista): con aleatorios, dos casos podían chocar en el mismo número del mismo evento.
+    const number = nextNumber++;
     const expiresAt = expired ? new Date(Date.now() - 60_000) : new Date(Date.now() + 60_000);
 
     await prisma.order.create({

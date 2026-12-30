@@ -8,6 +8,6 @@ import { RecordAuditEventUseCase } from "./application/record-audit-event.use-ca
     { provide: AUDIT_LOG_REPOSITORY, useClass: PrismaAuditLogRepository },
     RecordAuditEventUseCase,
   ],
-  exports: [RecordAuditEventUseCase],
+  exports: [RecordAuditEventUseCase, AUDIT_LOG_REPOSITORY],
 })
 export class AuditModule {}

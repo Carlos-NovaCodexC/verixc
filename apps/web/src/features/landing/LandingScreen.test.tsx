@@ -86,4 +86,11 @@ describe("LandingScreen", () => {
     await user.click(await screen.findByText(firstQuestion.question));
     expect(screen.getByText(firstQuestion.answer)).toBeVisible();
   });
+
+  it("ofrece «Cómo se verifica» (reglas) y «Consultar mis números» para quien perdió su enlace", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+    renderScreen();
+    expect(screen.getByRole("link", { name: copy.landing.howVerifyCta })).toHaveAttribute("href", "/reglas");
+    expect(screen.getByRole("link", { name: copy.landing.lostLinkCta })).toHaveAttribute("href", "/consultar");
+  });
 });

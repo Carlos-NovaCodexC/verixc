@@ -34,3 +34,12 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   // lanza un SyntaxError real de parseo en ese caso, no solo en 204.
   return res.json().catch(() => undefined as T);
 }
+
+/** Descarga un archivo (p. ej. CSV) con la sesión actual. */
+export async function apiDownload(path: string): Promise<Blob> {
+  const headers = new Headers();
+  if (accessToken) headers.set("Authorization", `Bearer ${accessToken}`);
+  const res = await fetch(`${API_URL}${path}`, { headers, credentials: "include" });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return res.blob();
+}

@@ -9,7 +9,7 @@ import { Card, CardContent } from "../../shared/components/ui/card";
 import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../shared/components/ui/select";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STACK_TABLE_CLASS } from "../../shared/components/ui/table";
 
 type SupportChannelType = "WHATSAPP" | "TELEGRAM";
 
@@ -74,12 +74,12 @@ export function SupportChannelsScreen() {
     <AppShell>
       <h1 className="mb-6 text-xl font-bold text-text-primary">{copy.support.title}</h1>
 
-      <Table>
+      <Table className={STACK_TABLE_CLASS}>
         <TableHeader>
           <TableRow>
             <TableHead>{copy.support.typeLabel}</TableHead>
             <TableHead>{copy.support.handleLabel}</TableHead>
-            <TableHead>Estado</TableHead>
+            <TableHead>{copy.common2.statusLabel}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>

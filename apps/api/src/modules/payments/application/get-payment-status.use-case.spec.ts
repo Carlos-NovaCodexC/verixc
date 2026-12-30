@@ -33,7 +33,18 @@ describe("GetPaymentStatusUseCase", () => {
     };
     const paymentRepository = { getPaymentStatus: jest.fn().mockResolvedValue(status) } as unknown as jest.Mocked<PaymentRepository>;
     const useCase = new GetPaymentStatusUseCase(orderRepository, paymentRepository);
-    expect(await useCase.execute("token-1")).toBe(status);
+    process.env.BSC_NETWORK = "testnet";
+    process.env.BSC_USDT_CONTRACT_ADDRESS_TESTNET = "0x55d398326f99059fF775485246999027B3197955";
+    expect(await useCase.execute("token-1")).toEqual({ ...status, tokenContractAddress: "0x55d398326f99059fF775485246999027B3197955" });
     expect(paymentRepository.getPaymentStatus).toHaveBeenCalledWith("order-1");
+  });
+
+  it("si falta configurar el contrato del token, devuelve null (la pantalla oculta los botones de wallet)", async () => {
+    const orderRepository = { findByAccessToken: jest.fn().mockResolvedValue({ ...baseOrder, currency: "USDC_BEP20" }) } as unknown as jest.Mocked<OrderRepository>;
+    const paymentRepository = { getPaymentStatus: jest.fn().mockResolvedValue({ orderStatus: "RESERVADA" }) } as unknown as jest.Mocked<PaymentRepository>;
+    delete process.env.BSC_USDC_CONTRACT_ADDRESS_TESTNET;
+    process.env.BSC_NETWORK = "testnet";
+    const result = await new GetPaymentStatusUseCase(orderRepository, paymentRepository).execute("t");
+    expect(result.tokenContractAddress).toBeNull();
   });
 });
