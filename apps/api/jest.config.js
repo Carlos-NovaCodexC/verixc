@@ -4,6 +4,7 @@ module.exports = {
   transform: {
     "^.+\\.(t|j)s$": "ts-jest",
   },
+  globalSetup: "<rootDir>/test/global-setup.js",
   moduleNameMapper: {
     "^@verixc/shared$": "<rootDir>/../../packages/shared/src",
   },

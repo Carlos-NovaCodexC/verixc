@@ -1,3 +1,4 @@
+import { deleteCampaignCascade } from "../../../test-support/cleanup";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { PrismaEventDrawWinnerListRepository } from "./prisma-event-draw-winner-list.repository";
 
@@ -17,7 +18,7 @@ describe("PrismaEventDrawWinnerListRepository (integración)", () => {
   });
 
   afterAll(async () => {
-    await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
+    await deleteCampaignCascade(prisma, campaignId);
     await prisma.$disconnect();
   });
 

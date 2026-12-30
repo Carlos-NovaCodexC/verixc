@@ -1,3 +1,4 @@
+import { deleteCampaignCascade } from "../../../test-support/cleanup";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { isHoldingNumber, OrderStatus } from "../domain/order";
 import { PrismaOrderRepository } from "./prisma-order.repository";
@@ -32,7 +33,7 @@ describe("Paridad isHoldingNumber vs. filtro Prisma de reserveOrder", () => {
   });
 
   afterAll(async () => {
-    await prisma.campaign.delete({ where: { id: campaignId } }).catch(() => undefined);
+    await deleteCampaignCascade(prisma, campaignId);
     await prisma.$disconnect();
   });
 

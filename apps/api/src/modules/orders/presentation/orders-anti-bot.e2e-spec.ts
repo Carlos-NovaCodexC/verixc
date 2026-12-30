@@ -36,7 +36,7 @@ describe("Protección anti-bot en creación de órdenes (e2e)", () => {
     return prisma.event.create({
       data: {
         campaignId: campaign.id, name: "Evento anti-bot", prizeDescription: "100 USDT",
-        eventDate: new Date("2026-12-01T20:00:00Z"), selectionMethod: "BLOCKCHAIN",
+        eventDate: new Date(Date.now() + 30 * 24 * 3600 * 1000), selectionMethod: "BLOCKCHAIN",
         digitCount: 3, maxBuyersPerNumber: 10, numberPrice: 2, status: "ACTIVA",
       },
     });

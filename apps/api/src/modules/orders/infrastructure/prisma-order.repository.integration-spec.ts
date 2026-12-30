@@ -176,7 +176,6 @@ describe("PrismaOrderRepository.reserveOrder", () => {
   let prisma: PrismaService;
   let repository: PrismaOrderRepository;
   let campaignId: string;
-  let eventId: string;
 
   beforeAll(async () => {
     prisma = new PrismaService();

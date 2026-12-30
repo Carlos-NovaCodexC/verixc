@@ -33,7 +33,7 @@ describe("PublicCatalogController (e2e)", () => {
     const activeEvent = await prisma.event.create({
       data: {
         campaignId: activeCampaign.id, name: "Evento activo", prizeDescription: "100 USDT",
-        eventDate: new Date("2026-12-01T20:00:00Z"), selectionMethod: "BLOCKCHAIN",
+        eventDate: new Date(Date.now() + 30 * 24 * 3600 * 1000), selectionMethod: "BLOCKCHAIN",
         digitCount: 2, maxBuyersPerNumber: 1, numberPrice: 2, status: "ACTIVA",
       },
     });
@@ -66,7 +66,7 @@ describe("PublicCatalogController (e2e)", () => {
     createdCampaignIds.push(campaign.id);
 
     const baseEventData = {
-      campaignId: campaign.id, prizeDescription: "100 USDT", eventDate: new Date("2026-12-01T20:00:00Z"),
+      campaignId: campaign.id, prizeDescription: "100 USDT", eventDate: new Date(Date.now() + 30 * 24 * 3600 * 1000),
       selectionMethod: "BLOCKCHAIN" as const, digitCount: 2, maxBuyersPerNumber: 1, numberPrice: 2,
     };
     const finalizedEvent = await prisma.event.create({ data: { ...baseEventData, name: "Evento finalizado", status: "FINALIZADA" } });
