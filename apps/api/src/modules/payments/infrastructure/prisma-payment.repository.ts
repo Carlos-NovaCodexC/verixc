@@ -4,7 +4,7 @@ import { OrderStatus } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import {
   PaymentRepository, PaymentReviewRow, PaymentReviewQueue, PaymentStatusView,
-  PaymentPersistedDecision, RecordPaymentSubmissionResult, RefundQueueRow,
+  ApproveReviewedPaymentResult, PaymentPersistedDecision, RecordPaymentSubmissionResult, RefundQueueRow,
 } from "../domain/payment.repository";
 
 // Estados desde los que un pago puede enviarse / decidirse / revisarse. EXCLUIDA_DEVOLUCION y
@@ -101,6 +101,48 @@ export class PrismaPaymentRepository implements PaymentRepository {
       },
     });
     return updated.count === 1;
+  }
+
+  async approveReviewedPayment(orderId: string, note: string | null): Promise<ApproveReviewedPaymentResult> {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { status: true, eventId: true, numbers: { select: { number: true } }, event: { select: { maxBuyersPerNumber: true } } },
+      });
+      if (!order || !REVIEWABLE_STATUSES.includes(order.status)) return { status: "not-reviewable" } as const;
+
+      // Mismo orden de bloqueo que reserveOrder: evita carreras con quien reserva esos números en este instante.
+      const numbers = order.numbers.map((n) => n.number).sort((a, b) => a - b);
+      for (const number of numbers) {
+        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${order.eventId}:${number}`}, 0))`;
+      }
+      const counts = await tx.orderNumber.groupBy({
+        by: ["number"],
+        where: {
+          eventId: order.eventId, number: { in: numbers }, orderId: { not: orderId },
+          order: {
+            OR: [
+              { status: { in: ["PAGO_EN_VERIFICACION", "APROBADA", "REQUIERE_REVISION"] } },
+              { status: "RESERVADA", expiresAt: { gt: new Date() } },
+            ],
+          },
+        },
+        _count: true,
+      });
+      const taken = numbers.filter((n) => (counts.find((c) => c.number === n)?._count ?? 0) >= order.event.maxBuyersPerNumber);
+      if (taken.length > 0) {
+        await tx.order.update({
+          where: { id: orderId },
+          data: {
+            status: "EXCLUIDA_DEVOLUCION",
+            staffReviewNote: `Pago válido pero los números ${taken.join(", ")} ya fueron tomados por otra persona: corresponde devolver.${note ? ` Nota: ${note}` : ""}`,
+          },
+        });
+        return { status: "numbers-taken", numbers: taken } as const;
+      }
+      await tx.order.update({ where: { id: orderId }, data: { status: "APROBADA", staffReviewNote: note, approvedAt: new Date() } });
+      return { status: "approved" } as const;
+    });
   }
 
   async reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<boolean> {
