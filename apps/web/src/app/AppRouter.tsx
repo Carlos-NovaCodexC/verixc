@@ -20,6 +20,7 @@ import { OrderConfirmationScreen } from "../features/public/OrderConfirmationScr
 import { RulesScreen } from "../features/public/RulesScreen";
 import { ConsultOrdersScreen } from "../features/public/ConsultOrdersScreen";
 import { MyOrdersScreen } from "../features/public/MyOrdersScreen";
+import { AuditLogScreen } from "../features/audit/AuditLogScreen";
 import { AnalyticsScreen } from "../features/analytics/AnalyticsScreen";
 import { Gate } from "./Gate";
 import { RootScreen } from "./RootScreen";
@@ -38,6 +39,14 @@ function AuthenticatedRoutes() {
           element={
             <RequireRole role="SUPER_ADMIN">
               <UsersScreen />
+            </RequireRole>
+          }
+        />
+        <Route
+          path="/auditoria-interna"
+          element={
+            <RequireRole role="SUPER_ADMIN">
+              <AuditLogScreen />
             </RequireRole>
           }
         />

@@ -6,10 +6,11 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("../../shared/api/http-client", async () => {
   const actual = await vi.importActual<typeof import("../../shared/api/http-client")>("../../shared/api/http-client");
-  return { ...actual, apiFetch: vi.fn() };
+  return { ...actual, apiFetch: vi.fn(), apiDownload: vi.fn() };
 });
 
-import { apiFetch } from "../../shared/api/http-client";
+import { apiDownload, apiFetch } from "../../shared/api/http-client";
+import { copy } from "../../shared/copy";
 import { AuthContext } from "../auth/hooks/AuthContext";
 import { OrdersListScreen } from "./OrdersListScreen";
 
@@ -75,5 +76,33 @@ describe("OrdersListScreen", () => {
     await user.click(screen.getByRole("button", { name: /cancelar/i }));
 
     await waitFor(() => expect(apiFetch).toHaveBeenCalledWith("/orders/order-1/cancel", { method: "PATCH" }));
+  });
+
+  describe("avisos por WhatsApp y exportación", () => {
+    const orders = [
+      { id: "o1", accessToken: "tok-1", publicName: "Ana", whatsapp: "+57 300 000-1234", quantity: 1, status: "APROBADA", expiresAt: new Date().toISOString() },
+      { id: "o2", accessToken: "tok-2", publicName: "Beto", whatsapp: "+57 311", quantity: 1, status: "RESERVADA", expiresAt: new Date().toISOString() },
+    ];
+
+    it("solo las órdenes aprobadas tienen «Avisar por WhatsApp», con enlace wa.me y mensaje prellenado con el enlace de la orden", async () => {
+      (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(orders);
+      renderScreen();
+      const link = await screen.findByRole("link", { name: copy.orders.notifyWhatsapp });
+      expect(screen.getAllByRole("link", { name: copy.orders.notifyWhatsapp })).toHaveLength(1);
+      const href = link.getAttribute("href")!;
+      expect(href.startsWith("https://wa.me/573000001234?text=")).toBe(true);
+      expect(decodeURIComponent(href)).toContain("/ordenes/tok-1");
+      expect(decodeURIComponent(href)).toContain("Ana");
+    });
+
+    it("«Exportar CSV» descarga el archivo del evento", async () => {
+      (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(orders);
+      (apiDownload as unknown as ReturnType<typeof vi.fn>).mockResolvedValue(new Blob(["a,b"], { type: "text/csv" }));
+      URL.createObjectURL = vi.fn().mockReturnValue("blob:x");
+      URL.revokeObjectURL = vi.fn();
+      renderScreen();
+      await userEvent.click(await screen.findByRole("button", { name: copy.orders.exportCsv }));
+      await waitFor(() => expect(apiDownload).toHaveBeenCalledWith("/events/e1/orders/export.csv"));
+    });
   });
 });

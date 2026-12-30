@@ -1,3 +1,4 @@
+import { OrderExportRow } from "./orders-csv";
 import { Order, OrderLookupResult, OrderCurrency, OrderStatus, OrderWithNumbers } from "./order";
 
 export const ORDER_REPOSITORY = Symbol("OrderRepository");
@@ -39,6 +40,8 @@ export interface OrderRepository {
   updateStatus(id: string, status: OrderStatus): Promise<Order>;
   listNumbersByEvent(eventId: string): Promise<OrderNumberRow[]>;
   findExpiredReserved(now: Date): Promise<Order[]>;
+  /** Todas las órdenes del evento con números y hash de pago, para exportar. */
+  listForExport(eventId: string): Promise<OrderExportRow[]>;
   /** Órdenes de ese WhatsApp (solo dígitos) cuyo hash de pago termina en `hashTail` (minúsculas). */
   findByContactAndHashTail(whatsappDigits: string, hashTail: string): Promise<OrderLookupResult[]>;
 }

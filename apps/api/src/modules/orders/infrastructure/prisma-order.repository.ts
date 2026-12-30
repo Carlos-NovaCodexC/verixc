@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { pickPayableAmount } from "../../payments/domain/payable-amount";
 import { Order, OrderLookupResult, OrderStatus, OrderWithNumbers } from "../domain/order";
+import { OrderExportRow } from "../domain/orders-csv";
 import { OrderNumberRow, OrderRepository, ReserveOrderInput, ReserveOrderResult } from "../domain/order.repository";
 
 // Restringido exactamente a los campos del dominio Order (domain/order.ts).
@@ -197,6 +198,21 @@ export class PrismaOrderRepository implements OrderRepository {
       number: r.number,
       orderStatus: r.order.status as OrderStatus,
       orderExpiresAt: r.order.expiresAt,
+    }));
+  }
+
+  async listForExport(eventId: string): Promise<OrderExportRow[]> {
+    const rows = await this.prisma.order.findMany({
+      where: { eventId }, orderBy: { createdAt: "asc" },
+      select: {
+        id: true, createdAt: true, publicName: true, whatsapp: true, telegram: true, status: true, totalValue: true,
+        payableAmount: true, currency: true, paymentTxHash: true, numbers: { select: { number: true }, orderBy: { number: "asc" } },
+      },
+    });
+    return rows.map((r) => ({
+      orderId: r.id, createdAt: r.createdAt, publicName: r.publicName, whatsapp: r.whatsapp, telegram: r.telegram, status: r.status,
+      numbers: r.numbers.map((n) => n.number), totalValue: Number(r.totalValue),
+      payableAmount: r.payableAmount === null ? null : Number(r.payableAmount), currency: r.currency, paymentTxHash: r.paymentTxHash,
     }));
   }
 

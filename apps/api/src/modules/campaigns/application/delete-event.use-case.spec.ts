@@ -23,7 +23,7 @@ function makeOrderRepository(overrides: Partial<jest.Mocked<OrderRepository>> = 
     reserveOrder: jest.fn(), findById: jest.fn(), findByAccessToken: jest.fn(), listByEvent: jest.fn(),
     existsByEvent: jest.fn().mockResolvedValue(false), existsApprovedByEvent: jest.fn(),
     findApprovedByEventAndNumber: jest.fn(), updateStatus: jest.fn(), listNumbersByEvent: jest.fn(),
-    findExpiredReserved: jest.fn(), findByContactAndHashTail: jest.fn(), ...overrides,
+    findExpiredReserved: jest.fn(), findByContactAndHashTail: jest.fn(), listForExport: jest.fn(), ...overrides,
   };
 }
 

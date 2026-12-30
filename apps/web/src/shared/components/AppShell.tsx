@@ -45,6 +45,9 @@ export function AppShell({ children }: PropsWithChildren) {
               <Link to="/support-channels" className={navLinkClassName(location.pathname.startsWith("/support-channels"))}>
                 {copy.shell.supportChannelsLink}
               </Link>
+              <Link to="/auditoria-interna" className={navLinkClassName(location.pathname.startsWith("/auditoria-interna"))}>
+                {copy.shell.auditLogLink}
+              </Link>
             </>
           )}
           {(role === "SUPER_ADMIN" || role === "OPERATOR") && (
@@ -98,6 +101,7 @@ export function AppShell({ children }: PropsWithChildren) {
               <>
                 <Link role="menuitem" to="/users" onClick={() => setMoreOpen(false)} className="rounded-lg px-3 py-3 text-sm text-text-primary">{copy.shell.usersLink}</Link>
                 <Link role="menuitem" to="/support-channels" onClick={() => setMoreOpen(false)} className="rounded-lg px-3 py-3 text-sm text-text-primary">{copy.shell.supportChannelsLink}</Link>
+                <Link role="menuitem" to="/auditoria-interna" onClick={() => setMoreOpen(false)} className="rounded-lg px-3 py-3 text-sm text-text-primary">{copy.shell.auditLogLink}</Link>
               </>
             )}
             <button role="menuitem" type="button" onClick={handleLogout} className="rounded-lg px-3 py-3 text-left text-sm text-text-primary">{copy.shell.logout}</button>
