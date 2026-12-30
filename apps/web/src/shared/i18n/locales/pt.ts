@@ -201,7 +201,7 @@ export const pt: Copy = {
     openButton: "Adiar sorteio",
     formTitle: "Adiar sorteio",
     formHelp: (current: string) => `Data atual: ${current}. Só pode ser movido para frente e antes de a lista ser congelada (10 minutos antes do sorteio). Todos os compradores ficam registrados e você poderá avisá-los pelo WhatsApp.`,
-    newDateLabel: "Nova data e hora",
+    newDateLabel: "Nova data e hora (horário da Colômbia)",
     submit: "Adiar",
     saving: "Salvando…",
     cancel: "Cancelar",

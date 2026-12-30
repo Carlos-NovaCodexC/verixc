@@ -201,7 +201,7 @@ export const en: Copy = {
     openButton: "Postpone draw",
     formTitle: "Postpone draw",
     formHelp: (current: string) => `Current date: ${current}. It can only be moved forward and before the list is frozen (10 minutes before the draw). All buyers are recorded and you can notify them by WhatsApp.`,
-    newDateLabel: "New date and time",
+    newDateLabel: "New date and time (Colombia time)",
     submit: "Postpone",
     saving: "Saving…",
     cancel: "Cancel",

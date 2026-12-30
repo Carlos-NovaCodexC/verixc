@@ -199,7 +199,7 @@ export const es = {
     openButton: "Posponer sorteo",
     formTitle: "Posponer sorteo",
     formHelp: (current: string) => `Fecha actual: ${current}. Solo se puede mover hacia adelante y antes de que se congele la lista (10 minutos antes del sorteo). Todos los compradores quedan registrados y podrás avisarles por WhatsApp.`,
-    newDateLabel: "Nueva fecha y hora",
+    newDateLabel: "Nueva fecha y hora (hora de Colombia)",
     submit: "Posponer",
     saving: "Guardando…",
     cancel: "Cancelar",

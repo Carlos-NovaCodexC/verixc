@@ -6,6 +6,7 @@ import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { Textarea } from "../../shared/components/ui/textarea";
 import { copy } from "../../shared/copy";
+import { formatPostponementDate } from "./postponements";
 
 interface Props {
   campaignId: string;
@@ -24,7 +25,7 @@ export function PostponeEventForm({ campaignId, eventId, currentDate }: Props) {
     mutationFn: () =>
       apiFetch(`/campaigns/${campaignId}/events/${eventId}/postpone`, {
         method: "POST",
-        body: JSON.stringify({ newDate: new Date(newDate).toISOString(), reason }),
+        body: JSON.stringify({ newDate: new Date(`${newDate}:00-05:00`).toISOString(), reason }),
       }),
     onSuccess: () => {
       setOpen(false);
@@ -55,7 +56,7 @@ export function PostponeEventForm({ campaignId, eventId, currentDate }: Props) {
   return (
     <form onSubmit={onSubmit} className="mt-3 space-y-3 rounded-xl border border-white/10 bg-surface p-4" aria-label={copy.postponement.formTitle}>
       <p className="text-sm font-semibold text-text-primary">{copy.postponement.formTitle}</p>
-      <p className="text-xs text-text-secondary">{copy.postponement.formHelp(new Date(currentDate).toLocaleString())}</p>
+      <p className="text-xs text-text-secondary">{copy.postponement.formHelp(formatPostponementDate(currentDate))}</p>
       <div>
         <Label htmlFor={`postpone-date-${eventId}`}>{copy.postponement.newDateLabel}</Label>
         <Input id={`postpone-date-${eventId}`} type="datetime-local" value={newDate} onChange={(e) => setNewDate(e.target.value)} required />

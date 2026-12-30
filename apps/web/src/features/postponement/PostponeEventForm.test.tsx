@@ -29,10 +29,13 @@ describe("PostponeEventForm", () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole("button", { name: "Posponer sorteo" }));
+    // La fecha actual se muestra en hora de Colombia, igual que la pantalla pública.
+    expect(screen.getByText(/10 de enero de 2027/)).toBeInTheDocument();
+    expect(screen.getByText(/15:00/)).toBeInTheDocument();
     const submit = screen.getByRole("button", { name: "Posponer" });
     expect(submit).toBeDisabled();
 
-    await user.type(screen.getByLabelText("Nueva fecha y hora"), "2027-01-17T20:00");
+    await user.type(screen.getByLabelText("Nueva fecha y hora (hora de Colombia)"), "2027-01-17T20:00");
     await user.type(screen.getByLabelText("Motivo"), "corto");
     expect(submit).toBeDisabled();
     await user.type(screen.getByLabelText("Motivo"), " pero ya suficiente");
@@ -43,6 +46,8 @@ describe("PostponeEventForm", () => {
     const [path, init] = (apiFetch as unknown as ReturnType<typeof vi.fn>).mock.calls[0];
     expect(path).toBe("/campaigns/c1/events/e1/postpone");
     expect(JSON.parse(init.body).reason).toBe("corto pero ya suficiente");
+    // La hora escrita es hora de Colombia (UTC−5): 20:00 allá = 01:00 UTC del día siguiente.
+    expect(JSON.parse(init.body).newDate).toBe("2027-01-18T01:00:00.000Z");
   });
 
   it("no envía nada si se cancela la confirmación", async () => {
@@ -50,7 +55,7 @@ describe("PostponeEventForm", () => {
     renderForm();
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Posponer sorteo" }));
-    await user.type(screen.getByLabelText("Nueva fecha y hora"), "2027-01-17T20:00");
+    await user.type(screen.getByLabelText("Nueva fecha y hora (hora de Colombia)"), "2027-01-17T20:00");
     await user.type(screen.getByLabelText("Motivo"), "motivo suficientemente largo");
     await user.click(screen.getByRole("button", { name: "Posponer" }));
     expect(apiFetch).not.toHaveBeenCalled();
