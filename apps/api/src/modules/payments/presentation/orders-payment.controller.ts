@@ -1,5 +1,6 @@
+import { Public } from "../../auth/presentation/public.decorator";
 import { Body, Controller, Get, Headers, Ip, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { Throttle } from "@nestjs/throttler";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
 import { Roles } from "../../auth/presentation/roles.decorator";
@@ -28,7 +29,7 @@ export class OrdersPaymentController {
   ) {}
 
   @Post(":accessToken/payment")
-  @UseGuards(ThrottlerGuard)
+  @Public()
   @Throttle({ default: { limit: 5, ttl: 60_000 } })
   submit(
     @Param("accessToken") accessToken: string,
@@ -55,6 +56,7 @@ export class OrdersPaymentController {
   }
 
   @Get(":accessToken/payment")
+  @Public()
   getStatus(@Param("accessToken") accessToken: string) {
     return this.getPaymentStatus.execute(accessToken);
   }

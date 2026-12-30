@@ -1,3 +1,4 @@
+import { Public } from "../../auth/presentation/public.decorator";
 import { Controller, Get, Param } from "@nestjs/common";
 import { ListActiveCampaignsUseCase } from "../application/list-active-campaigns.use-case";
 import { GetActiveCampaignUseCase } from "../application/get-active-campaign.use-case";
@@ -6,6 +7,7 @@ import { GetActiveEventUseCase } from "../application/get-active-event.use-case"
 import { GetAvailableNumbersUseCase } from "../application/get-available-numbers.use-case";
 
 @Controller("public")
+@Public()
 export class PublicCatalogController {
   constructor(
     private readonly listActiveCampaigns: ListActiveCampaignsUseCase,

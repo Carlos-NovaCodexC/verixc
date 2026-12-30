@@ -42,13 +42,15 @@ describe("ChangePasswordUseCase", () => {
     const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
 
     const useCase = new ChangePasswordUseCase(userRepository, passwordHasher, pendingAuthTokenService, recordAuditEvent);
-    const result = await useCase.execute({ pendingAuthToken: "token", newPassword: "nuevaContraseñaSegura" });
+    const result = await useCase.execute({ pendingAuthToken: "token", newPassword: "nuevaContraseñaSegura" }, "1.2.3.4", "jest");
 
     expect(userRepository.update).toHaveBeenCalledWith("user-1", {
       passwordHash: "new-hash",
       mustChangePassword: false,
     });
-    expect(recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "PASSWORD_CHANGED" }));
+    expect(recordAuditEvent.execute).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "PASSWORD_CHANGED", ip: "1.2.3.4", userAgent: "jest" }),
+    );
     expect(result.status).toBe("TOTP_ENROLLMENT_REQUIRED");
   });
 

@@ -4,18 +4,18 @@ Hallazgos Minor identificados durante el desarrollo y la revisión final del Mó
 
 No añadir entradas nuevas sin evidencia real (reproducida ejecutando el sistema, no solo leyendo código) — este documento debe reflejar deuda confirmada, no sospechas.
 
-## Auditoría y seguridad
+## Auditoría y seguridad — RESUELTO en E1 (2026-12-30), salvo lo indicado
 
-- **Cookie de refresh sin `path`/`maxAge` explícitos, `secure` hardcodeado en `true`.** Rompe el flujo de refresh en desarrollo sobre `http://localhost` (la cookie no se envía sin HTTPS). Archivo: `apps/api/src/modules/auth/presentation/auth.controller.ts` (los 3 `res.cookie(...)` de login/2fa-confirm/refresh, y `handleLogout`).
-- **`RolesGuard` falla en abierto** (permite acceso) cuando un endpoint no declara `@Roles(...)`. Hoy los endpoints de `/users` sí están correctamente protegidos, pero cualquier endpoint sensible que se añada en Módulos 2-6 (config de wallets, ajustes de sistema) sin recordar `@Roles(SUPER_ADMIN)` quedaría accesible por un Operador. Archivo: `apps/api/src/modules/auth/presentation/roles.guard.ts`. Considerar invertir el default a "deny".
-- **Gaps de cobertura del log de auditoría inmutable:** login con usuario inexistente o inactivo no genera ningún evento (`login.use-case.ts`); `PASSWORD_CHANGED` y el flujo de `StepUpAuth` no propagan `ip`/`userAgent`; activar 2FA no tiene un tipo de evento propio (queda implícito bajo `LOGIN_SUCCESS`).
-- **Unicidad de los 10 códigos de respaldo** se apoya solo en entropía estadística (96 bits), sin chequeo explícito de colisión contra los ya emitidos para el mismo usuario.
-- **`/auth/2fa/enroll` y `/auth/password/change` sin `ThrottlerGuard`**, a diferencia de sus pares (`login`, `2fa/enroll/confirm`, `2fa/verify`, `step-up/verify`). Riesgo bajo hoy porque `EnrollTotpUseCase` ya rechaza re-enrolamiento de cuentas con `totpEnabled=true`, pero conviene uniformar la política de rate limiting en toda la superficie de auth.
-- **Alertas de seguridad desactivadas en silencio si `RESEND_API_KEY` falta.** El sistema arranca sano y `/api/health` responde 200, pero las alertas `BACKUP_CODE_USED`/reuso de refresh token no se envían y no hay ningún aviso en los logs de arranque — solo aparece un `console.warn` en el momento exacto en que se pierde una alerta. Considerar un `Logger.warn` explícito al bootear si la clave no está configurada.
+- Cookie de refresh: ya tenía `path`/`maxAge` y `secure` según `NODE_ENV` (verificado). ✔
+- `RolesGuard` ahora **deniega por defecto** (sin `@Roles` ni `@Public()` → 403); un test recorre todas las rutas y falla si alguna no es `@Public()` ni exige sesión. ✔
+- Huecos del log de auditoría: login con usuario inexistente/inactivo, `ip`/`userAgent` en `PASSWORD_CHANGED` y step-up, y eventos `TOTP_ENABLED` / `STEP_UP_SUCCESS` / `STEP_UP_FAILURE`. ✔
+- `/auth/2fa/enroll` y `/auth/password/change` con límite (5/min). Además hay Throttler global (120/min por IP) y `limit_req` en Nginx. ✔
+- Aviso con `Logger.warn` al arrancar si falta `RESEND_API_KEY`. ✔
+- Pendiente (riesgo bajo): unicidad explícita de los 10 códigos de respaldo (hoy solo entropía de 96 bits).
 
 ## Calidad de código / DX
 
-- **El glob de lint de `apps/api`** (`eslint "src/**/*.ts"`) excluye `test/` y `prisma/` — el propio test e2e que reproduce el exploit de 2FA (Módulo 1) y el script `seed-super-admin.ts` nunca pasan por análisis estático. Ampliar a `eslint "{src,test,prisma}/**/*.ts"`.
+- ~~Glob de lint de `apps/api`~~ — resuelto en E1: ahora cubre `src`, `test` y `prisma` (`tsconfig.eslint.json`).
 - **`EnrollTotpScreen`** muestra el secreto TOTP en texto plano sin mecanismo de "revelar al hacer clic" — diseño intencional del brief original como fallback manual, pero vale la pena revisarlo en un futuro pase de UX/seguridad.
 - **`BackupCodesReveal`** usa `key={code}` en el listado de códigos sin fallback de índice ante un duplicado improbable.
 - **Task 3** (fundación del monorepo): el reporte original no documentó los outputs de terminal del ciclo TDD rojo→verde — el código en sí es correcto, es solo un gap de trazabilidad histórica.

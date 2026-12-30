@@ -28,6 +28,15 @@ export class LoginUseCase {
   async execute(input: LoginInput, ip?: string, userAgent?: string): Promise<LoginResult> {
     const user = await this.userRepository.findByEmail(input.email);
     if (!user || !user.isActive) {
+      await this.recordAuditEvent.execute({
+        actorUserId: null,
+        action: "LOGIN_FAILURE",
+        entityType: "User",
+        entityId: null,
+        ip,
+        userAgent,
+        metadata: { reason: "USER_NOT_FOUND_OR_INACTIVE", email: input.email.slice(0, 254) },
+      });
       throw new UnauthorizedException("credenciales inválidas");
     }
 

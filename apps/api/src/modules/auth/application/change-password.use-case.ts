@@ -20,7 +20,7 @@ export class ChangePasswordUseCase {
     private readonly recordAuditEvent: RecordAuditEventUseCase,
   ) {}
 
-  async execute(input: ChangePasswordInput): Promise<LoginResult> {
+  async execute(input: ChangePasswordInput, ip?: string, userAgent?: string): Promise<LoginResult> {
     let userId: string;
     try {
       const payload = this.pendingAuthTokenService.verify(input.pendingAuthToken);
@@ -42,6 +42,8 @@ export class ChangePasswordUseCase {
       action: "PASSWORD_CHANGED",
       entityType: "User",
       entityId: userId,
+      ip,
+      userAgent,
     });
 
     const updatedUser = await this.userRepository.findById(userId);

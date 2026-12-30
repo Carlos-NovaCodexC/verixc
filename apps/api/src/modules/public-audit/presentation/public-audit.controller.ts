@@ -1,11 +1,13 @@
-import { BadRequestException, Controller, Get, Param, Post, UploadedFile, UseGuards, UseInterceptors } from "@nestjs/common";
+import { Public } from "../../auth/presentation/public.decorator";
+import { BadRequestException, Controller, Get, Param, Post, UploadedFile, UseInterceptors } from "@nestjs/common";
 import { FileInterceptor } from "@nestjs/platform-express";
-import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { Throttle } from "@nestjs/throttler";
 import { memoryStorage } from "multer";
 import { GetEventAuditDataUseCase } from "../application/get-event-audit-data.use-case";
 import { VerifyPdfIntegrityUseCase } from "../application/verify-pdf-integrity.use-case";
 
 @Controller("public/audit")
+@Public()
 export class PublicAuditController {
   constructor(
     private readonly getEventAuditData: GetEventAuditDataUseCase,
@@ -18,7 +20,6 @@ export class PublicAuditController {
   }
 
   @Post("verify-pdf")
-  @UseGuards(ThrottlerGuard)
   @Throttle({ default: { limit: 3, ttl: 300_000 } })
   @UseInterceptors(FileInterceptor("file", { storage: memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } }))
   verifyPdf(@UploadedFile() file: Express.Multer.File) {

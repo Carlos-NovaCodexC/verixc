@@ -1,3 +1,4 @@
+import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
 import { Inject, Injectable, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { PasswordHasher } from "../../../shared/security/password-hasher";
 import { SecretCipher } from "../../../shared/security/secret-cipher";
@@ -25,9 +26,10 @@ export class ConfirmTotpEnrollmentUseCase {
     private readonly passwordHasher: PasswordHasher,
     @Inject(BACKUP_CODE_REPOSITORY) private readonly backupCodeRepository: BackupCodeRepository,
     private readonly issueSession: IssueSessionUseCase,
+    private readonly recordAuditEvent: RecordAuditEventUseCase,
   ) {}
 
-  async execute(input: ConfirmTotpEnrollmentInput): Promise<{ accessToken: string; refreshToken: string; backupCodes: string[] }> {
+  async execute(input: ConfirmTotpEnrollmentInput, ip?: string, userAgent?: string): Promise<{ accessToken: string; refreshToken: string; backupCodes: string[] }> {
     let userId: string;
     try {
       const payload = this.pendingAuthTokenService.verify(input.pendingAuthToken);
@@ -46,6 +48,9 @@ export class ConfirmTotpEnrollmentUseCase {
     }
 
     const updatedUser = await this.userRepository.update(userId, { totpEnabled: true });
+    await this.recordAuditEvent.execute({
+      actorUserId: userId, action: "TOTP_ENABLED", entityType: "User", entityId: userId, ip, userAgent,
+    });
 
     const backupCodes = Array.from({ length: BACKUP_CODE_COUNT }, () => generateTemporaryPassword());
     const codeHashes = await Promise.all(backupCodes.map((code) => this.passwordHasher.hash(code)));

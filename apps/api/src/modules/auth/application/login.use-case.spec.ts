@@ -45,6 +45,18 @@ describe("LoginUseCase", () => {
     await expect(useCase.execute({ email: "x@verixc.local", password: "x" })).rejects.toThrow(UnauthorizedException);
   });
 
+  it("audita LOGIN_FAILURE (sin actor) con ip y userAgent cuando el usuario no existe o está inactivo", async () => {
+    const deps = buildDeps(null);
+    const useCase = new LoginUseCase(deps.userRepository, deps.passwordHasher, deps.pendingAuthTokenService, deps.recordAuditEvent);
+    await expect(useCase.execute({ email: "x@verixc.local", password: "x" }, "1.2.3.4", "jest")).rejects.toThrow(UnauthorizedException);
+    expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        actorUserId: null, action: "LOGIN_FAILURE", entityType: "User", entityId: null, ip: "1.2.3.4", userAgent: "jest",
+        metadata: expect.objectContaining({ reason: "USER_NOT_FOUND_OR_INACTIVE" }),
+      }),
+    );
+  });
+
   it("rechaza y audita LOGIN_FAILURE si la contraseña es incorrecta", async () => {
     const deps = buildDeps(buildUser());
     (deps.passwordHasher.verify as jest.Mock).mockResolvedValue(false);

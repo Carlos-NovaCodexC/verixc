@@ -1,5 +1,6 @@
+import { Public } from "../../auth/presentation/public.decorator";
 import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from "@nestjs/common";
-import { Throttle, ThrottlerGuard } from "@nestjs/throttler";
+import { Throttle } from "@nestjs/throttler";
 import { ArrayNotEmpty, IsArray, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 import { Role } from "@verixc/shared";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
@@ -25,7 +26,7 @@ export class EventOrdersController {
   ) {}
 
   @Post()
-  @UseGuards(ThrottlerGuard)
+  @Public()
   @Throttle({ default: { limit: 3, ttl: 300_000 } })
   create(
     @Param("eventId") eventId: string,
