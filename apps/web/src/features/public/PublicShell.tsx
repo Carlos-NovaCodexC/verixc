@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
 import { Button } from "../../shared/components/ui/button";
 import { copy } from "../../shared/copy";
+import { PublicBottomNav } from "./PublicBottomNav";
 
 interface ActiveSupportChannel {
   type: "WHATSAPP" | "TELEGRAM";
@@ -25,9 +26,9 @@ export function PublicShell({ children }: PropsWithChildren) {
           <span className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">{copy.common.brand}</span>
         </Link>
       </nav>
-      <div className="p-6">{children}</div>
+      <div className="p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</div>
       {supportChannelsQuery.data && supportChannelsQuery.data.length > 0 && (
-        <div className="fixed bottom-4 right-4 flex flex-col items-end gap-2">
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-4 flex md:bottom-4 flex-col items-end gap-2">
           {supportChannelsQuery.data.map((channel) => (
             <Button key={channel.type} asChild className="rounded-full shadow-lg">
               <a href={channel.link} target="_blank" rel="noreferrer">
@@ -37,6 +38,7 @@ export function PublicShell({ children }: PropsWithChildren) {
           ))}
         </div>
       )}
+      <PublicBottomNav />
     </div>
   );
 }

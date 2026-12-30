@@ -8,6 +8,7 @@ import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { Separator } from "../../shared/components/ui/separator";
 import { copy } from "../../shared/copy";
+import { saveMyOrder } from "./my-orders-storage";
 import { loadTurnstileScript, removeTurnstile, renderTurnstile } from "../../shared/turnstile";
 import { PublicShell } from "./PublicShell";
 
@@ -101,7 +102,10 @@ export function PublicEventScreen() {
           captchaToken,
         }),
       }),
-    onSuccess: (order) => navigate(`/ordenes/${order.accessToken}`),
+    onSuccess: (order) => {
+      saveMyOrder({ accessToken: order.accessToken, eventName: eventQuery.data?.name ?? "" });
+      navigate(`/ordenes/${order.accessToken}`);
+    },
     onError: (error) => {
       if (error instanceof ApiError && error.status === 409) {
         const numbers = (error.body as { numbers?: number[] } | undefined)?.numbers ?? [];

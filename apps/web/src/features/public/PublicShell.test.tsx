@@ -56,3 +56,21 @@ describe("PublicShell — botones de soporte", () => {
     expect(screen.getByText(copy.public.contactSupportButtonByType.TELEGRAM).closest("a")).toHaveAttribute("href", "https://t.me/verixc_soporte");
   });
 });
+
+describe("PublicShell — barra inferior", () => {
+  it("incluye la barra de navegación inferior y deja espacio para que no tape el contenido", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+    renderShell();
+    expect(screen.getByRole("navigation", { name: copy.publicNav.ariaLabel })).toBeInTheDocument();
+    expect(screen.getByText("contenido").parentElement?.className).toMatch(/pb-\[calc\(6rem\+env\(safe-area-inset-bottom\)\)\]/);
+  });
+
+  it("sube los botones de soporte por encima de la barra en móvil", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([
+      { type: "WHATSAPP", handle: "1", link: "https://wa.me/1" },
+    ]);
+    renderShell();
+    const link = await screen.findByText(copy.public.contactSupportButtonByType.WHATSAPP);
+    expect(link.closest("div.fixed")?.className).toMatch(/bottom-\[calc\(5rem\+env\(safe-area-inset-bottom\)\)\]/);
+  });
+});
