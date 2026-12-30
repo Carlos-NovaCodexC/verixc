@@ -6,6 +6,7 @@ import { apiFetch } from "../api/http-client";
 import { Button } from "./ui/button";
 import { cn } from "../lib/utils";
 import { copy } from "../copy";
+import { LanguageSelector } from "../i18n/LanguageSelector";
 
 function navLinkClassName(active: boolean) {
   return cn("text-sm transition-colors hover:text-text-primary", active ? "font-semibold text-brand-primary" : "text-text-secondary");
@@ -33,6 +34,7 @@ export function AppShell({ children }: PropsWithChildren) {
         <Link to="/admin" className="bg-brand-gradient bg-clip-text text-lg font-bold text-transparent">
           {copy.common.brand}
         </Link>
+        <div className="flex items-center gap-4"><LanguageSelector />
         <div className="hidden items-center gap-4 md:flex">
           {role === "SUPER_ADMIN" && (
             <>
@@ -58,6 +60,7 @@ export function AppShell({ children }: PropsWithChildren) {
           <Button variant="secondary" size="sm" onClick={handleLogout}>
             {copy.shell.logout}
           </Button>
+        </div>
         </div>
       </nav>
       <div className="p-6 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6">{children}</div>

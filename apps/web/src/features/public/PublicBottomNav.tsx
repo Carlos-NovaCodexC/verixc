@@ -3,22 +3,23 @@ import { Link, useLocation } from "react-router-dom";
 import { copy } from "../../shared/copy";
 import { cn } from "../../shared/lib/utils";
 
-const ITEMS = [
-  { to: "/participar", label: copy.publicNav.home, icon: Home, match: (p: string) => p.startsWith("/participar") || p === "/" },
-  { to: "/mis-ordenes", label: copy.publicNav.myOrders, icon: Receipt, match: (p: string) => p.startsWith("/mis-ordenes") || p.startsWith("/ordenes") },
-  { to: "/consultar", label: copy.publicNav.consult, icon: Search, match: (p: string) => p.startsWith("/consultar") },
-  { to: "/reglas", label: copy.publicNav.rules, icon: Scale, match: (p: string) => p.startsWith("/reglas") },
-];
 
 /** Barra inferior tipo app: solo móvil, respeta la zona segura del iPhone. */
 export function PublicBottomNav() {
   const { pathname } = useLocation();
+  const items = [
+    { to: "/participar", label: copy.publicNav.home, icon: Home, match: (p: string) => p.startsWith("/participar") || p === "/" },
+    { to: "/mis-ordenes", label: copy.publicNav.myOrders, icon: Receipt, match: (p: string) => p.startsWith("/mis-ordenes") || p.startsWith("/ordenes") },
+    { to: "/consultar", label: copy.publicNav.consult, icon: Search, match: (p: string) => p.startsWith("/consultar") },
+    { to: "/reglas", label: copy.publicNav.rules, icon: Scale, match: (p: string) => p.startsWith("/reglas") },
+  ];
+
   return (
     <nav
       aria-label={copy.publicNav.ariaLabel}
       className="fixed inset-x-0 bottom-0 z-40 flex border-t border-white/[0.08] bg-[#0E1526] pb-[env(safe-area-inset-bottom)] md:hidden"
     >
-      {ITEMS.map(({ to, label, icon: Icon, match }) => {
+      {items.map(({ to, label, icon: Icon, match }) => {
         const active = match(pathname);
         return (
           <Link

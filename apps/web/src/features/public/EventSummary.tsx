@@ -2,6 +2,7 @@ import { Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { copy } from "../../shared/copy";
+import { getIntlLocale } from "../../shared/i18n";
 
 interface Props {
   event: {
@@ -24,8 +25,8 @@ export function formatCountdown(ms: number) {
 
 const FREEZE_MINUTES = 10;
 const pad2 = (n: number) => String(n).padStart(2, "0");
-const timeFormat = new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Bogota" });
-const dateFormat = new Intl.DateTimeFormat("es", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Bogota" });
+const timeFormatter = () => new Intl.DateTimeFormat(getIntlLocale(), { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "America/Bogota" });
+const dateFormatter = () => new Intl.DateTimeFormat(getIntlLocale(), { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Bogota" });
 
 export function EventSummary({ event, soldNumbers, rulesHref = "/reglas" }: Props) {
   const [now, setNow] = useState(() => Date.now());
@@ -99,17 +100,17 @@ export function EventSummary({ event, soldNumbers, rulesHref = "/reglas" }: Prop
       </section>
 
       <section className="mb-6 max-w-2xl rounded-2xl border border-white/[0.08] bg-surface-secondary p-5">
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{dateFormat.format(drawAt)} · {copy.public.timezoneNote}</p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">{dateFormatter().format(drawAt)} · {copy.public.timezoneNote}</p>
         <div className="mb-3 grid grid-cols-3 gap-2">
           {timeline.map((t) => (
             <div key={t.label} className="rounded-xl bg-surface p-3 text-center">
-              <div className="font-mono text-lg font-bold text-text-primary">{timeFormat.format(t.at)}</div>
+              <div className="font-mono text-lg font-bold text-text-primary">{timeFormatter().format(t.at)}</div>
               <div className="text-[11px] text-slate-400">{t.label}</div>
             </div>
           ))}
         </div>
         <Link to={rulesHref} className="text-sm text-text-secondary">
-          {copy.public.drawRuleSummary(timeFormat.format(drawAt))} <span className="font-semibold text-brand-primary">{copy.public.seeRules}</span>
+          {copy.public.drawRuleSummary(timeFormatter().format(drawAt))} <span className="font-semibold text-brand-primary">{copy.public.seeRules}</span>
         </Link>
       </section>
     </>

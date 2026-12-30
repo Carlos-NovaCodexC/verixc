@@ -51,7 +51,7 @@ export interface CampaignAnalytics {
 
 type SortableColumn = "campaignName" | "totalOrders" | "conversionRate" | "revenue" | "drawsCompleted";
 
-const SORTABLE_COLUMNS: Array<{ key: SortableColumn; label: string }> = [
+const getSortableColumns = (): Array<{ key: SortableColumn; label: string }> => [
   { key: "campaignName", label: copy.analytics.campaignNameColumn },
   { key: "totalOrders", label: copy.analytics.ordersColumn },
   { key: "conversionRate", label: copy.analytics.conversionColumn },
@@ -205,7 +205,7 @@ function SuperAdminAnalytics() {
         <Table>
           <TableHeader>
             <TableRow>
-              {SORTABLE_COLUMNS.map((column) => (
+              {getSortableColumns().map((column) => (
                 <TableHead key={column.key}>
                   <button type="button" onClick={() => handleSort(column.key)} className="font-semibold hover:text-text-primary">
                     {column.label}
