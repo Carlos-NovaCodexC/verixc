@@ -18,3 +18,4 @@ apps/web/blob-report/
 apps/web/playwright/.cache/
 apps/api/uploads/
 .playwright-mcp/
+.claude/settings.local.json

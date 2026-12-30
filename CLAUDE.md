@@ -4,9 +4,13 @@
 
 VERIXC es una plataforma web PWA Mobile First de campañas promocionales verificables mediante blockchain y loterías oficiales. El principio rector del proyecto es: **"La transparencia no se promete, se verifica."** Toda decisión técnica debe evaluarse contra ese principio antes que contra conveniencia de implementación.
 
-Los documentos de referencia obligatorios están en la raíz del proyecto:
-- `VERIXC.docx` — Especificación funcional completa (flujos, estados, reglas de negocio).
-- `VERIXC - GUÍA DE IDENTIDAD VISUAL V1.0.docx` — Identidad visual oficial y obligatoria.
+Documentos de referencia obligatorios (en `docs/`):
+- `docs/decisiones-2026-12.md` — **decisiones vigentes (dic 2026); prevalecen sobre la especificación original.** Léelo primero.
+- `docs/especificacion-funcional.md` — especificación funcional original (flujos, estados, reglas de negocio).
+- `docs/deuda-tecnica.md` — deuda confirmada pendiente.
+- `docs/historial/` — specs y planes de los módulos 1–9 (ya cerrados), como referencia.
+
+Estado: módulos 1–9 implementados. Fase actual: **Fase 2 — cierre para lanzamiento** (ver `docs/decisiones-2026-12.md`).
 
 Stack: React + Vite + TypeScript + Tailwind (PWA) / NestJS + TypeScript / PostgreSQL con **Prisma** como ORM / BNB Smart Chain (USDT y USDC BEP20) / **Docker** para contenerización (desarrollo local y despliegue) / VPS Linux (Hostinger) con Nginx + SSL.
 
@@ -18,18 +22,15 @@ Actúa como ingeniero senior full stack dentro de un equipo liderado por un arqu
 
 ---
 
-## 2. Metodología de trabajo (Superpowers)
+## 2. Metodología de trabajo
 
-Este proyecto usa el plugin **Superpowers** (`obra/superpowers-marketplace`) como marco de desarrollo obligatorio:
+Equipo: un **arquitecto** (Claude Opus) que planifica, divide el trabajo y revisa, y **desarrolladores** (Claude Sonnet) que implementan. Carlos aprueba.
 
-1. **Brainstorming** antes de escribir código de cualquier módulo nuevo — refinar requisitos, detectar edge cases, producir documento de diseño.
-2. **Gate de aprobación humana** — ningún plan pasa a ejecución sin aprobación explícita del usuario.
-3. **writing-plans** — descomponer el módulo aprobado en tareas pequeñas, verificables, con rutas de archivo exactas.
-4. **Gate de test fallido** — no se implementa nada sin un test que falle primero (TDD, red-green-refactor).
-5. **subagent-driven-development** — ejecución con checkpoints de revisión de código contra el plan.
-6. Aislar trabajo por módulo en git worktrees/ramas separadas cuando sea razonable.
-
-Se trabaja **módulo por módulo**, completando cada uno (con sus tareas) antes de iniciar el siguiente, en el orden definido en la sección 7.
+1. **Plan antes de código.** Para cada etapa: diseño breve (alcance, archivos, riesgos, casos borde) → aprobación explícita de Carlos → implementación.
+2. **TDD:** ningún cambio de comportamiento sin un test que falle primero (red → green → refactor).
+3. **Paralelismo controlado:** máximo **3** hilos de desarrollo en paralelo (2 por defecto), cada uno con carpetas asignadas que no se cruzan. Los archivos compartidos (`schema.prisma`, tokens de diseño, router, `copy.ts`/i18n) los toca un solo hilo a la vez, coordinado por el arquitecto.
+4. **Un solo hilo, en secuencia y con checkpoint de Carlos en cada etapa** para: pagos, motor de sorteo, esquema de base de datos, auth/2FA/roles y despliegue.
+5. Ramas por etapa (`fase2/<etapa>`) con merge a `main` solo tras revisión.
 
 ### 2.1 Ajuste de ritmo de ejecución (vigente desde el Módulo 2 en adelante)
 
@@ -85,24 +86,23 @@ El usuario NO quiere ser interrumpido con preguntas de bajo impacto. Aplica este
 - Cualquier cosa relacionada con la lógica de sorteo/blockchain (finalidad de bloque, fórmula, fuente de aleatoriedad).
 - Cambios de alcance o que impliquen costo adicional (servicios pagos, nuevas dependencias externas).
 - Decisiones de seguridad (autenticación, roles, permisos, exposición de datos).
-- Cualquier cosa que afecte la identidad visual definida en la Guía V1.0.
+- Cualquier cosa que afecte la identidad visual definida en la sección 4.
 
 ---
 
 ## 4. Identidad visual — regla de blindaje
 
-La Guía de Identidad Visual V1.0 es **fuente de verdad inmutable**: paleta de colores, modo oscuro exclusivo, tipografía (Inter > Geist > Manrope), gradiente de marca, colores de estado. Ningún módulo ni ninguna skill de diseño puede modificar estos valores.
+La identidad visual V1.0 es **fuente de verdad inmutable**. Sus valores viven en `apps/web/tailwind.config.ts` y ninguna skill ni etapa puede cambiarlos sin aprobación de Carlos:
 
-El plugin **UI/UX Pro Max** (v2.11.0) instala 7 skills bajo un solo paquete. De esas 7, solo 2 están **aprobadas para uso** en este proyecto:
+- **Modo oscuro exclusivo.** Fondo `#0B1120`, superficie/tarjetas `#111827` (borde `rgba(255,255,255,0.08)`, radio 16px, sombras muy sutiles).
+- **Marca:** primario `#60A5FA`, secundario `#06B6D4`, gradiente oficial `linear-gradient(135deg, #60A5FA, #06B6D4)` (logo, hero, títulos destacados). En botones con texto blanco se usa la variante oscura del mismo gradiente (`#2563EB → #0E7490`) para cumplir contraste AA.
+- **Premium `#D4AF37`:** EXCLUSIVO para premio mayor, ganadores y distintivos especiales. Nunca como color principal.
+- **Estados:** éxito `#22C55E`, advertencia `#F59E0B`, error `#EF4444`. **Texto:** `#F8FAFC` principal, `#CBD5E1` secundario.
+- **Tipografía:** Inter (alternativas Geist, Manrope). Hashes y números en monoespaciada.
+- **Estilo:** inspirado en Stripe, Linear, Vercel, Coinbase y Revolut. Nada de estética de casino, neón agresivo ni brillos excesivos. Animaciones sutiles, siempre respetando `prefers-reduced-motion`.
+- **Logo:** V con check en degradado azul-cian (`apps/web/public/pwa-*.png`, `favicon.ico`).
 
-- `ui-ux-pro-max:ui-ux-pro-max` — búsqueda local (CSV, sin red) de patrones de composición, layout, jerarquía visual, espaciado, motion y checklist de accesibilidad/anti-patrones.
-- `ui-ux-pro-max:ui-styling` — componentes shadcn/ui y Tailwind.
-
-Las otras 5 quedan **instaladas pero NO autorizadas para invocar** en este proyecto, y Claude Code no debe usarlas salvo aprobación explícita del usuario en el momento: `ui-ux-pro-max:design`, `ui-ux-pro-max:banner-design`, `ui-ux-pro-max:brand`, `ui-ux-pro-max:design-system`, `ui-ux-pro-max:slides`. Motivo: generan activos visuales (logos, paletas, tipografías, banners, sistemas de diseño completos) que pueden introducir elementos ajenos a la Guía V1.0, y algunas dependen de generación por IA externa (Gemini) que no se habilita en este proyecto (no configurar `GEMINI_API_KEY` ni `GOOGLE_API_KEY` en ningún `.env` de este proyecto ni en `~/.claude/.env` / `~/.claude/skills/.env`).
-
-Ninguna de las 2 skills aprobadas puede proponer paletas, tipografías ni estilos visuales alternativos a los de la Guía V1.0. Si hay conflicto entre una sugerencia de la skill y la guía de marca, la guía de marca gana siempre.
-
-Antes de instalar cualquier skill de terceros (incluida UI/UX Pro Max): revisar el contenido markdown/scripts del skill, nunca dar acceso a `.env` o secretos reales del proyecto durante esa revisión.
+Skill de apoyo permitida: `frontend-design` (oficial de Anthropic). La referencia visual de la Fase 2 son los mockups aprobados (lienzo "VERIXC — Mockups v2").
 
 ---
 
@@ -117,9 +117,12 @@ Antes de instalar cualquier skill de terceros (incluida UI/UX Pro Max): revisar 
 - **Protección anti-bot** en creación de órdenes públicas (rate limiting por IP/dispositivo + CAPTCHA) para evitar reserva sistemática de números sin intención de pago.
 - Validaciones estrictas de pago: hash único (rechazar duplicados), wallet correcta, token correcto, monto correcto, transacción confirmada.
 
-### Motor de sorteo — regla de finalidad de bloque (CERRADA, no modificable sin aprobación)
+### Motor de sorteo — reglas (CERRADAS, no modificables sin aprobación)
 
-El motor de sorteo **solo actúa sobre bloques finalizados** según el mecanismo de finalidad nativo de BNB Smart Chain (Fast Finality / quórum de validadores). No se usa un número arbitrario de confirmaciones como sustituto. El estado de finalidad usado debe quedar publicado explícitamente en el módulo de auditoría de cada evento.
+- **Finalidad:** el motor **solo actúa sobre bloques finalizados** según la finalidad nativa de BNB Smart Chain (Fast Finality). Nunca un número arbitrario de confirmaciones. El estado de finalidad se publica en la auditoría de cada evento.
+- **Regla A + B (aprobada dic 2026, aplica a eventos nuevos vía `drawRuleVersion`):** bloque = el primero con timestamp ≥ hora del sorteo, anunciado desde que se publica el evento. Ganador = posición `SHA256(blockHash + eventId) mod N` en la lista congelada de números vendidos. Sin reintentos. Detalle completo en `docs/decisiones-2026-12.md` §2–§3.
+- **Cero órdenes en verificación en el sorteo:** cierre de compras ≥ 60 min antes y congelamiento a T − 10 min (lo no aprobado pasa a `EXCLUIDA_DEVOLUCION`).
+- **Campos críticos del evento bloqueados** desde la primera orden aprobada.
 
 ### RPC de blockchain — redundancia obligatoria
 
@@ -132,7 +135,7 @@ El motor de sorteo **solo actúa sobre bloques finalizados** según el mecanismo
 ## 6. Alcance funcional confirmado (MVP)
 
 Incluido en el MVP:
-- Especificación funcional completa de `VERIXC.docx` (campañas, eventos, órdenes, reservas, pagos, auditoría, PDF + SHA256).
+- Especificación funcional (`docs/especificacion-funcional.md`, con los cambios de `docs/decisiones-2026-12.md`) (campañas, eventos, órdenes, reservas, pagos, auditoría, PDF + SHA256).
 - Rol Operador con permisos limitados.
 - Protección anti-bot en órdenes públicas.
 - Canal de soporte **configurable** desde el panel de Super Administrador: tabla de canales (WhatsApp/Telegram) con número/usuario y estado activo/inactivo; el botón público de "Contactar soporte" genera el link dinámicamente según el canal activo.
@@ -146,20 +149,23 @@ Excluido del MVP (fase futura, no descartado):
 
 ---
 
-## 7. Orden de construcción por módulos
+## 7. Orden de construcción
 
-1. Fundación técnica: setup del proyecto, NestJS + PostgreSQL, autenticación Super Admin + Operador con 2FA desde el día uno.
-2. Gestión de campañas y eventos.
-3. Participación pública y órdenes (reserva de números, expiración 15 min, anti-bot).
-4. Pagos y validación blockchain (hash, wallet, token, monto).
-5. Motor de sorteo verificable (finalidad de bloque + SHA256 + módulo, manejo de "ganador no comprado").
-6. Entrega de premios, historial de wallets, canal de soporte configurable.
-7. Auditoría pública + API pública de verificación + PDF/SHA256.
-8. Landing page + aplicación de identidad visual (con apoyo de UI/UX Pro Max, sección 4).
-9. Analíticas de administrador.
-10. Internacionalización (ES/EN/PT).
+Fase 1 (cerrada): módulos 1–9. Fundación técnica, campañas/eventos, participación/órdenes, pagos/blockchain, motor de sorteo, entrega de premios/wallets/soporte, auditoría pública + API, landing/rediseño y analíticas.
 
-No avanzar al siguiente módulo sin cerrar y aprobar el anterior.
+Fase 2 (actual), en etapas aprobadas por Carlos una por una:
+- Seguridad
+- Regla de sorteo A+B
+- Cierre y congelamiento
+- Entrega verificada on-chain
+- Rediseño público y admin según los mockups
+- Consulta por WhatsApp y "Mis órdenes"
+- PWA completo
+- i18n ES/EN/PT
+- Deuda técnica
+- Despliegue
+
+El plan detallado por etapas lo define el arquitecto y lo aprueba Carlos antes de empezar.
 
 ---
 
@@ -173,9 +179,9 @@ No avanzar al siguiente módulo sin cerrar y aprobar el anterior.
 
 ## 9. Estrategia de pruebas
 
-Pruebas automatizadas de backend (unit/integración): cubiertas por el ciclo TDD obligatorio de Superpowers (sección 2, punto 4) — no requieren configuración adicional, corren como parte del flujo normal de cada tarea.
+Pruebas automatizadas de backend (unit/integración/e2e): obligatorias por el ciclo TDD (sección 2, punto 2). Corren como parte del flujo normal de cada tarea.
 
-**MCP de Playwright** (automatización de navegador) — instalar para pruebas end-to-end de frontend/PWA: navegación real de flujos (participación pública, creación de orden, reserva de números, panel de admin), verificación visual de que la identidad de marca (Guía V1.0) se respeta en cada pantalla, y capturas de pantalla como evidencia. Aplican las mismas reglas de revisión de seguridad de skills/MCP de terceros antes de instalar.
+**MCP de Playwright** (automatización de navegador) — instalar para pruebas end-to-end de frontend/PWA: navegación real de flujos (participación pública, creación de orden, reserva de números, panel de admin), verificación visual de que la identidad de marca (sección 4) se respeta en cada pantalla, y capturas de pantalla como evidencia. Aplican las mismas reglas de revisión de seguridad de skills/MCP de terceros antes de instalar.
 
 **Checkpoint de validación manual obligatoria — módulos 3, 4 y 5 (CERRADO, no modificable sin aprobación)**
 
@@ -188,11 +194,10 @@ Claude Code debe señalar explícitamente cuando un módulo crítico está listo
 
 ---
 
-## 10. Referencia de skills instaladas
+## 10. Herramientas
 
-- `superpowers` (obra/superpowers-marketplace) — metodología de desarrollo.
-- `ui-ux-pro-max` (nextlevelbuilder, v2.11.0) — paquete de 7 skills; solo 2 aprobadas para uso, ver detalle en sección 4.
-- `frontend-design` (oficial Anthropic) — disponible como apoyo neutral de calidad visual.
-- **MCP Playwright** — pruebas end-to-end de frontend/PWA (ver sección 9).
+- `frontend-design` (skill oficial de Anthropic): apoyo de calidad visual, siempre dentro de la sección 4.
+- **MCP Playwright** (`.mcp.json`): pruebas end-to-end de frontend/PWA (ver sección 9).
+- Ya **no** se usan los plugins Superpowers ni UI/UX Pro Max.
 
-Antes de instalar cualquier skill o MCP adicional de terceros: verificar reputación de la fuente y revisar contenido/scripts antes de habilitarla en este proyecto.
+Antes de instalar cualquier skill o MCP de terceros: verificar la reputación de la fuente, revisar su contenido y scripts, y pedir aprobación a Carlos.

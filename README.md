@@ -4,7 +4,7 @@ Plataforma de campañas promocionales verificables mediante blockchain y loterí
 
 "La transparencia no se promete, se verifica."
 
-Ver `CLAUDE.md` para las reglas de desarrollo del proyecto y `docs/superpowers/` para specs y planes.
+Ver `CLAUDE.md` para las reglas de desarrollo del proyecto, `docs/decisiones-2026-12.md` para las decisiones vigentes y `docs/historial/` para los specs y planes de los módulos 1–9.
 
 ## Estructura
 
