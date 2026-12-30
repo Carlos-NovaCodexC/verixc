@@ -42,6 +42,6 @@ export interface OrderRepository {
   findExpiredReserved(now: Date): Promise<Order[]>;
   /** Todas las órdenes del evento con números y hash de pago, para exportar. */
   listForExport(eventId: string): Promise<OrderExportRow[]>;
-  /** Órdenes de ese WhatsApp (solo dígitos) cuyo hash de pago termina en `hashTail` (minúsculas). */
-  findByContactAndHashTail(whatsappDigits: string, hashTail: string): Promise<OrderLookupResult[]>;
+  /** Órdenes de ese WhatsApp (solo dígitos), con datos mínimos para mostrar públicamente. */
+  findByContact(whatsappDigits: string): Promise<OrderLookupResult[]>;
 }

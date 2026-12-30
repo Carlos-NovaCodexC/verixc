@@ -121,42 +121,45 @@ describe("PrismaOrderRepository — monto único a pagar (E5)", () => {
     expect(new Set(orders.map((o) => o.payableAmount)).size).toBe(8);
   });
 
-  describe("consulta por WhatsApp + final del hash", () => {
-    async function paidOrder(eventId: string, whatsapp: string, hash: string) {
+  describe("consulta solo por WhatsApp", () => {
+    async function orderOf(eventId: string, whatsapp: string, status: "APROBADA" | "RESERVADA" = "APROBADA") {
       const order = await reserve(eventId);
-      await prisma.order.update({ where: { id: order.id }, data: { whatsapp, paymentTxHash: hash, status: "APROBADA" } });
+      await prisma.order.update({ where: { id: order.id }, data: { whatsapp, status } });
       return order;
     }
 
-    it("encuentra la orden con el WhatsApp (sin importar formato) y los últimos 6 del hash; devuelve solo datos públicos", async () => {
+    it("encuentra las órdenes sin importar el formato del WhatsApp y devuelve solo datos mínimos", async () => {
       const event = await createEvent(newWallet());
-      const hash = "0x" + "c".repeat(58) + "7be410";
-      await paidOrder(event.id, "+57 300-000 1234", hash);
-      const found = await repository.findByContactAndHashTail("573000001234", "7be410");
+      await orderOf(event.id, "+57 300-000 1234");
+      const found = await repository.findByContact("573000001234");
       expect(found).toHaveLength(1);
-      expect(found[0]).toMatchObject({ publicName: "X", status: "APROBADA", outcome: null });
-      expect(JSON.stringify(found[0])).not.toContain("whatsapp");
+      expect(found[0]).toMatchObject({ status: "APROBADA", outcome: null });
+      expect(Object.keys(found[0]).sort()).toEqual(["campaignName", "createdAt", "eventName", "inProgress", "numbers", "outcome", "status"]);
     });
 
-    it("no encuentra con otro WhatsApp, otro final de hash, o una orden sin hash", async () => {
+    it("no encuentra con otro WhatsApp; incluye órdenes sin pago y sin hash", async () => {
       const event = await createEvent(newWallet());
-      await paidOrder(event.id, "+57 311 111 1111", "0x" + "d".repeat(58) + "aaaaaa");
-      expect(await repository.findByContactAndHashTail("573999999999", "aaaaaa")).toHaveLength(0);
-      expect(await repository.findByContactAndHashTail("573111111111", "bbbbbb")).toHaveLength(0);
-      const unpaid = await reserve(event.id);
-      await prisma.order.update({ where: { id: unpaid.id }, data: { whatsapp: "+57 322 222 2222" } });
-      expect(await repository.findByContactAndHashTail("573222222222", "000000")).toHaveLength(0);
+      await orderOf(event.id, "+57 322 222 2222", "RESERVADA");
+      expect(await repository.findByContact("573999999999")).toHaveLength(0);
+      expect(await repository.findByContact("573222222222")).toHaveLength(1);
     });
 
-    it("marca GANADOR / NO_GANADOR cuando el evento ya fue sorteado", async () => {
-      const event = await createEvent(newWallet());
-      const win = await paidOrder(event.id, "+57 344 444 4444", "0x" + "e".repeat(58) + "111111");
-      await paidOrder(event.id, "+57 344 444 4444", "0x" + "e".repeat(58) + "222222");
-      const draw = await prisma.eventDraw.create({ data: { eventId: event.id, method: "BLOCKCHAIN", status: "COMPLETADO", winningNumber: "1", nextAttemptAt: new Date() } });
+    it("lista primero lo que sigue en juego (evento activo) y luego el historial; marca GANADOR / NO_GANADOR", async () => {
+      const done = await createEvent(newWallet());
+      const win = await orderOf(done.id, "+57 344 444 4444");
+      const lose = await orderOf(done.id, "+57 355 555 5555");
+      const draw = await prisma.eventDraw.create({ data: { eventId: done.id, method: "BLOCKCHAIN", status: "COMPLETADO", winningNumber: "1", nextAttemptAt: new Date() } });
       await prisma.eventDrawWinner.create({ data: { eventDrawId: draw.id, orderId: win.id } });
-      await prisma.event.update({ where: { id: event.id }, data: { status: "FINALIZADA" } });
-      expect((await repository.findByContactAndHashTail("573444444444", "111111"))[0].outcome).toBe("GANADOR");
-      expect((await repository.findByContactAndHashTail("573444444444", "222222"))[0].outcome).toBe("NO_GANADOR");
+      await prisma.event.update({ where: { id: done.id }, data: { status: "FINALIZADA" } });
+      expect((await repository.findByContact("573444444444"))[0].outcome).toBe("GANADOR");
+      expect((await repository.findByContact("573555555555"))[0].outcome).toBe("NO_GANADOR");
+      expect(lose.id).toBeDefined();
+
+      const active = await createEvent(newWallet());
+      await prisma.event.update({ where: { id: active.id }, data: { status: "ACTIVA" } });
+      await orderOf(active.id, "+57 344 444 4444");
+      const list = await repository.findByContact("573444444444");
+      expect(list.map((o) => o.inProgress)).toEqual([true, false]);
     });
   });
 });

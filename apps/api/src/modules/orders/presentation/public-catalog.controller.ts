@@ -11,7 +11,6 @@ import { GetAvailableNumbersUseCase } from "../application/get-available-numbers
 
 class LookupOrdersDto {
   @IsString() @MaxLength(30) whatsapp!: string;
-  @IsString() @MaxLength(6) hashTail!: string;
   @IsString() @MaxLength(4096) captchaToken!: string;
 }
 
@@ -52,7 +51,7 @@ export class PublicCatalogController {
     return this.getAvailableNumbers.execute(id);
   }
 
-  // "Consultar mis números": WhatsApp + final del hash de pago. Límite estricto (5 cada 10 min por IP) + CAPTCHA.
+  // "Consultar mis números": solo WhatsApp. Límite estricto (5 cada 10 min por IP) + CAPTCHA.
   @Post("orders/lookup")
   @HttpCode(200)
   @Throttle({ default: { limit: 5, ttl: 600_000 } })
