@@ -21,6 +21,10 @@ export interface Order {
   quantity: number;
   unitPrice: number;
   totalValue: number;
+  // Monto exacto a pagar (total + firma); null en órdenes anteriores a E5 o sin wallet receptora.
+  payableAmount: number | null;
+  // Lo pagado de más (texto decimal); null si no hubo.
+  excessAmount: string | null;
   currency: OrderCurrency;
   status: OrderStatus;
   expiresAt: Date;

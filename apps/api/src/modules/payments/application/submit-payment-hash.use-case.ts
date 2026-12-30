@@ -3,6 +3,7 @@ import { RecordAuditEventUseCase } from "../../audit/application/record-audit-ev
 import { EVENT_REPOSITORY, EventRepository } from "../../campaigns/domain/event.repository";
 import { OrderStatus } from "../../orders/domain/order";
 import { ORDER_REPOSITORY, OrderRepository } from "../../orders/domain/order.repository";
+import { buildPersistedDecision } from "../domain/persisted-decision";
 import { decidePayment } from "../domain/payment-validation-result";
 import { PAYMENT_REPOSITORY, PaymentPersistedDecision, PaymentRepository } from "../domain/payment.repository";
 import { BscNetwork, getTokenContractAddress } from "../domain/token-registry";
@@ -94,15 +95,7 @@ export class SubmitPaymentHashUseCase {
     }
 
     const finalStatus = OUTCOME_TO_STATUS[decision.outcome];
-    const persisted: PaymentPersistedDecision = { status: finalStatus };
-    if (transfer.kind === "confirmed") {
-      persisted.paymentAmountReceived = transfer.amount.toFixed(18);
-      persisted.paymentTokenContract = transfer.tokenContract;
-      persisted.paymentBlockNumber = transfer.blockNumber;
-    }
-    if (decision.outcome === "rechazado" || decision.outcome === "requiere-revision") {
-      persisted.rejectionReason = decision.reason;
-    }
+    const persisted: PaymentPersistedDecision = buildPersistedDecision(decision, transfer, order);
     const applied = await this.paymentRepository.finalizePaymentDecision(order.id, persisted);
     if (!applied) {
       // El congelamiento excluyó la orden mientras se validaba el pago en la cadena.
@@ -117,7 +110,7 @@ export class SubmitPaymentHashUseCase {
     await this.recordAuditEvent.execute({
       actorUserId: null, action: "PAYMENT_VALIDATED", entityType: "Order", entityId: order.id,
       ip: input.ip, userAgent: input.userAgent,
-      metadata: { outcome: decision.outcome, reason },
+      metadata: { outcome: decision.outcome, reason, ...(persisted.excessAmount && { excessAmount: persisted.excessAmount }) },
     });
 
     return { orderStatus: finalStatus, outcome: decision.outcome, reason };

@@ -6,7 +6,7 @@ import { ReviewPaymentUseCase } from "./review-payment.use-case";
 
 const baseOrder = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana",
-  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10,
+  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10, payableAmount: null, excessAmount: null,
   currency: "USDT_BEP20" as const, status: "REQUIERE_REVISION" as const, expiresAt: new Date(),
   ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(), numbers: [],
 };

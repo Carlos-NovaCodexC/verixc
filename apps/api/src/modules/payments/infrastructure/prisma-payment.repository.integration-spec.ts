@@ -135,7 +135,7 @@ describe("PrismaPaymentRepository (integración)", () => {
     });
     const status = await repository.getPaymentStatus(order.id);
     expect(status).toEqual({
-      orderStatus: "APROBADA", paymentTxHash: null, paymentAmountReceived: 2.5,
+      orderStatus: "APROBADA", paymentTxHash: null, paymentAmountReceived: 2.5, payableAmount: null, excessAmount: null,
       staffReviewNote: null, paymentRejectionReason: null,
       receivingWalletAddress: "0xWallet0000000000000000000000000000000",
     });

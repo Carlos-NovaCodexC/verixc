@@ -82,6 +82,7 @@ export class PrismaPaymentRepository implements PaymentRepository {
         ...(decision.paymentAmountReceived !== undefined && { paymentAmountReceived: decision.paymentAmountReceived }),
         ...(decision.paymentTokenContract !== undefined && { paymentTokenContract: decision.paymentTokenContract }),
         ...(decision.paymentBlockNumber !== undefined && { paymentBlockNumber: decision.paymentBlockNumber }),
+        ...(decision.excessAmount !== undefined && { excessAmount: decision.excessAmount }),
         ...(decision.rejectionReason !== undefined && { paymentRejectionReason: decision.rejectionReason }),
       },
     });
@@ -130,7 +131,7 @@ export class PrismaPaymentRepository implements PaymentRepository {
     const order = await this.prisma.order.findUniqueOrThrow({
       where: { id: orderId },
       select: {
-        status: true, paymentTxHash: true, paymentAmountReceived: true,
+        status: true, paymentTxHash: true, paymentAmountReceived: true, payableAmount: true, excessAmount: true,
         staffReviewNote: true, paymentRejectionReason: true,
         event: { select: { receivingWalletAddress: true } },
       },
@@ -139,6 +140,8 @@ export class PrismaPaymentRepository implements PaymentRepository {
       orderStatus: order.status as PaymentStatusView["orderStatus"],
       paymentTxHash: order.paymentTxHash,
       paymentAmountReceived: order.paymentAmountReceived ? Number(order.paymentAmountReceived) : null,
+      payableAmount: order.payableAmount ? Number(order.payableAmount) : null,
+      excessAmount: order.excessAmount ? order.excessAmount.toString() : null,
       staffReviewNote: order.staffReviewNote,
       paymentRejectionReason: order.paymentRejectionReason,
       receivingWalletAddress: order.event.receivingWalletAddress,

@@ -15,6 +15,7 @@ function makeProvider(opts: ChainOptions): BscProviderClient {
     getTransfer: jest.fn(),
     getLatestFinalizedBlock: jest.fn().mockImplementation(() =>
       opts.down ? fail() : Promise.resolve({ available: true, blockNumber: BigInt(opts.finalized), blockHash: hashOf(opts.finalized) })),
+    getTransferLogs: jest.fn(),
     getBlock: jest.fn().mockImplementation((n: number): Promise<BlockLookup> => {
       if (opts.down) return fail();
       if (n > opts.finalized + 100) return Promise.resolve({ available: false });

@@ -65,6 +65,10 @@ export class ReserveOrderUseCase {
       throw new ConflictException({ message: "números no disponibles", numbers: result.numbers });
     }
 
+    if (result.status === "busy") {
+      throw new ConflictException("hay demasiadas reservas al mismo tiempo para este monto, intenta de nuevo en unos minutos");
+    }
+
     await this.recordAuditEvent.execute({
       actorUserId: null,
       action: "ORDER_CREATED",

@@ -13,7 +13,7 @@ const TOKEN = "0x55d398326f99059fF775485246999027B3197955";
 
 const baseOrder = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana",
-  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10,
+  whatsapp: "+1", telegram: null, email: null, quantity: 1, unitPrice: 10, totalValue: 10, payableAmount: null, excessAmount: null,
   currency: "USDT_BEP20" as const, status: "RESERVADA" as const, expiresAt: new Date(Date.now() + 60_000),
   ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(), numbers: [{ number: 5 }],
 };
@@ -189,6 +189,17 @@ describe("SubmitPaymentHashUseCase", () => {
     deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ amount: new Decimal("15") }));
     const result = await makeUseCase(deps).execute(validInput);
     expect(result).toEqual({ orderStatus: "APROBADA", outcome: "aprobado", reason: "monto-excedente" });
+  });
+
+  it("pago de más: aprueba, guarda el excedente sobre el monto a pagar y lo deja en la auditoría", async () => {
+    const deps = makeDeps();
+    deps.orderRepository.findByAccessToken.mockResolvedValue({ ...baseOrder, payableAmount: 10.0042 });
+    deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue(confirmedTransfer({ amount: new Decimal("12") }));
+    await makeUseCase(deps).execute(validInput);
+    expect(deps.paymentRepository.finalizePaymentDecision).toHaveBeenCalledWith("order-1", expect.objectContaining({ status: "APROBADA", excessAmount: "1.9958" }));
+    expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({
+      action: "PAYMENT_VALIDATED", metadata: expect.objectContaining({ excessAmount: "1.9958" }),
+    }));
   });
 
   it("aprueba con monto exacto y persiste blockNumber/tokenContract/amount", async () => {

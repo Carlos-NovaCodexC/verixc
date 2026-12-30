@@ -4,7 +4,7 @@ import { ExpireOrdersUseCase } from "./expire-orders.use-case";
 
 const expiredOrder1 = {
   id: "order-1", accessToken: "t1", eventId: "event-1", publicName: "Ana", whatsapp: "+1",
-  telegram: null, quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20" as const,
+  telegram: null, quantity: 1, unitPrice: 2, totalValue: 2, payableAmount: null, excessAmount: null, currency: "USDT_BEP20" as const,
   status: "RESERVADA" as const, expiresAt: new Date("2020-01-01"), ip: null, userAgent: null,
   createdAt: new Date(), updatedAt: new Date(),
 };

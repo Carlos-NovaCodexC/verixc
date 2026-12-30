@@ -28,6 +28,8 @@ export interface PaymentPersistedDecision {
   paymentAmountReceived?: string; // string decimal (evita precisión perdida al pasar por number)
   paymentTokenContract?: string;
   paymentBlockNumber?: bigint;
+  // Pagó de más sobre el monto a pagar (texto decimal).
+  excessAmount?: string;
   // Código de motivo (ej. "hash-duplicado", "wallet-incorrecta") para
   // rechazos/revisiones automáticas — nunca una frase ya traducida, el
   // mapeo a texto localizado vive en copy.ts (arquitectura i18n-ready).
@@ -50,6 +52,9 @@ export interface PaymentStatusView {
   orderStatus: OrderStatus;
   paymentTxHash: string | null;
   paymentAmountReceived: number | null;
+  // Monto exacto a pagar (total + firma) y lo pagado de más, si hubo.
+  payableAmount: number | null;
+  excessAmount: string | null;
   staffReviewNote: string | null;
   paymentRejectionReason: string | null;
   receivingWalletAddress: string | null;

@@ -1,6 +1,6 @@
 # E5 · Pago automático sin enviar el hash — diseño para aprobación
 
-Estado: **solo diseño, sin código.** Toca la validación de pagos, así que necesita la aprobación de Carlos antes de implementarse (docs/contexto-fase-2.md §7).
+Estado: **aprobado por Carlos (30 dic) con los ajustes de abajo e implementado en la rama `fase2/e5-pago-sin-hash`.** Falta su validación manual en BSC Testnet.
 
 ## Idea
 Cada orden reservada recibe un **monto único** (el total más una "firma" en los decimales, ej. 4.013700 USDT). Un vigilante revisa las transferencias entrantes de USDT/USDC a la wallet receptora; si llega una transferencia **finalizada** con ese monto exacto dentro del plazo de la reserva, la orden se aprueba sola con las mismas validaciones de siempre. Pegar el hash se mantiene como respaldo.
@@ -24,3 +24,21 @@ Cada orden reservada recibe un **monto único** (el total más una "firma" en lo
 1. ¿Aprueba el sufijo de decimales (hasta ~0.01 USDT de más por orden) o prefiere otro mecanismo?
 2. ¿Qué hacer con un pago de monto distinto: dejarlo huérfano para el operador (recomendado) o aprobar si es ≥ al total?
 3. ¿Frecuencia del vigilante (15 s recomendado) y límite de consultas del plan RPC?
+
+
+## Ajustes aprobados por Carlos (30 dic)
+1. **Firma por wallet+token, no por campaña:** el monto solo debe ser único entre órdenes **abiertas** que pagan a la misma wallet receptora y token (aunque sean de campañas distintas). Al cerrarse la orden (expirada, cancelada, aprobada…) su monto queda libre y puede repetirse en otras campañas. Rango de la firma: 0.0001–0.0099; si se agota, se amplía hasta 0.0999; si también se agota, la reserva responde 409 "demasiadas reservas simultáneas".
+2. **Aviso visible en la pantalla de pago:** "Debes pagar el monto exacto para que el sistema reconozca tu pago automáticamente. Si envías otro monto, deberás pegar el hash de la transacción." Botón para copiar el monto exacto.
+3. **Monto distinto (siempre vía hash pegado):** si paga **menos** que el total → queda en revisión (ya funcionaba). Si paga **más** → se aprueba, se guarda el excedente (`Order.excessAmount`, en la auditoría `PAYMENT_VALIDATED`) y a la persona se le muestra que pagó de más, que puede pedir el excedente por mensaje privado y que la devolución la paga ella (costo de la transacción). El excedente se mide contra el monto firmado; pagar entre el total y el monto firmado no cuenta como excedente.
+4. **Frecuencia 15 s sin cobros:** ver "Consumo y tope" abajo.
+
+## Consumo y tope (nunca debe generar cobros)
+- Cada ciclo (15 s) con órdenes abiertas hace **2 llamadas por proveedor** (bloque finalizado + `eth_getLogs`). Peor caso (órdenes abiertas las 24 h todo el mes): 2 × 5 760 ciclos/día × 30 ≈ **345 600 llamadas al mes por proveedor**. Si no hay órdenes abiertas **no se hace ninguna llamada**, así que el consumo real es menor.
+- Planes: Chainstack Developer incluye 3 M de unidades/mes y cobra excedente; Ankr Freemium incluye 200 M de créditos/mes. Con el peor caso se usa ~12 % de Chainstack (si cada llamada costara 1 unidad; si `eth_getLogs` pesara más, el margen sigue siendo amplio).
+- **Tope configurable:** contador mensual de llamadas por proveedor (`RpcUsage`). `PAYMENT_WATCHER_MONTHLY_CALL_CAP` (por defecto 1 000 000 por proveedor, muy por debajo del plan). Al alcanzarlo el vigilante **se pausa**, queda en la auditoría (`PAYMENT_WATCHER_PAUSED`), se envía un aviso por email al Super Admin (una vez) y el pago pegando el hash **sigue funcionando**. Estado visible en `GET /payments/watcher/status`.
+- Las consultas de sorteo, verificación de hash y entrega de premio **no** se cuentan en el tope (son pocas); si se quiere, se pueden sumar después.
+
+## Limitaciones conocidas
+- Un pago cuyo bloque se finaliza **después** de vencer la reserva (15 min) no se aprueba solo: queda como transferencia huérfana para el operador (devolución o aprobación manual). Se recomienda pagar con tiempo.
+- El vigilante empareja solo por monto exacto; una transferencia desde un exchange que descuente comisión nunca coincide y requiere pegar el hash.
+- Transferencias menores a `PAYMENT_WATCHER_ORPHAN_MIN_AMOUNT` (0.1) sin orden asociada no se guardan (evita ruido de polvo).

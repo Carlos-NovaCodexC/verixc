@@ -6,6 +6,7 @@ const SUBJECTS: Record<SecurityAlertEvent["type"], string> = {
   BACKUP_CODE_USED: "VERIXC: uso de código de respaldo 2FA",
   REFRESH_TOKEN_REUSE_DETECTED: "VERIXC: reuso de sesión detectado (posible robo)",
   RECEIVING_WALLET_CHANGED: "VERIXC: wallet receptora cambiada en un evento",
+  PAYMENT_WATCHER_PAUSED: "VERIXC: revisión automática de pagos pausada por tope de consultas",
 };
 
 @Injectable()
@@ -47,6 +48,13 @@ export class ResendNotificationAdapter implements NotificationPort, OnModuleInit
         `Evento: ${event.eventName} (${event.eventId})`,
         `Wallet anterior: ${event.previousAddress ?? "(sin configurar)"}`,
         `Wallet nueva: ${event.newAddress}`,
+        `Momento: ${event.occurredAt.toISOString()}`,
+      ].join("\n");
+    }
+    if (event.type === "PAYMENT_WATCHER_PAUSED") {
+      return [
+        `La revisión automática de pagos se pausó: el proveedor ${event.provider} llegó a ${event.calls} consultas este mes (tope ${event.cap}).`,
+        "El pago pegando el hash de la transacción sigue funcionando. Sube el tope (PAYMENT_WATCHER_MONTHLY_CALL_CAP) o revisa el plan del proveedor para reanudarla.",
         `Momento: ${event.occurredAt.toISOString()}`,
       ].join("\n");
     }

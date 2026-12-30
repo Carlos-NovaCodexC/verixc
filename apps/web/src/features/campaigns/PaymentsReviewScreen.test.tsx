@@ -80,7 +80,8 @@ describe("PaymentsReviewScreen", () => {
     await user.click(screen.getByRole("button", { name: /rechazar/i }));
 
     expect(window.alert).toHaveBeenCalled();
-    expect(apiFetch).toHaveBeenCalledTimes(1); // solo el GET inicial, ningún PATCH
+    // solo GET (cola de revisión + transferencias sin orden), ningún PATCH
+    expect((apiFetch as unknown as ReturnType<typeof vi.fn>).mock.calls.every(([, options]) => !options)).toBe(true);
     window.alert = originalAlert;
   });
 

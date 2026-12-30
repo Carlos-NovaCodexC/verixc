@@ -22,7 +22,26 @@ export type BlockLookup =
   | { available: true; blockNumber: number; blockHash: string; timestamp: number }
   | { available: false };
 
+export interface IncomingTransferLog {
+  txHash: string;
+  logIndex: number;
+  tokenContract: string;
+  from: string;
+  to: string;
+  amount: Decimal;
+  blockNumber: bigint;
+}
+
+export interface TransferLogsQuery {
+  tokens: string[];
+  toAddresses: string[];
+  fromBlock: bigint;
+  toBlock: bigint;
+}
+
 export interface BscProviderClient {
+  /** Transferencias ERC20 de esos tokens hacia esas direcciones en un rango de bloques (ya finalizados). */
+  getTransferLogs(query: TransferLogsQuery): Promise<IncomingTransferLog[]>;
   /** Bloque por número (hash y timestamp en segundos); available:false si el nodo no lo tiene. */
   getBlock(blockNumber: number): Promise<BlockLookup>;
   getTransfer(txHash: string, criteria: ExpectedTransferCriteria): Promise<RawTransferLookup>;
@@ -89,6 +108,26 @@ export class EthersBscProviderClient implements BscProviderClient {
     const amount = new Decimal(rawAmount.toString()).div(new Decimal(10).pow(decimals));
 
     return { found: true, blockIsFinal: true, blockNumber, to, tokenContract, amount };
+  }
+
+  async getTransferLogs(query: TransferLogsQuery): Promise<IncomingTransferLog[]> {
+    const logs = await this.provider.getLogs({
+      address: query.tokens,
+      topics: [TRANSFER_EVENT_TOPIC, null, query.toAddresses.map((a) => ethers.zeroPadValue(a, 32))],
+      fromBlock: Number(query.fromBlock),
+      toBlock: Number(query.toBlock),
+    });
+    const result: IncomingTransferLog[] = [];
+    for (const log of logs) {
+      if (log.topics.length < 3 || log.removed) continue;
+      const decimals = await this.getDecimals(log.address);
+      result.push({
+        txHash: log.transactionHash, logIndex: log.index, tokenContract: ethers.getAddress(log.address),
+        from: ethers.getAddress("0x" + log.topics[1].slice(-40)), to: decodeToAddress(log),
+        amount: new Decimal(BigInt(log.data).toString()).div(new Decimal(10).pow(decimals)), blockNumber: BigInt(log.blockNumber),
+      });
+    }
+    return result;
   }
 
   async getLatestFinalizedBlock(): Promise<LatestFinalizedBlockLookup> {

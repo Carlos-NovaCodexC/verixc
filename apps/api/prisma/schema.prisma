@@ -188,6 +188,10 @@ model Order {
   ip        String?
   userAgent String?
 
+  // E5: monto exacto a pagar (total + firma de decimales), único entre órdenes abiertas de la misma wallet+token.
+  payableAmount             Decimal?  @db.Decimal(18, 6)
+  // E5: lo pagado de más sobre el monto a pagar (la persona puede pedir el excedente por mensaje privado).
+  excessAmount              Decimal?  @db.Decimal(30, 18)
   paymentTxHash             String?   @unique
   paymentTokenContract      String?
   paymentAmountReceived     Decimal?  @db.Decimal(30, 18)
@@ -344,4 +348,45 @@ model EventFreeze {
   excludedOrdersCount Int
   // true si el congelamiento corrió después de la hora comprometida (servidor caído).
   lateFreeze          Boolean  @default(false)
+}
+
+enum IncomingTransferStatus {
+  MATCHED
+  ORPHAN
+}
+
+// E5: transferencias entrantes a la wallet receptora vistas por el vigilante (para conciliar pagos sin hash).
+model IncomingTransfer {
+  id            String                 @id @default(uuid())
+  txHash        String
+  logIndex      Int
+  tokenContract String
+  toAddress     String
+  fromAddress   String
+  amount        Decimal                @db.Decimal(30, 18)
+  blockNumber   BigInt
+  status        IncomingTransferStatus
+  orderId       String?
+  note          String?
+  createdAt     DateTime               @default(now())
+
+  @@unique([txHash, logIndex])
+  @@index([status, createdAt])
+}
+
+// E5: cursor del vigilante (último bloque finalizado ya revisado).
+model PaymentWatcherState {
+  id               String   @id
+  lastScannedBlock BigInt
+  updatedAt        DateTime @updatedAt
+}
+
+// E5: llamadas RPC del vigilante por mes y proveedor, para no pasarse del plan gratuito.
+model RpcUsage {
+  month        String
+  provider     String
+  calls        Int       @default(0)
+  capAlertedAt DateTime?
+
+  @@id([month, provider])
 }

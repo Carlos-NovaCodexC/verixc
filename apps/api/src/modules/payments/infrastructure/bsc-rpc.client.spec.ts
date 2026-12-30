@@ -11,7 +11,7 @@ const CRITERIA: ExpectedTransferCriteria = {
 function makeProvider(result: RawTransferLookup | Error): BscProviderClient {
   return {
     getTransfer: jest.fn().mockImplementation(() => (result instanceof Error ? Promise.reject(result) : Promise.resolve(result))),
-    getLatestFinalizedBlock: jest.fn(), getBlock: jest.fn(),
+    getLatestFinalizedBlock: jest.fn(), getBlock: jest.fn(), getTransferLogs: jest.fn(),
   };
 }
 
@@ -93,7 +93,7 @@ describe("BscRpcClient", () => {
 });
 
 function makeBlockProvider(overrides: Partial<jest.Mocked<BscProviderClient>> = {}): jest.Mocked<BscProviderClient> {
-  return { getTransfer: jest.fn(), getLatestFinalizedBlock: jest.fn(), getBlock: jest.fn(), ...overrides };
+  return { getTransfer: jest.fn(), getLatestFinalizedBlock: jest.fn(), getBlock: jest.fn(), getTransferLogs: jest.fn(), ...overrides };
 }
 
 describe("BscRpcClient.getLatestFinalizedBlockCrossChecked", () => {
