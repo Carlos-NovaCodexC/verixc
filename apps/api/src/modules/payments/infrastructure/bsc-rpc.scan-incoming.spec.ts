@@ -11,7 +11,7 @@ const log = (over: Partial<IncomingTransferLog> = {}): IncomingTransferLog => ({
 
 function provider(finalized: bigint | null, logs: IncomingTransferLog[] | Error): BscProviderClient & { getTransferLogs: jest.Mock; getLatestFinalizedBlock: jest.Mock } {
   return {
-    getTransfer: jest.fn(), getBlock: jest.fn(),
+    getTransfer: jest.fn(), getBlock: jest.fn().mockResolvedValue({ available: true, blockNumber: 1005, blockHash: "0xb", timestamp: 1_800_000_000 }),
     getLatestFinalizedBlock: jest.fn().mockResolvedValue(finalized === null ? { available: false } : { available: true, blockNumber: finalized, blockHash: "0xh" }),
     getTransferLogs: jest.fn().mockImplementation(() => (logs instanceof Error ? Promise.reject(logs) : Promise.resolve(logs))),
   } as never;
@@ -26,7 +26,7 @@ describe("BscRpcClient.scanIncomingTransfers", () => {
     expect(result).toMatchObject({ kind: "ok", fromBlock: 1001n, toBlock: 1010n, crossChecked: true });
     expect(result.kind === "ok" && result.transfers).toHaveLength(1);
     expect(a.getTransferLogs).toHaveBeenCalledWith({ tokens: [TOKEN], toAddresses: [WALLET], fromBlock: 1001n, toBlock: 1010n });
-    expect(result.calls).toEqual({ ankr: 2, chainstack: 2 });
+    expect(result.calls).toEqual({ ankr: 3, chainstack: 2 });
   });
 
   it("usa el menor bloque finalizado de los dos proveedores", async () => {
@@ -67,5 +67,23 @@ describe("BscRpcClient.scanIncomingTransfers", () => {
   it("ambos caídos: unavailable", async () => {
     const result = await new BscRpcClient(provider(null, []), provider(null, [])).scanIncomingTransfers(params);
     expect(result.kind).toBe("unavailable");
+  });
+
+  it("agrega a cada transferencia la hora de su bloque (una consulta por bloque distinto) y la cuenta en las llamadas", async () => {
+    const logs = [log(), log({ logIndex: 4 }), log({ logIndex: 1, blockNumber: 1007n })];
+    const a = provider(1010n, logs);
+    const result = await new BscRpcClient(a, provider(1010n, logs)).scanIncomingTransfers(params);
+    expect(result.kind === "ok" && result.transfers.map((t) => t.blockTimestamp)).toEqual([1_800_000_000, 1_800_000_000, 1_800_000_000]);
+    expect((a as unknown as { getBlock: jest.Mock }).getBlock).toHaveBeenCalledTimes(2);
+    expect(result.calls.ankr).toBe(4);
+  });
+
+  it("si no se puede obtener la hora del bloque, la transferencia queda sin hora (el vigilante no la aprobará)", async () => {
+    const a = provider(1010n, [log()]);
+    const b = provider(1010n, [log()]);
+    (a as unknown as { getBlock: jest.Mock }).getBlock.mockResolvedValue({ available: false });
+    (b as unknown as { getBlock: jest.Mock }).getBlock.mockRejectedValue(new Error("rpc"));
+    const result = await new BscRpcClient(a, b).scanIncomingTransfers(params);
+    expect(result.kind === "ok" && result.transfers[0].blockTimestamp).toBeUndefined();
   });
 });

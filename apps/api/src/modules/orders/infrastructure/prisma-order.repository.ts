@@ -37,6 +37,11 @@ function toDomainOrder<T extends { unitPrice: unknown; totalValue: unknown; paya
   };
 }
 
+function payableCooldownMs(): number {
+  const hours = Number(process.env.PAYABLE_AMOUNT_COOLDOWN_HOURS);
+  return (Number.isFinite(hours) && hours > 0 ? hours : 24) * 3600_000;
+}
+
 @Injectable()
 export class PrismaOrderRepository implements OrderRepository {
   constructor(
@@ -122,9 +127,11 @@ export class PrismaOrderRepository implements OrderRepository {
         currency: currency as never,
         payableAmount: { not: null },
         event: { receivingWalletAddress: { equals: wallet, mode: "insensitive" } },
+        // Abiertas, o cerradas hace menos del enfriamiento: un pago tardío de una reserva vencida no debe poder
+        // confundirse con una orden nueva que recibió el mismo monto.
         OR: [
           { status: "PAGO_EN_VERIFICACION" },
-          { status: "RESERVADA", expiresAt: { gt: new Date() } },
+          { expiresAt: { gt: new Date(Date.now() - payableCooldownMs()) } },
         ],
       },
       select: { payableAmount: true },

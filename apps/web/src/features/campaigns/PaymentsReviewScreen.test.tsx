@@ -129,4 +129,29 @@ describe("PaymentsReviewScreen", () => {
     const requiresReviewSection = screen.getByText("Requieren revisión").closest("section")!;
     expect(requiresReviewSection).toHaveTextContent(/no hay/i);
   });
+
+  describe("aviso de pausa de la revisión automática", () => {
+    function mockByPath(status: unknown) {
+      (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string) => {
+        if (path === "/payments/watcher/status") return Promise.resolve(status);
+        if (path === "/payments/incoming-transfers/orphans") return Promise.resolve([]);
+        return Promise.resolve(queue);
+      });
+    }
+
+    it("muestra una alerta visible cuando el vigilante está pausado por el tope de consultas", async () => {
+      mockByPath({ month: "2027-01", monthlyCallCap: 1000, usage: [{ provider: "ankr", calls: 1000 }], paused: true });
+      renderScreen();
+      const alert = await screen.findByRole("alert");
+      expect(alert).toHaveTextContent(/revisión automática de pagos está en pausa/i);
+      expect(alert).toHaveTextContent(/ankr/i);
+    });
+
+    it("no muestra alerta cuando el vigilante funciona con normalidad", async () => {
+      mockByPath({ month: "2027-01", monthlyCallCap: 1000, usage: [{ provider: "ankr", calls: 10 }], paused: false });
+      renderScreen();
+      await waitFor(() => expect(screen.getByText(/Ana/)).toBeInTheDocument());
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+  });
 });

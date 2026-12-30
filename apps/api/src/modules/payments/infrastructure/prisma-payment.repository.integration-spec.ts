@@ -65,6 +65,29 @@ describe("PrismaPaymentRepository (integración)", () => {
     expect(updated.paymentSubmittedAt).not.toBeNull();
   });
 
+  it("recordLatePaymentSubmission: una orden EXPIRADA con evento activo y sin congelamiento pasa a PAGO_EN_VERIFICACION", async () => {
+    await prisma.event.update({ where: { id: eventId }, data: { status: "ACTIVA" } });
+    const order = await createOrder({ status: "EXPIRADA" });
+    const hash = "0x" + "9".repeat(63) + "1";
+    expect(await repository.recordLatePaymentSubmission(order.id, hash)).toEqual({ status: "recorded" });
+    expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("PAGO_EN_VERIFICACION");
+  });
+
+  it("recordLatePaymentSubmission: si el evento ya está congelado, NO admite el pago de la orden vencida", async () => {
+    const frozenEvent = await prisma.event.create({
+      data: {
+        campaignId, name: "Congelado", prizeDescription: "p", eventDate: new Date(Date.now() + 86400_000), selectionMethod: "BLOCKCHAIN",
+        digitCount: 2, maxBuyersPerNumber: 5, numberPrice: 2, receivingWalletAddress: "0xWallet0000000000000000000000000000000",
+      },
+    });
+    await prisma.eventFreeze.create({ data: { eventId: frozenEvent.id, freezeAt: new Date(), closeAt: new Date(), numbers: [], numbersSha256: "x", approvedOrdersCount: 0, excludedOrdersCount: 0 } });
+    const order = await prisma.order.create({
+      data: { eventId: frozenEvent.id, publicName: "A", whatsapp: "+1", quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20", status: "EXPIRADA", expiresAt: new Date() },
+    });
+    expect(await repository.recordLatePaymentSubmission(order.id, "0x" + "8".repeat(64))).toEqual({ status: "order-not-submittable" });
+    await prisma.order.delete({ where: { id: order.id } });
+  });
+
   it("recordPaymentSubmission devuelve duplicate-hash si el hash ya fue usado por OTRA orden", async () => {
     const orderA = await createOrder();
     const orderB = await createOrder();

@@ -19,6 +19,14 @@ export type WatcherRunResult =
   | { status: "idle" | "paused" | "nothing-new" | "anomaly" | "unavailable" }
   | { status: "ok"; matched: number; orphans: number };
 
+function paidWithinOrderWindow(order: OpenSignedOrder, blockTimestamp: number | undefined): boolean {
+  if (blockTimestamp === undefined) return false;
+  const at = blockTimestamp * 1000;
+  if (at < order.createdAt.getTime()) return false;
+  // Una orden ya en verificación (pegó su hash) conserva el pago aunque la reserva haya vencido mientras se verificaba.
+  return order.status === "PAGO_EN_VERIFICACION" || at <= order.expiresAt.getTime();
+}
+
 function envNumber(name: string, fallback: number): number {
   const parsed = Number(process.env[name]);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;
@@ -89,11 +97,14 @@ export class ReconcileIncomingTransfersUseCase {
     for (const transfer of scan.transfers) {
       if (await this.watcherRepository.hasIncoming(transfer.txHash, transfer.logIndex)) continue;
 
-      const candidates = orders.filter(
+      const sameAmount = orders.filter(
         (o) => o.wallet.toLowerCase() === transfer.to.toLowerCase()
           && tokenOf(o) === transfer.tokenContract.toLowerCase()
           && new Decimal(o.payableAmount.toFixed(4)).equals(transfer.amount),
       );
+      // El pago debe haberse hecho cuando la orden existía y su reserva seguía vigente: así una transferencia vieja
+      // (o tardía) con el mismo monto nunca aprueba a otra persona.
+      const candidates = sameAmount.filter((o) => paidWithinOrderWindow(o, transfer.blockTimestamp));
 
       let orphanNote: string | null = null;
       if (candidates.length === 1) {
@@ -101,10 +112,12 @@ export class ReconcileIncomingTransfersUseCase {
         if (orphanNote === null) { matched++; continue; }
       } else if (candidates.length > 1) {
         orphanNote = "varias órdenes abiertas con el mismo monto";
+      } else if (sameAmount.length > 0) {
+        orphanNote = await this.outsideWindowNote(sameAmount[0], transfer, now);
       } else if (transfer.amount.lessThan(orphanMin)) {
         continue;
       } else {
-        orphanNote = "ninguna orden abierta tiene este monto exacto";
+        orphanNote = await this.closedOrderNote(transfer, orders, now) ?? "ninguna orden abierta tiene este monto exacto";
       }
 
       await this.watcherRepository.saveIncoming(this.record(transfer, "ORPHAN", null, orphanNote));
@@ -114,6 +127,28 @@ export class ReconcileIncomingTransfersUseCase {
     // Solo se avanza el cursor si todo se procesó: ante un error se reintenta el mismo rango (es idempotente).
     await this.watcherRepository.setCursor(scan.toBlock);
     return { status: "ok", matched, orphans };
+  }
+
+  private async outsideWindowNote(order: OpenSignedOrder, transfer: IncomingTransferLog, now: Date): Promise<string> {
+    if (transfer.blockTimestamp === undefined) return "no se pudo conocer la hora del bloque de la transferencia";
+    const at = transfer.blockTimestamp * 1000;
+    if (at < order.createdAt.getTime()) return "la transferencia es anterior a la creación de la orden con ese monto";
+    return (await this.closedOrderNote(transfer, [order], now))
+      ?? `la transferencia llegó después de vencer la reserva de la orden ${order.orderId} (monto ${order.payableAmount.toFixed(4)})`;
+  }
+
+  /** Si una orden ya cerrada tuvo ese monto, lo indica para que el operador la reconozca. */
+  private async closedOrderNote(transfer: IncomingTransferLog, openOrders: OpenSignedOrder[], now: Date): Promise<string | null> {
+    const currency = openOrders.find((o) => o.wallet.toLowerCase() === transfer.to.toLowerCase())?.currency;
+    const currencies = currency ? [currency] : (["USDT_BEP20", "USDC_BEP20"] as const);
+    const since = new Date(now.getTime() - 7 * 24 * 3600 * 1000);
+    for (const c of currencies) {
+      const [closed] = await this.watcherRepository.findClosedOrdersWithAmount(transfer.to, c, transfer.amount.toFixed(4), since);
+      if (closed) {
+        return `pago tardío: la orden ${closed.orderId} (${closed.status}) tenía este monto y su reserva venció el ${closed.expiresAt.toISOString()}`;
+      }
+    }
+    return null;
   }
 
   /** Aprueba la orden. Devuelve null si quedó aprobada, o el motivo por el que la transferencia queda huérfana. */

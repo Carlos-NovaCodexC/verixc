@@ -9,7 +9,7 @@ import { PAYMENT_REPOSITORY, PaymentPersistedDecision, PaymentRepository } from 
 import { BscNetwork, getTokenContractAddress } from "../domain/token-registry";
 import { BscRpcClient } from "../infrastructure/bsc-rpc.client";
 
-const RESUBMITTABLE_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"];
+const RESUBMITTABLE_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION", "EXPIRADA"];
 const MAX_SUBMISSION_ATTEMPTS = 5;
 const HASH_FORMAT = /^0x[0-9a-fA-F]{64}$/;
 
@@ -57,7 +57,11 @@ export class SubmitPaymentHashUseCase {
       throw new ConflictException("se alcanzó el límite de intentos, contacta soporte");
     }
 
-    const submission = await this.paymentRepository.recordPaymentSubmission(order.id, input.txHash);
+    // Reserva vencida: quien ya pagó no queda sin salida; el pago se valida en la cadena y va a revisión del operador.
+    const isLatePayment = order.status === "EXPIRADA";
+    const submission = isLatePayment
+      ? await this.paymentRepository.recordLatePaymentSubmission(order.id, input.txHash)
+      : await this.paymentRepository.recordPaymentSubmission(order.id, input.txHash);
     if (submission.status === "duplicate-hash") {
       await this.paymentRepository.finalizePaymentDecision(order.id, { status: "RECHAZADA", rejectionReason: "hash-duplicado" });
       await this.recordAuditEvent.execute({
@@ -94,8 +98,13 @@ export class SubmitPaymentHashUseCase {
       return { orderStatus: "PAGO_EN_VERIFICACION", outcome: "pendiente", reason: decision.reason };
     }
 
-    const finalStatus = OUTCOME_TO_STATUS[decision.outcome];
-    const persisted: PaymentPersistedDecision = buildPersistedDecision(decision, transfer, order);
+    // Un pago tardío nunca se aprueba solo: los números pudieron haberse liberado, lo resuelve una persona.
+    const lateForReview = isLatePayment && decision.outcome !== "rechazado";
+    const finalStatus = lateForReview ? "REQUIERE_REVISION" : OUTCOME_TO_STATUS[decision.outcome];
+    const persisted: PaymentPersistedDecision = lateForReview
+      ? { ...buildPersistedDecision(decision, transfer, order), status: "REQUIERE_REVISION", rejectionReason: "pago-tardio" }
+      : buildPersistedDecision(decision, transfer, order);
+    if (lateForReview) delete persisted.excessAmount;
     const applied = await this.paymentRepository.finalizePaymentDecision(order.id, persisted);
     if (!applied) {
       // El congelamiento excluyó la orden mientras se validaba el pago en la cadena.
@@ -106,13 +115,13 @@ export class SubmitPaymentHashUseCase {
       throw new ConflictException("esta orden ya no admite pagos (el evento cerró o la orden fue excluida)");
     }
 
-    const reason = "reason" in decision ? decision.reason : decision.note;
+    const reason = lateForReview ? "pago-tardio" : "reason" in decision ? decision.reason : decision.note;
     await this.recordAuditEvent.execute({
       actorUserId: null, action: "PAYMENT_VALIDATED", entityType: "Order", entityId: order.id,
       ip: input.ip, userAgent: input.userAgent,
       metadata: { outcome: decision.outcome, reason, ...(persisted.excessAmount && { excessAmount: persisted.excessAmount }) },
     });
 
-    return { orderStatus: finalStatus, outcome: decision.outcome, reason };
+    return { orderStatus: finalStatus, outcome: lateForReview ? "requiere-revision" : decision.outcome, reason };
   }
 }

@@ -64,6 +64,8 @@ export interface PaymentRepository {
   incrementSubmissionAttempts(orderId: string): Promise<number>;
   recordPaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult>;
   // false = la orden ya no estaba en un estado que admita la decisión (p. ej. EXCLUIDA_DEVOLUCION): no se tocó.
+  /** Como recordPaymentSubmission pero para una orden EXPIRADA; solo si el evento sigue activo y NO está congelado. */
+  recordLatePaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult>;
   finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<boolean>;
   reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<boolean>;
   listReviewQueue(now: Date): Promise<PaymentReviewQueue>;

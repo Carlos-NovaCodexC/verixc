@@ -5,7 +5,7 @@ describe("ListPaymentReviewQueueUseCase", () => {
   it("delega en PaymentRepository.listReviewQueue y devuelve los tres grupos", async () => {
     const queue: PaymentReviewQueue = { requiresReview: [], recentlyRejected: [], stalePendingVerification: [] };
     const paymentRepository = {
-      incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(),
+      incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(), recordLatePaymentSubmission: jest.fn(),
       finalizePaymentDecision: jest.fn().mockResolvedValue(true), reviewPayment: jest.fn().mockResolvedValue(true),
       listReviewQueue: jest.fn().mockResolvedValue(queue), getPaymentStatus: jest.fn(), listRefundQueue: jest.fn(),
     } as jest.Mocked<PaymentRepository>;

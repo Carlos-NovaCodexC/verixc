@@ -70,6 +70,20 @@ export class PrismaPaymentRepository implements PaymentRepository {
     }
   }
 
+  async recordLatePaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult> {
+    try {
+      const updated = await this.prisma.order.updateMany({
+        where: { id: orderId, status: "EXPIRADA", event: { status: "ACTIVA", freeze: null } },
+        data: { paymentTxHash: txHash, status: "PAGO_EN_VERIFICACION", paymentSubmittedAt: new Date() },
+      });
+      if (updated.count === 0) return { status: "order-not-submittable" };
+      return { status: "recorded" };
+    } catch (error) {
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return { status: "duplicate-hash" };
+      throw error;
+    }
+  }
+
   async finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<boolean> {
     // Guarda de estado atómica: una orden que el congelamiento ya excluyó (o que ya no está en
     // un estado de pago) nunca se "revive" por una validación que llegó tarde.
