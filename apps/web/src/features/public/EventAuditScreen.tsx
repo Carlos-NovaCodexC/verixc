@@ -77,6 +77,7 @@ export function EventAuditScreen() {
 
   return (
     <PublicShell>
+      <div className="min-w-0 [overflow-wrap:anywhere]">
       <div className="mb-2 flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-brand-primary" aria-hidden="true" />
         <h1 className="text-xl font-bold text-text-primary">{copy.publicAudit.title}</h1>
@@ -100,7 +101,7 @@ export function EventAuditScreen() {
               {copy.publicAudit.downloadPdfButton}
             </a>
             <p className="text-xs text-text-secondary">
-              {copy.publicAudit.pdfHashLabel}: <span className="font-mono text-text-primary">{data.pdfReport.pdfSha256}</span>
+              {copy.publicAudit.pdfHashLabel}: <span className="break-all font-mono text-text-primary">{data.pdfReport.pdfSha256}</span>
             </p>
           </CardContent>
         </Card>
@@ -111,7 +112,7 @@ export function EventAuditScreen() {
       </h2>
       <ul className="mb-6 space-y-1">
         {data.wallets.map((w) => (
-          <li key={w.address} className="flex items-center gap-2 font-mono text-xs text-text-secondary">
+          <li key={w.address} className="flex min-w-0 items-center gap-2 break-all font-mono text-xs text-text-secondary">
             {w.address}
             {w.isActive && <Badge variant="success">{copy.publicAudit.walletActiveBadge}</Badge>}
           </li>
@@ -214,6 +215,7 @@ export function EventAuditScreen() {
           )}
         </CardContent>
       </Card>
+      </div>
     </PublicShell>
   );
 }
