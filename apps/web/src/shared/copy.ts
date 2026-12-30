@@ -443,6 +443,9 @@ export const copy = {
     heroSubtitle: "Campañas promocionales verificables con blockchain",
     heroTagline: "Cada resultado puede ser verificado por ti mismo.",
     heroCta: "Ver campañas",
+    howVerifyCta: "Cómo se verifica",
+    lostLinkTitle: "¿Perdiste el enlace de tu orden?",
+    lostLinkCta: "Consultar mis números →",
     howItWorksTitle: "¿Cómo funciona?",
     howItWorksSteps: [
       "Selecciona tus números.",
