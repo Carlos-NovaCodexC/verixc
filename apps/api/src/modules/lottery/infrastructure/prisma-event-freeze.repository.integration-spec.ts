@@ -119,7 +119,7 @@ describe("PrismaEventFreezeRepository (integración)", () => {
     const notYet = await createEvent(2, new Date(Date.now() + 60 * 60_000));
     const legacy = await createEvent(1, new Date(Date.now() + 5 * 60_000));
     const already = await createEvent(2, new Date(Date.now() + 5 * 60_000));
-    await repository.freeze(already.id, params);
+    await repository.freeze(already.id, { ...params, freezeAt: new Date(already.eventDate.getTime() - 10 * 60_000) });
 
     const ids = await repository.findEventIdsDueForFreeze(new Date());
     expect(ids).toContain(due.id);

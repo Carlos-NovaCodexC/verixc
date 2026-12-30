@@ -12,6 +12,7 @@ import { Button } from "../../shared/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
+import { PostponeEventForm } from "../postponement/PostponeEventForm";
 
 const CAMPAIGN_STATUS_BADGE_VARIANT: Record<string, "success" | "warning" | "danger" | "neutral"> = {
   BORRADOR: "neutral",
@@ -472,6 +473,7 @@ export function CampaignDetailScreen() {
                   </Button>
                 )}
               </div>
+              {event.status === "ACTIVA" && <PostponeEventForm campaignId={id!} eventId={event.id} currentDate={event.eventDate} />}
               <EventDrawSection campaignId={id!} event={event} />
               <PrizeDeliverySection campaignId={id!} event={event} />
             </CardContent>

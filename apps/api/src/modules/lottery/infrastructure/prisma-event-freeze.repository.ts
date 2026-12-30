@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { hashFrozenNumbers, FREEZE_MINUTES_BEFORE_DRAW } from "../domain/draw-rule-ab";
-import { EventFreeze, FreezeParams } from "../domain/event-freeze";
+import { EventDateChangedError, EventFreeze, FreezeParams } from "../domain/event-freeze";
 import { EventFreezeRepository } from "../domain/event-freeze.repository";
 
 const MAX_SERIALIZATION_RETRIES = 4;
@@ -44,6 +44,12 @@ export class PrismaEventFreezeRepository implements EventFreezeRepository {
   private async freezeInTransaction(tx: Prisma.TransactionClient, eventId: string, params: FreezeParams): Promise<EventFreeze> {
     const existing = await tx.eventFreeze.findUnique({ where: { eventId } });
     if (existing) return existing;
+
+    // Si el sorteo se pospuso mientras tanto, esta hora de congelamiento ya no es la vigente.
+    const event = await tx.event.findUnique({ where: { id: eventId }, select: { eventDate: true, status: true } });
+    if (!event || event.status !== "ACTIVA" || event.eventDate.getTime() - FREEZE_MINUTES_BEFORE_DRAW * 60_000 !== params.freezeAt.getTime()) {
+      throw new EventDateChangedError();
+    }
 
     // Las reservas sin pago que sigan vivas simplemente expiran (no hay nada que devolver).
     await tx.order.updateMany({ where: { eventId, status: "RESERVADA" }, data: { status: "EXPIRADA" } });

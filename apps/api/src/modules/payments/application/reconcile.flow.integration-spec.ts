@@ -108,8 +108,13 @@ describe("Vigilante de pagos: flujo con base real", () => {
     const { useCase } = build([{ txHash: newHash(), amount: order.payableAmount!.toFixed(4) }]);
     await useCase.execute(); // aprobada ahora
     const now = Date.now();
+    // El evento sigue en el futuro: la hora de congelamiento coherente con su fecha queda más tarde que la aprobación,
+    // así que se lleva la aprobación a "después de T-10".
+    const event = await prisma.event.findUniqueOrThrow({ where: { id: eventId } });
+    const freezeAt = new Date(event.eventDate.getTime() - 10 * 60_000);
+    await prisma.order.update({ where: { id: order.id }, data: { approvedAt: new Date(freezeAt.getTime() + 60_000) } });
     const freeze = await new PrismaEventFreezeRepository(prisma).freeze(eventId, {
-      freezeAt: new Date(now - 60_000), closeAt: new Date(now - 3600_000), lateFreeze: false,
+      freezeAt, closeAt: new Date(now - 3600_000), lateFreeze: false,
     });
     expect(freeze.excludedOrdersCount).toBeGreaterThanOrEqual(1);
     expect((await prisma.order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe("EXCLUIDA_DEVOLUCION");

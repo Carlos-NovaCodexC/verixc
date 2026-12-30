@@ -8,6 +8,8 @@ import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { Separator } from "../../shared/components/ui/separator";
 import { copy } from "../../shared/copy";
+import { PostponedNotice } from "../postponement/PostponedNotice";
+import { usePublicPostponements } from "../postponement/postponements";
 import { EventSummary } from "./EventSummary";
 import { NumberGrid } from "./NumberGrid";
 import { saveMyOrder } from "./my-orders-storage";
@@ -52,6 +54,7 @@ export function PublicEventScreen() {
     queryKey: ["public", "events", eventId],
     queryFn: () => apiFetch<ActiveEvent>(`/public/events/${eventId}`),
   });
+  const postponementsQuery = usePublicPostponements(eventId);
   const numbersQuery = useQuery({
     queryKey: ["public", "events", eventId, "numbers"],
     queryFn: () => apiFetch<NumberOccupancy[]>(`/public/events/${eventId}/numbers`),
@@ -204,6 +207,7 @@ export function PublicEventScreen() {
 
   return (
     <PublicShell>
+      <PostponedNotice postponements={postponementsQuery.data} />
       <EventSummary event={activeEvent} soldNumbers={(numbersQuery.data ?? []).length} />
       {activeEvent.selectionMethod === "LOTTERY" && activeEvent.lotteryName && (
         <p className="mb-4 text-sm text-text-secondary">{copy.public.lotteryInfoLabel(activeEvent.lotteryName)}</p>

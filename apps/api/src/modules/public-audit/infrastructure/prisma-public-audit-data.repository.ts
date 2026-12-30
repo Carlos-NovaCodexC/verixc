@@ -102,4 +102,11 @@ export class PrismaPublicAuditDataRepository implements PublicAuditDataRepositor
     });
     return wallets;
   }
+
+  async listPostponements(eventId: string) {
+    return this.prisma.eventPostponement.findMany({
+      where: { eventId }, orderBy: { createdAt: "asc" },
+      select: { previousDate: true, newDate: true, reason: true, createdAt: true },
+    });
+  }
 }

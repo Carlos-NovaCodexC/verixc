@@ -90,15 +90,13 @@ export function validateOrderQuantity(numbers: number[]): void {
 
 /** Resultado de "Consultar mis números": solo apodo, números y estado (sin contacto). */
 export interface OrderLookupResult {
-  accessToken: string;
-  publicName: string;
   eventName: string;
   campaignName: string;
   status: OrderStatus;
   numbers: number[];
-  totalValue: number;
-  currency: OrderCurrency;
   createdAt: Date;
+  // true si el sorteo de ese evento aún no ocurrió (evento activo).
+  inProgress: boolean;
   // Solo en eventos ya sorteados.
   outcome: "GANADOR" | "NO_GANADOR" | null;
 }

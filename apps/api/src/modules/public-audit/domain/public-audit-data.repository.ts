@@ -15,4 +15,6 @@ export interface PublicAuditDataRepository {
   findWinner(eventId: string): Promise<WinnerForAudit | null>;
   findPrizeDelivery(eventDrawWinnerId: string): Promise<PrizeDeliveryForAudit | null>;
   listReceivingWallets(eventId: string): Promise<ReceivingWalletForAudit[]>;
+  /** Aplazamientos del sorteo (del más antiguo al más reciente), públicos. */
+  listPostponements(eventId: string): Promise<{ previousDate: Date; newDate: Date; reason: string; createdAt: Date }[]>;
 }

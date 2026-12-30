@@ -3,7 +3,7 @@ import { RecordAuditEventUseCase } from "../../audit/application/record-audit-ev
 import { EVENT_REPOSITORY, EventRepository } from "../../campaigns/domain/event.repository";
 import { GetOrGenerateEventAuditReportUseCase } from "../../public-audit/application/get-or-generate-event-audit-report.use-case";
 import { computeSalesTimeline } from "../domain/draw-rule-ab";
-import { EventFreeze } from "../domain/event-freeze";
+import { EventDateChangedError, EventFreeze } from "../domain/event-freeze";
 import { EVENT_FREEZE_REPOSITORY, EventFreezeRepository } from "../domain/event-freeze.repository";
 
 // El cron corre cada minuto: hasta 2 min de retraso es normal; más que eso fue una caída del servidor.
@@ -31,7 +31,14 @@ export class FreezeEventUseCase {
     if (now.getTime() < freezeAt.getTime()) return null;
 
     const lateFreeze = now.getTime() - freezeAt.getTime() > LATE_FREEZE_TOLERANCE_MS;
-    const freeze = await this.freezeRepository.freeze(eventId, { freezeAt, closeAt, lateFreeze });
+    let freeze: EventFreeze;
+    try {
+      freeze = await this.freezeRepository.freeze(eventId, { freezeAt, closeAt, lateFreeze });
+    } catch (error) {
+      // El sorteo se pospuso justo ahora: el próximo ciclo recalcula con la nueva fecha.
+      if (error instanceof EventDateChangedError) return null;
+      throw error;
+    }
 
     await this.recordAuditEvent.execute({
       actorUserId: null, action: "EVENT_FROZEN", entityType: "Event", entityId: eventId, ip: null, userAgent: null,

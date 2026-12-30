@@ -216,20 +216,18 @@ export class PrismaOrderRepository implements OrderRepository {
     }));
   }
 
-  async findByContactAndHashTail(whatsappDigits: string, hashTail: string): Promise<OrderLookupResult[]> {
+  async findByContact(whatsappDigits: string): Promise<OrderLookupResult[]> {
     const matches = await this.prisma.$queryRaw<{ id: string }[]>`
       SELECT "id" FROM "Order"
       WHERE regexp_replace("whatsapp", '[^0-9]', '', 'g') = ${whatsappDigits}
-        AND "paymentTxHash" IS NOT NULL
-        AND lower(right("paymentTxHash", 6)) = ${hashTail}
-      ORDER BY "createdAt" DESC LIMIT 20`;
+      ORDER BY "createdAt" DESC LIMIT 50`;
     if (matches.length === 0) return [];
 
     const orders = await this.prisma.order.findMany({
       where: { id: { in: matches.map((m) => m.id) } },
       orderBy: { createdAt: "desc" },
       select: {
-        accessToken: true, publicName: true, status: true, totalValue: true, currency: true, createdAt: true, id: true,
+        status: true, createdAt: true, id: true,
         numbers: { select: { number: true }, orderBy: { number: "asc" } },
         event: { select: { name: true, status: true, campaign: { select: { name: true } } } },
       },
@@ -237,12 +235,14 @@ export class PrismaOrderRepository implements OrderRepository {
     const winners = await this.prisma.eventDrawWinner.findMany({ where: { orderId: { in: orders.map((o) => o.id) } }, select: { orderId: true } });
     const winnerIds = new Set(winners.map((w) => w.orderId));
 
-    return orders.map((o) => ({
-      accessToken: o.accessToken, publicName: o.publicName, eventName: o.event.name, campaignName: o.event.campaign.name,
-      status: o.status as OrderStatus, numbers: o.numbers.map((n) => n.number), totalValue: Number(o.totalValue),
-      currency: o.currency as OrderLookupResult["currency"], createdAt: o.createdAt,
-      outcome: o.event.status === "FINALIZADA" && o.status === "APROBADA" ? (winnerIds.has(o.id) ? "GANADOR" : "NO_GANADOR") : null,
+    const results = orders.map((o) => ({
+      eventName: o.event.name, campaignName: o.event.campaign.name,
+      status: o.status as OrderStatus, numbers: o.numbers.map((n) => n.number), createdAt: o.createdAt,
+      inProgress: o.event.status === "ACTIVA",
+      outcome: (o.event.status === "FINALIZADA" && o.status === "APROBADA" ? (winnerIds.has(o.id) ? "GANADOR" : "NO_GANADOR") : null) as OrderLookupResult["outcome"],
     }));
+    // Primero lo que sigue en juego, luego el historial (más reciente primero).
+    return results.sort((a, b) => Number(b.inProgress) - Number(a.inProgress));
   }
 
   async findExpiredReserved(now: Date): Promise<Order[]> {

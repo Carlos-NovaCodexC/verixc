@@ -19,6 +19,7 @@ import { AuditViewerModule } from "./modules/audit/audit-viewer.module";
 import { PublicAuditModule } from "./modules/public-audit/public-audit.module";
 import { PublicWinnersModule } from "./modules/public-winners/public-winners.module";
 import { AnalyticsModule } from "./modules/analytics/analytics.module";
+import { PostponementModule } from "./modules/postponement/postponement.module";
 
 /** Subclase con nombre propio para poder sustituirla en tests (overrideProvider). */
 @Injectable()
@@ -46,6 +47,7 @@ export class GlobalThrottlerGuard extends ThrottlerGuard {}
     PublicAuditModule,
     PublicWinnersModule,
     AnalyticsModule,
+    PostponementModule,
   ],
   controllers: [HealthController],
   providers: [GlobalThrottlerGuard, { provide: APP_GUARD, useExisting: GlobalThrottlerGuard }],
