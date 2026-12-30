@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -71,6 +71,11 @@ async function addNumber(user: ReturnType<typeof userEvent.setup>, value: string
   await user.click(screen.getByRole("button", { name: /agregar/i }));
 }
 
+function queryCart(text: string) {
+  const list = screen.queryByRole("list", { name: "Tu selección" });
+  return list ? within(list).queryByText(text) : null;
+}
+
 describe("PublicEventScreen", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -89,8 +94,8 @@ describe("PublicEventScreen", () => {
     await addNumber(user, "5");
     await addNumber(user, "12");
 
-    expect(screen.getByText("05")).toBeInTheDocument();
-    expect(screen.getByText("12")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Tu selección" })).getByText("05")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Tu selección" })).getByText("12")).toBeInTheDocument();
     expect(screen.getByText(/Total: 4.00/)).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(/nombre público/i), "Ana");
@@ -127,7 +132,7 @@ describe("PublicEventScreen", () => {
     await addNumber(user, "05");
 
     expect(screen.getByText(/ese número ya no está disponible/i)).toBeInTheDocument();
-    expect(screen.queryByText("05")).not.toBeInTheDocument();
+    expect(queryCart("05")).not.toBeInTheDocument();
   });
 
   it("permite agregar un número parcialmente ocupado, con un aviso visible", async () => {
@@ -141,7 +146,7 @@ describe("PublicEventScreen", () => {
     await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
     await addNumber(user, "7");
 
-    expect(screen.getByText("07")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Tu selección" })).getByText("07")).toBeInTheDocument();
     expect(screen.getByText(/ya fue elegido por 1 de 2 cupos disponibles/i)).toBeInTheDocument();
   });
 
@@ -158,7 +163,7 @@ describe("PublicEventScreen", () => {
     await addNumber(user, "5");
 
     expect(screen.getByText(/ese número ya está en tu lista/i)).toBeInTheDocument();
-    expect(screen.getAllByText("05")).toHaveLength(1);
+    expect(within(screen.getByRole("list", { name: "Tu selección" })).getAllByText("05")).toHaveLength(1);
   });
 
   it("rechaza un número fuera de rango para el digitCount del evento", async () => {
@@ -185,10 +190,10 @@ describe("PublicEventScreen", () => {
 
     await waitFor(() => expect(screen.getByText("Evento 1")).toBeInTheDocument());
     await addNumber(user, "5");
-    expect(screen.getByText("05")).toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Tu selección" })).getByText("05")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: /quitar/i }));
-    expect(screen.queryByText("05")).not.toBeInTheDocument();
+    expect(queryCart("05")).not.toBeInTheDocument();
   });
 
   it("el botón de crear orden está deshabilitado sin números seleccionados o sin CAPTCHA resuelto", async () => {
@@ -330,5 +335,29 @@ describe("PublicEventScreen", () => {
     expect(screen.getByRole("link", { name: "Ver auditoría de este evento" })).toHaveAttribute(
       "href", "/participar/c1/e1/auditoria",
     );
+  });
+});
+
+describe("PublicEventScreen — cuadrícula de números", () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it("tocar un número de la cuadrícula lo agrega a la selección y volver a tocarlo lo quita; escribir un número salta a su bloque", async () => {
+    mockApiByPath({
+      "/public/events/e1": () => ({ ...activeEventFixture, digitCount: 3 }),
+      "/public/events/e1/numbers": () => [{ number: 7, count: 2 }],
+      "/public/support-channel": () => [],
+    });
+    renderScreen();
+    const user = userEvent.setup();
+    expect(await screen.findByRole("button", { name: "007, agotado" })).toBeDisabled();
+
+    await user.click(screen.getByRole("button", { name: "012" }));
+    expect(screen.getByRole("button", { name: "012, seleccionado" })).toBeInTheDocument();
+    expect(screen.getByText(/Números seleccionados: 1/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "012, seleccionado" }));
+    expect(screen.getByText(/Números seleccionados: 0/)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^número$/i), "456");
+    expect(screen.getByRole("group", { name: /Números 400 a 499/ })).toBeInTheDocument();
   });
 });

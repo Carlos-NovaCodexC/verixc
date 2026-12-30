@@ -8,6 +8,7 @@ import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { Separator } from "../../shared/components/ui/separator";
 import { copy } from "../../shared/copy";
+import { NumberGrid } from "./NumberGrid";
 import { saveMyOrder } from "./my-orders-storage";
 import { loadTurnstileScript, removeTurnstile, renderTurnstile } from "../../shared/turnstile";
 import { PublicShell } from "./PublicShell";
@@ -151,6 +152,20 @@ export function PublicEventScreen() {
     setNumberInputError(null);
   }
 
+  function toggleNumber(number: number) {
+    if (cart.some((entry) => entry.number === number)) {
+      removeNumber(number);
+      return;
+    }
+    const activeEvent = eventQuery.data;
+    if (!activeEvent) return;
+    const count = (numbersQuery.data ?? []).find((entry) => entry.number === number)?.count ?? 0;
+    if (count >= activeEvent.maxBuyersPerNumber) return;
+    const warning = count > 0 ? copy.public.numberPartiallyTakenWarning(count, activeEvent.maxBuyersPerNumber) : null;
+    setCart((current) => [...current, { number, warning }]);
+    setNumberInputError(null);
+  }
+
   function removeNumber(number: number) {
     setCart((current) => current.filter((entry) => entry.number !== number));
   }
@@ -199,6 +214,7 @@ export function PublicEventScreen() {
               <Input
                 id="numberInput"
                 value={numberInput}
+                inputMode="numeric"
                 onChange={(e) => {
                   setNumberInput(e.target.value);
                   setNumberInputError(null);
@@ -217,10 +233,22 @@ export function PublicEventScreen() {
             {numberInputError && <p className="mt-2 text-sm text-warning">{numberInputError}</p>}
           </div>
 
+          <div className="mb-6 max-w-2xl">
+            <p className="mb-2 text-xs text-slate-400">{copy.public.gridHint}</p>
+            <NumberGrid
+              digitCount={activeEvent.digitCount}
+              maxBuyersPerNumber={activeEvent.maxBuyersPerNumber}
+              occupancy={numbersQuery.data ?? []}
+              selected={cart.map((entry) => entry.number)}
+              onToggle={toggleNumber}
+              focusNumber={numberInput.trim() !== "" && Number.isInteger(Number(numberInput)) ? Number(numberInput) : null}
+            />
+          </div>
+
           {cart.length > 0 && (
-            <div className="mb-6 flex max-w-lg flex-wrap gap-2">
+            <div role="list" aria-label={copy.public.cartLabel} className="mb-6 flex max-w-lg flex-wrap gap-2">
               {cart.map((entry) => (
-                <div key={entry.number} className="flex flex-col gap-1">
+                <div key={entry.number} role="listitem" className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 rounded-full bg-surface-secondary py-1 pl-3 pr-1">
                     <span className="text-sm font-semibold text-text-primary">
                       {String(entry.number).padStart(activeEvent.digitCount, "0")}
