@@ -1,8 +1,8 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../../shared/api/http-client", async () => {
   const actual = await vi.importActual<typeof import("../../shared/api/http-client")>("../../shared/api/http-client");
@@ -59,7 +59,8 @@ describe("OrderConfirmationScreen", () => {
     renderScreen();
 
     await waitFor(() => expect(screen.getByText(/Reservada/)).toBeInTheDocument());
-    expect(screen.getByText(/5, 12/)).toBeInTheDocument();
+    expect(screen.getByText("05")).toBeInTheDocument();
+    expect(screen.getByText("12")).toBeInTheDocument();
   });
 
   it("muestra la cuenta regresiva cuando la orden está RESERVADA", async () => {
@@ -154,7 +155,7 @@ describe("OrderConfirmationScreen", () => {
       "/orders/token-123/payment": () => ({ ...noPaymentYet, payableAmount: null }),
     });
     renderScreen();
-    await waitFor(() => expect(screen.getByText(/4.*USDT \(BEP20\) sobre BNB Smart Chain/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(copy.payments.currencyNetworkNames.USDT_BEP20)).toBeInTheDocument());
     expect(screen.queryByText(/debes pagar el monto exacto/i)).not.toBeInTheDocument();
   });
 
@@ -231,7 +232,8 @@ describe("OrderConfirmationScreen", () => {
     renderScreen();
 
     await waitFor(() => expect(screen.getByText("0x799ed1471831fa771844563e340B76469D468a63")).toBeInTheDocument());
-    expect(screen.getByText(/4\.0137.*USDT \(BEP20\) sobre BNB Smart Chain/)).toBeInTheDocument();
+    expect(screen.getByText("4.0137")).toBeInTheDocument();
+    expect(screen.getByText(copy.payments.currencyNetworkNames.USDT_BEP20)).toBeInTheDocument();
     expect(await screen.findByAltText(/código qr/i)).toHaveAttribute("src", "data:image/png;base64,FAKE");
     expect(screen.getByRole("button", { name: /copiar dirección/i })).toBeInTheDocument();
   });
@@ -287,6 +289,50 @@ describe("OrderConfirmationScreen", () => {
       await userEvent.type(await screen.findByLabelText(copy.payments.txHashLabel), "0x" + "a".repeat(64));
       await userEvent.click(screen.getByRole("button", { name: copy.payments.submitButton }));
       expect(await screen.findByText(copy.payments.rejectionReasons["pago-tardio"])).toBeInTheDocument();
+    });
+  });
+
+  describe("pantalla de pago según Mockups v2", () => {
+    const TOKEN = "0x55d398326f99059fF775485246999027B3197955";
+    const withToken = { ...noPaymentYet, tokenContractAddress: TOKEN };
+    beforeEach(() => mockApiByPath({ "/orders/token-123": () => baseOrder, "/orders/token-123/payment": () => withToken }));
+
+    it("muestra el anillo de cuenta regresiva, los números como fichas y el aviso de solo red BSC", async () => {
+      renderScreen();
+      expect(await screen.findByRole("timer", { name: copy.payments.reservationTimerLabel })).toBeInTheDocument();
+      const chips = screen.getByRole("list", { name: copy.payments.yourNumbersLabel });
+      expect(within(chips).getAllByRole("listitem").map((li) => li.textContent)).toEqual(["05", "12"]);
+      expect(screen.getByText(copy.payments.bscOnlyNotice)).toBeInTheDocument();
+    });
+
+    it("solo el monto va grande en monoespaciada; la frase de la red va aparte", async () => {
+      renderScreen();
+      const amount = await screen.findByText("4.0137");
+      expect(amount.className).toMatch(/font-mono/);
+      expect(amount.className).toMatch(/text-2xl/);
+      expect(screen.getByText(copy.payments.currencyNetworkNames.USDT_BEP20).className).not.toMatch(/font-mono|text-2xl/);
+    });
+
+    it("ofrece abrir Trust Wallet y MetaMask con el monto exacto, y guardar el enlace de la orden", async () => {
+      renderScreen();
+      const trust = await screen.findByRole("link", { name: copy.payments.openTrustWallet });
+      expect(trust.getAttribute("href")).toContain("link.trustwallet.com/send");
+      expect(trust.getAttribute("href")).toContain("amount=4.0137");
+      const meta = screen.getByRole("link", { name: copy.payments.openMetaMask });
+      expect(meta.getAttribute("href")).toContain(`/send/${TOKEN}@56/transfer`);
+      expect(meta.getAttribute("href")).toContain("uint256=4013700000000000000");
+
+      const writeText = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+      await userEvent.click(screen.getByRole("button", { name: copy.payments.saveOrderLink }));
+      expect(writeText).toHaveBeenCalledWith(window.location.href);
+    });
+
+    it("sin contrato configurado oculta los botones de wallet pero mantiene el resto", async () => {
+      mockApiByPath({ "/orders/token-123": () => baseOrder, "/orders/token-123/payment": () => ({ ...noPaymentYet, tokenContractAddress: null }) });
+      renderScreen();
+      await screen.findByText("4.0137");
+      expect(screen.queryByRole("link", { name: copy.payments.openTrustWallet })).not.toBeInTheDocument();
     });
   });
 });

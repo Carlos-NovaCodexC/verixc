@@ -74,3 +74,19 @@ describe("PublicShell — barra inferior", () => {
     expect(link.closest("div.fixed")?.className).toMatch(/bottom-\[calc\(5rem\+env\(safe-area-inset-bottom\)\)\]/);
   });
 });
+
+describe("PublicShell — navegación de escritorio", () => {
+  it("muestra arriba (solo escritorio) Inicio, Mis órdenes, Consultar y Reglas, y centra el contenido", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValueOnce([]);
+    renderShell();
+    const nav = screen.getByRole("navigation", { name: copy.publicNav.desktopAriaLabel });
+    expect(nav.querySelector("ul")?.className).toMatch(/hidden/);
+    expect(nav.querySelector("ul")?.className).toMatch(/md:flex/);
+    for (const [label, href] of [[copy.publicNav.home, "/participar"], [copy.publicNav.myOrders, "/mis-ordenes"], [copy.publicNav.consult, "/consultar"], [copy.publicNav.rules, "/reglas"]]) {
+      const link = Array.from(nav.querySelectorAll("a")).find((a) => a.textContent === label);
+      expect(link?.getAttribute("href")).toBe(href);
+    }
+    expect(screen.getByText("contenido").parentElement?.className).toMatch(/mx-auto/);
+    expect(screen.getByText("contenido").parentElement?.className).toMatch(/max-w-/);
+  });
+});

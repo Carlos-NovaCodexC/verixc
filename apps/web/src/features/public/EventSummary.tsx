@@ -1,3 +1,4 @@
+import { Share2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { copy } from "../../shared/copy";
@@ -33,6 +34,22 @@ export function EventSummary({ event, soldNumbers, rulesHref = "/reglas" }: Prop
     return () => clearInterval(id);
   }, []);
 
+  const [shareCopied, setShareCopied] = useState(false);
+  async function handleShare() {
+    const url = window.location.href;
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ title: event.name, text: event.prizeDescription, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        setShareCopied(true);
+        setTimeout(() => setShareCopied(false), 2000);
+      }
+    } catch {
+      // La persona canceló el menú de compartir.
+    }
+  }
+
   const drawAt = new Date(event.eventDate).getTime();
   const { days, hours, minutes, seconds } = formatCountdown(drawAt - now);
   const totalNumbers = 10 ** event.digitCount;
@@ -52,9 +69,15 @@ export function EventSummary({ event, soldNumbers, rulesHref = "/reglas" }: Prop
   return (
     <>
       <section className="mb-4 max-w-2xl rounded-2xl border border-white/[0.08] bg-surface-secondary p-5">
-        <h1 className="text-lg font-semibold text-text-primary">{event.name}</h1>
+        <div className="flex items-start justify-between gap-2">
+          <h1 className="text-lg font-semibold text-text-primary">{event.name}</h1>
+          <button type="button" onClick={handleShare} className="flex h-10 shrink-0 items-center gap-1.5 rounded-lg border border-white/[0.12] px-3 text-sm text-text-primary">
+            <Share2 className="h-4 w-4" aria-hidden="true" />
+            {shareCopied ? copy.public.shareCopied : copy.public.shareButton}
+          </button>
+        </div>
         <p className="mb-1 text-xs text-slate-400">{copy.public.digitsLabel(event.digitCount)}</p>
-        <p className="bg-brand-gradient bg-clip-text text-3xl font-extrabold text-transparent">{event.prizeDescription}</p>
+        <p className="text-3xl font-extrabold text-brand-premium">{event.prizeDescription}</p>
         <p className="mb-4 mt-1 text-sm text-text-secondary">
           {copy.public.priceLine(event.numberPrice, event.maxBuyersPerNumber)}
         </p>

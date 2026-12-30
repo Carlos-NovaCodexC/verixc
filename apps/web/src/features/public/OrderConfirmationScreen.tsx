@@ -10,6 +10,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../shared/component
 import { Input } from "../../shared/components/ui/input";
 import { Label } from "../../shared/components/ui/label";
 import { copy } from "../../shared/copy";
+import { ReservationRing } from "./ReservationRing";
+import { metaMaskLink, trustWalletLink } from "./wallet-links";
 import { PublicShell } from "./PublicShell";
 
 const STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger" | "neutral"> = {
@@ -65,6 +67,7 @@ interface PaymentStatus {
   staffReviewNote: string | null;
   paymentRejectionReason: string | null;
   receivingWalletAddress: string | null;
+  tokenContractAddress?: string | null;
 }
 
 interface SubmitPaymentResult {
@@ -115,6 +118,7 @@ export function OrderConfirmationScreen() {
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [addressCopied, setAddressCopied] = useState(false);
   const [amountCopied, setAmountCopied] = useState(false);
+  const [linkSaved, setLinkSaved] = useState(false);
 
   useEffect(() => {
     if (!orderQuery.data || orderQuery.data.status !== "RESERVADA") {
@@ -143,6 +147,12 @@ export function OrderConfirmationScreen() {
     navigator.clipboard.writeText(receivingWalletAddress);
     setAddressCopied(true);
     setTimeout(() => setAddressCopied(false), 2000);
+  }
+
+  function handleSaveLink() {
+    navigator.clipboard.writeText(window.location.href);
+    setLinkSaved(true);
+    setTimeout(() => setLinkSaved(false), 2000);
   }
 
   function handleCopyAmount(amount: string) {
@@ -200,6 +210,8 @@ export function OrderConfirmationScreen() {
   const isExpired = order.status === "EXPIRADA";
   // Monto exacto (total + firma de decimales) que el vigilante reconoce solo; las órdenes antiguas solo tienen el total.
   const exactAmount = order.payableAmount !== null && order.payableAmount !== undefined ? order.payableAmount.toFixed(4) : null;
+  const tokenContractAddress = paymentStatus?.tokenContractAddress ?? null;
+  const payAmount = exactAmount ?? String(order.totalValue);
   const excessAmount = order.status === "APROBADA" ? paymentStatus?.excessAmount ?? null : null;
   const StatusIcon = STATUS_ICON[order.status];
 
@@ -214,19 +226,27 @@ export function OrderConfirmationScreen() {
             <CardTitle>{copy.orders.statusLabel}</CardTitle>
             <Badge variant={STATUS_BADGE_VARIANT[order.status]}>{copy.orders.statusNames[order.status]}</Badge>
           </div>
-          {remainingSeconds !== null && (
-            <p className="text-text-secondary">
-              {copy.orders.expiresInLabel(Math.floor(remainingSeconds / 60), remainingSeconds % 60)}
-            </p>
-          )}
+          {remainingSeconds !== null && <ReservationRing remainingSeconds={remainingSeconds} />}
         </CardHeader>
         <CardContent className="space-y-2 pt-0">
           <p className="text-text-primary">
             {copy.orders.quantityLabel}: {order.quantity} — {copy.orders.totalLabel}: {order.totalValue.toFixed(2)} {order.currency}
           </p>
-          <p className="text-text-secondary">{order.numbers.map((n) => n.number).join(", ")}</p>
+          <ul aria-label={copy.payments.yourNumbersLabel} className="flex flex-wrap gap-1.5">
+            {order.numbers.map((n) => (
+              <li key={n.number} className="rounded-lg bg-surface px-2.5 py-1.5 font-mono text-[13px] font-semibold text-text-primary">
+                {String(n.number).padStart(2, "0")}
+              </li>
+            ))}
+          </ul>
         </CardContent>
       </Card>
+
+      <div className="mb-4 max-w-lg">
+        <Button type="button" variant="secondary" size="sm" onClick={handleSaveLink}>
+          {linkSaved ? copy.payments.orderLinkSaved : copy.payments.saveOrderLink}
+        </Button>
+      </div>
 
       {excessAmount && (
         <p className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">
@@ -275,8 +295,9 @@ export function OrderConfirmationScreen() {
             <div>
               <p className="mb-1 text-sm text-text-secondary">{copy.payments.amountToPayLabel}</p>
               <div className="flex flex-wrap items-center gap-2">
-                <p className="font-mono text-2xl font-bold text-text-primary">
-                  {exactAmount ?? order.totalValue} {copy.payments.currencyNetworkNames[order.currency] ?? order.currency}
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-mono text-2xl font-bold text-text-primary">{exactAmount ?? order.totalValue}</span>
+                  <span className="text-sm text-text-secondary">{copy.payments.currencyNetworkNames[order.currency] ?? order.currency}</span>
                 </p>
                 {exactAmount && (
                   <Button type="button" variant="secondary" size="sm" onClick={() => handleCopyAmount(exactAmount)}>
@@ -304,6 +325,22 @@ export function OrderConfirmationScreen() {
                 </Button>
               </div>
             </div>
+
+            <p role="note" className="flex items-start gap-2 text-sm text-text-secondary">
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-warning" aria-hidden="true" />
+              <span>{copy.payments.bscOnlyNotice}</span>
+            </p>
+
+            {tokenContractAddress && receivingWalletAddress && (
+              <div className="flex flex-wrap gap-2">
+                <Button asChild variant="secondary" size="sm">
+                  <a href={trustWalletLink({ wallet: receivingWalletAddress, token: tokenContractAddress, amount: payAmount })} target="_blank" rel="noreferrer">{copy.payments.openTrustWallet}</a>
+                </Button>
+                <Button asChild variant="secondary" size="sm">
+                  <a href={metaMaskLink({ wallet: receivingWalletAddress, token: tokenContractAddress, amount: payAmount })} target="_blank" rel="noreferrer">{copy.payments.openMetaMask}</a>
+                </Button>
+              </div>
+            )}
 
             {qrDataUrl && (
               <div className="mx-auto w-fit rounded-card border border-white/10 bg-white p-3">
