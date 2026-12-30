@@ -7,6 +7,7 @@ VERIXC es una plataforma web PWA Mobile First de campañas promocionales verific
 Documentos de referencia obligatorios (en `docs/`):
 - `docs/decisiones-2026-12.md` — **decisiones vigentes (dic 2026); prevalecen sobre la especificación original.** Léelo primero.
 - `docs/especificacion-funcional.md` — especificación funcional original (flujos, estados, reglas de negocio).
+- `docs/contexto-fase-2.md` — contexto completo y plan por etapas E0–E10 de la Fase 2.
 - `docs/deuda-tecnica.md` — deuda confirmada pendiente.
 - `docs/historial/` — specs y planes de los módulos 1–9 (ya cerrados), como referencia.
 
