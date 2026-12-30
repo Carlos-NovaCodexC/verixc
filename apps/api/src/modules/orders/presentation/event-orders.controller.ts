@@ -1,7 +1,7 @@
 import { Public } from "../../auth/presentation/public.decorator";
 import { Body, Controller, Get, Headers, Ip, Param, Post, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
-import { ArrayNotEmpty, IsArray, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
+import { ArrayNotEmpty, IsArray, IsInt, IsNotEmpty, IsOptional, IsString, MaxLength } from "class-validator";
 import { Role } from "@verixc/shared";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
 import { Roles } from "../../auth/presentation/roles.decorator";
@@ -14,7 +14,6 @@ class ReserveOrderDto {
   @IsString() @IsNotEmpty() @MaxLength(200) publicName!: string;
   @IsString() @IsNotEmpty() whatsapp!: string;
   @IsOptional() @IsString() telegram?: string;
-  @IsOptional() @IsEmail() email?: string;
   @IsString() @IsNotEmpty() captchaToken!: string;
 }
 
@@ -40,7 +39,6 @@ export class EventOrdersController {
       publicName: dto.publicName,
       whatsapp: dto.whatsapp,
       telegram: dto.telegram ?? null,
-      email: dto.email ?? null,
       captchaToken: dto.captchaToken,
       ip,
       userAgent,

@@ -2,7 +2,7 @@ import { Test } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import request from "supertest";
 import { Role } from "@verixc/shared";
-import { AppModule } from "../../../app.module";
+import { AppModule, GlobalThrottlerGuard } from "../../../app.module";
 import { AccessTokenService } from "../../auth/infrastructure/access-token.service";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import { ANKR_PROVIDER_CLIENT, CHAINSTACK_PROVIDER_CLIENT } from "../infrastructure/bsc-rpc.client";
@@ -35,6 +35,8 @@ describe("Payments (e2e)", () => {
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(ANKR_PROVIDER_CLIENT).useValue(mockAnkr)
       .overrideProvider(CHAINSTACK_PROVIDER_CLIENT).useValue(mockChainstack)
+      // El límite de 5/min por IP se prueba aparte; aquí varios casos comparten IP.
+      .overrideProvider(GlobalThrottlerGuard).useValue({ canActivate: () => true })
       .compile();
 
     app = moduleRef.createNestApplication();
@@ -90,6 +92,14 @@ describe("Payments (e2e)", () => {
     return { campaign, event, order };
   }
 
+  it.each(["0xabc", "no-es-un-hash", "0x" + "g".repeat(64), "0x" + "a".repeat(63)])(
+    "rechaza un txHash con formato inválido %p (400)",
+    async (txHash) => {
+      const res = await request(app.getHttpServer()).post("/orders/cualquier-token/payment").send({ txHash });
+      expect(res.status).toBe(400);
+    },
+  );
+
   it("camino dorado: envía un hash válido y la orden queda APROBADA", async () => {
     const { order } = await createCampaignEventOrder();
     mockAnkr.getTransfer.mockResolvedValue(confirmedLookup());
@@ -139,5 +149,25 @@ describe("Payments (e2e)", () => {
     const updated = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
     expect(updated.status).toBe("RECHAZADA");
     expect(updated.staffReviewNote).toBe("comprobante ilegible");
+  });
+
+  it("cola de devoluciones: lista las órdenes EXCLUIDA_DEVOLUCION para admin y operador, y exige sesión", async () => {
+    const { order } = await createCampaignEventOrder();
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: "EXCLUIDA_DEVOLUCION", paymentTxHash: "0x" + "d".repeat(64) },
+    });
+
+    const noToken = await request(app.getHttpServer()).get("/payments/refund-queue");
+    expect(noToken.status).toBe(401);
+
+    for (const token of [superAdminToken, operatorToken]) {
+      const res = await request(app.getHttpServer()).get("/payments/refund-queue").set("Authorization", `Bearer ${token}`);
+      expect(res.status).toBe(200);
+      const row = res.body.find((r: { orderId: string }) => r.orderId === order.id);
+      expect(row).toEqual(expect.objectContaining({
+        status: "EXCLUIDA_DEVOLUCION", publicName: "Ana", whatsapp: "+1", paymentTxHash: "0x" + "d".repeat(64),
+      }));
+    }
   });
 });

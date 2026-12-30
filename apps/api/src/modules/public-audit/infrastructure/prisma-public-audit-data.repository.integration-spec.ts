@@ -67,7 +67,7 @@ describe("PrismaPublicAuditDataRepository (integración)", () => {
 
     const beforeCutoffApproved = await prisma.order.create({
       data: {
-        eventId: event.id, publicName: "Ana Pérez", whatsapp: "+50688887777", email: "ana@example.com",
+        eventId: event.id, publicName: "Ana Pérez", whatsapp: "+50688887777",
         quantity: 1, unitPrice: 1, totalValue: 1, currency: "USDT_BEP20", status: "APROBADA",
         expiresAt: new Date(Date.now() + 15 * 60_000), createdAt: new Date("2026-01-10T00:00:00.000Z"),
         numbers: { create: [{ eventId: event.id, number: 7 }] },

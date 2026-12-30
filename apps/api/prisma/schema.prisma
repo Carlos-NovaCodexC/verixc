@@ -135,6 +135,12 @@ model Event {
   salesCutoffMinutes     Int             @default(120)
   receivingWalletAddress String?
   lotteryName            String?
+  // Premio verificable on-chain (E4): monto y moneda; prizeDescription sigue siendo texto libre.
+  prizeAmount            Decimal?        @db.Decimal(30, 18)
+  prizeCurrency          CampaignCurrency?
+  // Versión de la regla de sorteo anunciada: 1 = regla original (eventos previos a dic 2026),
+  // 2 = regla A+B (primer bloque con timestamp >= hora del sorteo; ganador entre vendidos).
+  drawRuleVersion        Int             @default(1)
   status                 EventStatus     @default(BORRADOR)
   createdAt              DateTime        @default(now())
   updatedAt              DateTime        @updatedAt
@@ -156,6 +162,8 @@ enum OrderStatus {
   EXPIRADA
   CANCELADA
   REQUIERE_REVISION
+  // Congelamiento a T-10 min: no estaba aprobada, entra a la cola de devoluciones.
+  EXCLUIDA_DEVOLUCION
 }
 
 model Order {
@@ -167,7 +175,6 @@ model Order {
   publicName String
   whatsapp   String
   telegram   String?
-  email      String?
 
   quantity   Int
   unitPrice  Decimal          @db.Decimal(18, 6)

@@ -20,6 +20,7 @@ const STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger"
   EXPIRADA: "danger",
   CANCELADA: "danger",
   REQUIERE_REVISION: "warning",
+  EXCLUIDA_DEVOLUCION: "neutral",
 };
 
 const STATUS_ICON: Record<OrderStatus, typeof Clock> = {
@@ -30,6 +31,7 @@ const STATUS_ICON: Record<OrderStatus, typeof Clock> = {
   EXPIRADA: XCircle,
   CANCELADA: XCircle,
   REQUIERE_REVISION: AlertTriangle,
+  EXCLUIDA_DEVOLUCION: XCircle,
 };
 
 const STATUS_ICON_COLOR: Record<"success" | "warning" | "danger" | "neutral", string> = {
@@ -40,7 +42,7 @@ const STATUS_ICON_COLOR: Record<"success" | "warning" | "danger" | "neutral", st
 };
 
 type OrderStatus =
-  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION";
+  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION" | "EXCLUIDA_DEVOLUCION";
 
 interface OrderDetail {
   id: string;

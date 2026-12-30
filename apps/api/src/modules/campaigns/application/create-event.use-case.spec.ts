@@ -34,7 +34,7 @@ const validInput = {
   maxBuyersPerNumber: 5,
   numberPrice: 2,
   salesCutoffMinutes: 120,
-  lotteryName: null,
+  lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20" as const,
 };
 
 describe("CreateEventUseCase", () => {
@@ -45,7 +45,8 @@ describe("CreateEventUseCase", () => {
     const result = await useCase.execute(validInput, "super-admin-1");
 
     expect(result.id).toBe("event-1");
-    expect(eventRepository.create).toHaveBeenCalledWith(validInput);
+    // Los eventos nuevos nacen con la regla de sorteo A+B (versión 2).
+    expect(eventRepository.create).toHaveBeenCalledWith({ ...validInput, drawRuleVersion: 2 });
     expect(recordAuditEvent.execute).toHaveBeenCalledWith(
       expect.objectContaining({ action: "EVENT_CREATED", entityId: "event-1" }),
     );

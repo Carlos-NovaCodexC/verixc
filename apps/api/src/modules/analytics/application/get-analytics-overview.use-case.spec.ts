@@ -21,7 +21,7 @@ describe("GetAnalyticsOverviewUseCase", () => {
       conversionRate: 0.6,
       revenueByCurrency: { USDT_BEP20: 120, USDC_BEP20: 40 },
       ordersByStatus: {
-        RESERVADA: 1, PAGO_EN_VERIFICACION: 0, APROBADA: 6, RECHAZADA: 0, EXPIRADA: 3, CANCELADA: 0, REQUIERE_REVISION: 0,
+        RESERVADA: 1, PAGO_EN_VERIFICACION: 0, APROBADA: 6, RECHAZADA: 0, EXPIRADA: 3, CANCELADA: 0, REQUIERE_REVISION: 0, EXCLUIDA_DEVOLUCION: 0,
       },
       drawsCompleted: 4,
       prizeDeliveries: { delivered: 3, pending: 1 },

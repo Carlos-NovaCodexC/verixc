@@ -4,7 +4,6 @@ export interface EventDrawWinnerListItem {
   publicName: string;
   whatsapp: string;
   telegram: string | null;
-  email: string | null;
   quantity: number;
   numbers: number[];
   delivery: { destinationWallet: string; deliveryTxHash: string; deliveredAt: string } | null;

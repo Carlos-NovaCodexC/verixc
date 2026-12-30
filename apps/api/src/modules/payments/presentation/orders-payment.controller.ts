@@ -5,14 +5,14 @@ import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
 import { Roles } from "../../auth/presentation/roles.decorator";
 import { RolesGuard } from "../../auth/presentation/roles.guard";
-import { Role } from "@verixc/shared";
-import { IsIn, IsNotEmpty, IsOptional, IsString } from "class-validator";
+import { Role, TX_HASH_REGEX } from "@verixc/shared";
+import { IsIn, IsOptional, IsString, Matches } from "class-validator";
 import { SubmitPaymentHashUseCase } from "../application/submit-payment-hash.use-case";
 import { ReviewPaymentUseCase } from "../application/review-payment.use-case";
 import { GetPaymentStatusUseCase } from "../application/get-payment-status.use-case";
 
 class SubmitPaymentHashDto {
-  @IsString() @IsNotEmpty() txHash!: string;
+  @IsString() @Matches(TX_HASH_REGEX, { message: "txHash debe ser 0x seguido de 64 caracteres hexadecimales" }) txHash!: string;
 }
 
 class ReviewPaymentDto {

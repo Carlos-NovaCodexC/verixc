@@ -17,6 +17,12 @@ export interface PaymentReviewRow {
   staffReviewNote: string | null;
 }
 
+export interface RefundQueueRow extends PaymentReviewRow {
+  whatsapp: string;
+  telegram: string | null;
+  eventName: string;
+}
+
 export interface PaymentPersistedDecision {
   status: "APROBADA" | "RECHAZADA" | "REQUIERE_REVISION";
   paymentAmountReceived?: string; // string decimal (evita precisión perdida al pasar por number)
@@ -51,5 +57,6 @@ export interface PaymentRepository {
   finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<void>;
   reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<void>;
   listReviewQueue(now: Date): Promise<PaymentReviewQueue>;
+  listRefundQueue(): Promise<RefundQueueRow[]>;
   getPaymentStatus(orderId: string): Promise<PaymentStatusView>;
 }

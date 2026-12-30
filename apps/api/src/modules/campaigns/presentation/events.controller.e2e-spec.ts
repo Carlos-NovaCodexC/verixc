@@ -46,6 +46,8 @@ describe("EventsController (e2e)", () => {
     digitCount: 3,
     maxBuyersPerNumber: 5,
     numberPrice: 2,
+    prizeAmount: "100",
+    prizeCurrency: "USDT_BEP20",
     salesCutoffMinutes: 120,
   };
 
@@ -69,6 +71,9 @@ describe("EventsController (e2e)", () => {
       .send(validEventBody);
     expect(createRes.status).toBe(201);
     expect(createRes.body.status).toBe("BORRADOR");
+    expect(createRes.body.drawRuleVersion).toBe(2);
+    expect(createRes.body.prizeAmount).toBe("100");
+    expect(createRes.body.prizeCurrency).toBe("USDT_BEP20");
     const eventId = createRes.body.id;
 
     const listRes = await request(app.getHttpServer())
@@ -83,6 +88,53 @@ describe("EventsController (e2e)", () => {
       .send({ ...validEventBody, name: "Evento actualizado" });
     expect(updateRes.status).toBe(200);
     expect(updateRes.body.name).toBe("Evento actualizado");
+  });
+
+  it.each(["0", "-5", "abc", "1.1234567", ""])("rechaza prizeAmount inválido %p (400)", async (prizeAmount) => {
+    const campaign = await createCampaign();
+    const res = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, prizeAmount });
+    expect(res.status).toBe(400);
+  });
+
+  it("tras la primera orden aprobada bloquea cambios críticos (409) pero permite el nombre", async () => {
+    const campaign = await createCampaign();
+    const createRes = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send(validEventBody);
+    const eventId = createRes.body.id;
+    const url = `/campaigns/${campaign.id}/events/${eventId}`;
+
+    // Sin órdenes aprobadas todavía, el precio se puede cambiar.
+    const before = await request(app.getHttpServer()).patch(url).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, numberPrice: 3 });
+    expect(before.status).toBe(200);
+
+    await prisma.order.create({
+      data: {
+        eventId, publicName: "Ana", whatsapp: "+50688887777", quantity: 1, unitPrice: 3, totalValue: 3,
+        currency: "USDT_BEP20", status: "APROBADA", expiresAt: new Date(Date.now() + 60_000),
+        numbers: { create: [{ eventId, number: 1 }] },
+      },
+    });
+
+    const blocked = await request(app.getHttpServer()).patch(url).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, numberPrice: 1 });
+    expect(blocked.status).toBe(409);
+    const blockedDate = await request(app.getHttpServer()).patch(url).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, numberPrice: 3, eventDate: "2030-01-01T00:00:00.000Z" });
+    expect(blockedDate.status).toBe(409);
+
+    const allowed = await request(app.getHttpServer()).patch(url).set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ ...validEventBody, numberPrice: 3, eventDate: validEventBody.eventDate, name: "Solo cambia el nombre" });
+    expect(allowed.status).toBe(200);
+    expect(allowed.body.numberPrice).toBe(3);
+    expect(allowed.body.name).toBe("Solo cambia el nombre");
+
+    await prisma.order.deleteMany({ where: { eventId } });
   });
 
   it("rechaza digitCount inválido (400)", async () => {

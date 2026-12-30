@@ -14,7 +14,7 @@ import { OrderNumberRow, OrderRepository, ReserveOrderInput, ReserveOrderResult 
 // manual de BSC Testnet, no un caso hipotético.
 const ORDER_SELECT = {
   id: true, accessToken: true, eventId: true, publicName: true, whatsapp: true,
-  telegram: true, email: true, quantity: true, unitPrice: true, totalValue: true,
+  telegram: true, quantity: true, unitPrice: true, totalValue: true,
   currency: true, status: true, expiresAt: true, ip: true, userAgent: true,
   createdAt: true, updatedAt: true,
 } as const;
@@ -71,7 +71,6 @@ export class PrismaOrderRepository implements OrderRepository {
           publicName: input.publicName,
           whatsapp: input.whatsapp,
           telegram: input.telegram,
-          email: input.email,
           quantity: sortedNumbers.length,
           unitPrice: input.unitPrice,
           totalValue: input.unitPrice * sortedNumbers.length,

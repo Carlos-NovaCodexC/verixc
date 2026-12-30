@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import {
   PaymentRepository, PaymentReviewRow, PaymentReviewQueue, PaymentStatusView,
-  PaymentPersistedDecision, RecordPaymentSubmissionResult,
+  PaymentPersistedDecision, RecordPaymentSubmissionResult, RefundQueueRow,
 } from "../domain/payment.repository";
 
 const STALE_PENDING_VERIFICATION_MINUTES = 10;
@@ -97,6 +97,17 @@ export class PrismaPaymentRepository implements PaymentRepository {
       recentlyRejected: recentlyRejected.map(toReviewRow),
       stalePendingVerification: stalePendingVerification.map(toReviewRow),
     };
+  }
+
+  async listRefundQueue(): Promise<RefundQueueRow[]> {
+    const orders = await this.prisma.order.findMany({
+      where: { status: "EXCLUIDA_DEVOLUCION" },
+      orderBy: { updatedAt: "asc" },
+      include: { event: { select: { name: true } } },
+    });
+    return orders.map((o) => ({
+      ...toReviewRow(o), whatsapp: o.whatsapp, telegram: o.telegram, eventName: o.event.name,
+    }));
   }
 
   async getPaymentStatus(orderId: string): Promise<PaymentStatusView> {

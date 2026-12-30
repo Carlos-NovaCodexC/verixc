@@ -1,11 +1,11 @@
 import { Body, Controller, Delete, Get, Param, Patch, Post, UseGuards } from "@nestjs/common";
-import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Min, MaxLength } from "class-validator";
+import { IsIn, IsISO8601, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Matches, Min, MaxLength } from "class-validator";
 import { Role } from "@verixc/shared";
 import { CurrentUser, AuthenticatedUser } from "../../auth/presentation/current-user.decorator";
 import { JwtAuthGuard } from "../../auth/presentation/jwt-auth.guard";
 import { Roles } from "../../auth/presentation/roles.decorator";
 import { RolesGuard } from "../../auth/presentation/roles.guard";
-import { EventStatus, SelectionMethod } from "../domain/event";
+import { EventStatus, PrizeCurrency, SelectionMethod } from "../domain/event";
 import { ChangeEventStatusUseCase } from "../application/change-event-status.use-case";
 import { CreateEventUseCase } from "../application/create-event.use-case";
 import { DeleteEventUseCase } from "../application/delete-event.use-case";
@@ -23,6 +23,10 @@ class EventBodyDto {
   @IsNumber() @Min(0.000001) numberPrice!: number;
   @IsInt() @Min(0) salesCutoffMinutes!: number;
   @IsOptional() @IsString() @MaxLength(200) lotteryName?: string;
+  // Monto exacto del premio como texto decimal (hasta 6 decimales, mayor que 0).
+  @Matches(/^(?!0+(\.0+)?$)\d{1,12}(\.\d{1,6})?$/, { message: "prizeAmount debe ser un decimal positivo (hasta 6 decimales)" })
+  prizeAmount!: string;
+  @IsIn(["USDT_BEP20", "USDC_BEP20"]) prizeCurrency!: PrizeCurrency;
 }
 
 class ChangeEventStatusDto {

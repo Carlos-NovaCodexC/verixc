@@ -9,7 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../shared/component
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
 
 export type OrderStatus =
-  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION";
+  | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION" | "EXCLUIDA_DEVOLUCION";
 export type Currency = "USDT_BEP20" | "USDC_BEP20";
 
 export const ORDER_STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger" | "neutral"> = {
@@ -20,10 +20,11 @@ export const ORDER_STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warnin
   EXPIRADA: "danger",
   CANCELADA: "danger",
   REQUIERE_REVISION: "warning",
+  EXCLUIDA_DEVOLUCION: "neutral",
 };
 
 export const ORDER_STATUSES: OrderStatus[] = [
-  "RESERVADA", "PAGO_EN_VERIFICACION", "APROBADA", "RECHAZADA", "EXPIRADA", "CANCELADA", "REQUIERE_REVISION",
+  "RESERVADA", "PAGO_EN_VERIFICACION", "APROBADA", "RECHAZADA", "EXPIRADA", "CANCELADA", "REQUIERE_REVISION", "EXCLUIDA_DEVOLUCION",
 ];
 
 export interface AnalyticsOverview {

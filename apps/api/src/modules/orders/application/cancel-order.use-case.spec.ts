@@ -5,7 +5,7 @@ import { CancelOrderUseCase } from "./cancel-order.use-case";
 
 const baseOrder = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana", whatsapp: "+50688887777",
-  telegram: null, email: null, quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20" as const,
+  telegram: null, quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20" as const,
   expiresAt: new Date(Date.now() + 60_000), ip: null, userAgent: null, createdAt: new Date(), updatedAt: new Date(),
 };
 

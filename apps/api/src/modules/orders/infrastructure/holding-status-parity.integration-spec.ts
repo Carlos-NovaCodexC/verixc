@@ -65,7 +65,7 @@ describe("Paridad isHoldingNumber vs. filtro Prisma de reserveOrder", () => {
     // en el límite (maxBuyersPerNumber=1 con esta fila ya existente lo agota).
     const reserveResult = await repository.reserveOrder({
       eventId, numbers: [number], maxBuyersPerNumber: 1,
-      publicName: "Beto", whatsapp: "+2", telegram: null, email: null,
+      publicName: "Beto", whatsapp: "+2", telegram: null,
       unitPrice: 2, currency: "USDT_BEP20", expiresAt: new Date(Date.now() + 60_000),
       ip: null, userAgent: null,
     });

@@ -7,7 +7,7 @@ describe("ListPaymentReviewQueueUseCase", () => {
     const paymentRepository = {
       incrementSubmissionAttempts: jest.fn(), recordPaymentSubmission: jest.fn(),
       finalizePaymentDecision: jest.fn(), reviewPayment: jest.fn(),
-      listReviewQueue: jest.fn().mockResolvedValue(queue), getPaymentStatus: jest.fn(),
+      listReviewQueue: jest.fn().mockResolvedValue(queue), getPaymentStatus: jest.fn(), listRefundQueue: jest.fn(),
     } as jest.Mocked<PaymentRepository>;
 
     const useCase = new ListPaymentReviewQueueUseCase(paymentRepository);

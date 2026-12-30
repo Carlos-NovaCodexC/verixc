@@ -109,7 +109,6 @@ describe("PublicEventScreen", () => {
           publicName: "Ana",
           whatsapp: "+50688887777",
           telegram: undefined,
-          email: undefined,
           captchaToken: "captcha-token",
         }),
       }),

@@ -12,7 +12,6 @@ export interface ReserveOrderExecuteInput {
   publicName: string;
   whatsapp: string;
   telegram: string | null;
-  email: string | null;
   captchaToken: string;
   ip: string | null;
   userAgent: string | null;
@@ -54,7 +53,6 @@ export class ReserveOrderUseCase {
       publicName: input.publicName,
       whatsapp: input.whatsapp,
       telegram: input.telegram,
-      email: input.email,
       unitPrice: event.numberPrice,
       currency: campaign.currency,
       expiresAt: new Date(Date.now() + this.reservationMinutes() * 60_000),

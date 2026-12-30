@@ -62,15 +62,15 @@ describe("sumRevenueByCurrency", () => {
 });
 
 describe("summarizeOrderStatuses", () => {
-  it("devuelve los 7 estados en cero cuando no hay órdenes", () => {
+  it("devuelve los 8 estados en cero cuando no hay órdenes", () => {
     expect(summarizeOrderStatuses({})).toEqual({
-      RESERVADA: 0, PAGO_EN_VERIFICACION: 0, APROBADA: 0, RECHAZADA: 0, EXPIRADA: 0, CANCELADA: 0, REQUIERE_REVISION: 0,
+      RESERVADA: 0, PAGO_EN_VERIFICACION: 0, APROBADA: 0, RECHAZADA: 0, EXPIRADA: 0, CANCELADA: 0, REQUIERE_REVISION: 0, EXCLUIDA_DEVOLUCION: 0,
     });
   });
 
-  it("normaliza un resultado disperso a los 7 estados completos", () => {
+  it("normaliza un resultado disperso a los 8 estados completos", () => {
     expect(summarizeOrderStatuses({ APROBADA: 5, EXPIRADA: 2 })).toEqual({
-      RESERVADA: 0, PAGO_EN_VERIFICACION: 0, APROBADA: 5, RECHAZADA: 0, EXPIRADA: 2, CANCELADA: 0, REQUIERE_REVISION: 0,
+      RESERVADA: 0, PAGO_EN_VERIFICACION: 0, APROBADA: 5, RECHAZADA: 0, EXPIRADA: 2, CANCELADA: 0, REQUIERE_REVISION: 0, EXCLUIDA_DEVOLUCION: 0,
     });
   });
 });

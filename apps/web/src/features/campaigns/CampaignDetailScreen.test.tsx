@@ -262,7 +262,7 @@ describe("CampaignDetailScreen", () => {
       if (path === "/campaigns/c1/events/e1/draw/winners" && !options) {
         return Promise.resolve([{
           eventDrawWinnerId: "winner-1", orderId: "order-1", publicName: "Ana Pérez", whatsapp: "+50688887777",
-          telegram: null, email: null, quantity: 1, numbers: [7], delivery: null,
+          telegram: null, quantity: 1, numbers: [7], delivery: null,
         }]);
       }
       if (path === "/auth/step-up/verify") return Promise.resolve({ stepUpToken: "step-up-token-real" });
@@ -306,7 +306,7 @@ describe("CampaignDetailScreen", () => {
       .mockResolvedValueOnce([finalizedEvent])
       .mockResolvedValueOnce([{
         eventDrawWinnerId: "winner-1", orderId: "order-1", publicName: "Ana Pérez", whatsapp: "+50688887777",
-        telegram: null, email: null, quantity: 1, numbers: [7],
+        telegram: null, quantity: 1, numbers: [7],
         delivery: { destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xrealhash", deliveredAt: "2026-08-01T12:00:00.000Z" },
       }]);
     renderScreen();

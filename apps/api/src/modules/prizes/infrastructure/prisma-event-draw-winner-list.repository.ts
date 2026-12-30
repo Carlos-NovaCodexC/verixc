@@ -17,7 +17,7 @@ export class PrismaEventDrawWinnerListRepository implements EventDrawWinnerListR
         orderId: true,
         order: {
           select: {
-            publicName: true, whatsapp: true, telegram: true, email: true, quantity: true,
+            publicName: true, whatsapp: true, telegram: true, quantity: true,
             numbers: { select: { number: true } },
           },
         },
@@ -31,7 +31,6 @@ export class PrismaEventDrawWinnerListRepository implements EventDrawWinnerListR
       publicName: w.order.publicName,
       whatsapp: w.order.whatsapp,
       telegram: w.order.telegram,
-      email: w.order.email,
       quantity: w.order.quantity,
       numbers: w.order.numbers.map((n) => n.number),
       delivery: w.prizeDelivery

@@ -22,7 +22,7 @@ describe("ListCampaignAnalyticsUseCase", () => {
         campaignId: "c1", campaignName: "Festival Cripto", campaignStatus: "ACTIVA", currency: "USDT_BEP20",
         totalOrders: 3, conversionRate: 2 / 3,
         ordersByStatus: {
-          RESERVADA: 0, PAGO_EN_VERIFICACION: 0, APROBADA: 2, RECHAZADA: 1, EXPIRADA: 0, CANCELADA: 0, REQUIERE_REVISION: 0,
+          RESERVADA: 0, PAGO_EN_VERIFICACION: 0, APROBADA: 2, RECHAZADA: 1, EXPIRADA: 0, CANCELADA: 0, REQUIERE_REVISION: 0, EXCLUIDA_DEVOLUCION: 0,
         },
         revenue: 80, drawsCompleted: 1, prizeDeliveries: { delivered: 1, pending: 0 },
       },

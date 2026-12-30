@@ -22,7 +22,7 @@ const baseEvent = {
   id: "event-1", campaignId: "campaign-1", name: "x", prizeDescription: "x",
   eventDate: new Date(Date.now() + 24 * 60 * 60_000), selectionMethod: "BLOCKCHAIN" as const,
   digitCount: 2, maxBuyersPerNumber: 5, numberPrice: 2, salesCutoffMinutes: 120,
-  receivingWalletAddress: WALLET, lotteryName: null, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
+  receivingWalletAddress: WALLET, lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20" as const, drawRuleVersion: 2, status: "ACTIVA" as const, createdAt: new Date(), updatedAt: new Date(),
 };
 
 function makeDeps() {
@@ -38,7 +38,7 @@ function makeDeps() {
     incrementSubmissionAttempts: jest.fn().mockResolvedValue(1),
     recordPaymentSubmission: jest.fn().mockResolvedValue({ status: "recorded" }),
     finalizePaymentDecision: jest.fn().mockResolvedValue(undefined),
-    reviewPayment: jest.fn(), listReviewQueue: jest.fn(), getPaymentStatus: jest.fn(),
+    reviewPayment: jest.fn(), listReviewQueue: jest.fn(), listRefundQueue: jest.fn(), getPaymentStatus: jest.fn(),
   } as jest.Mocked<PaymentRepository>;
   const bscRpcClient = { getConfirmedTransfer: jest.fn() } as unknown as jest.Mocked<BscRpcClient>;
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;

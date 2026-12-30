@@ -9,7 +9,6 @@ export interface ReserveOrderInput {
   publicName: string;
   whatsapp: string;
   telegram: string | null;
-  email: string | null;
   unitPrice: number;
   currency: OrderCurrency;
   expiresAt: Date;

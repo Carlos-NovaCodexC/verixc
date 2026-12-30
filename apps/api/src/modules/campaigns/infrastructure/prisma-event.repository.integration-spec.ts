@@ -35,7 +35,7 @@ describe("PrismaEventRepository (integración)", () => {
       maxBuyersPerNumber: 5,
       numberPrice: 2,
       salesCutoffMinutes: 120,
-      lotteryName: null,
+      lotteryName: null, prizeAmount: "100", prizeCurrency: "USDT_BEP20" as const, drawRuleVersion: 2,
     });
     eventId = created.id;
     expect(created.status).toBe("BORRADOR");

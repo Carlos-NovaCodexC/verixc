@@ -4,7 +4,7 @@ import { GetOrderByTokenUseCase } from "./get-order-by-token.use-case";
 
 const order = {
   id: "order-1", accessToken: "token-1", eventId: "event-1", publicName: "Ana", whatsapp: "+1",
-  telegram: null, email: null, quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20" as const,
+  telegram: null, quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20" as const,
   status: "RESERVADA" as const, expiresAt: new Date(), ip: null, userAgent: null,
   createdAt: new Date(), updatedAt: new Date(), numbers: [{ number: 10 }],
 };

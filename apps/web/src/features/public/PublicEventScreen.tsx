@@ -60,7 +60,6 @@ export function PublicEventScreen() {
   const [publicName, setPublicName] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
   const [telegram, setTelegram] = useState("");
-  const [email, setEmail] = useState("");
   const [captchaToken, setCaptchaToken] = useState("");
   const [unavailableNumbers, setUnavailableNumbers] = useState<number[] | null>(null);
 
@@ -99,7 +98,6 @@ export function PublicEventScreen() {
           publicName,
           whatsapp,
           telegram: telegram || undefined,
-          email: email || undefined,
           captchaToken,
         }),
       }),
@@ -264,10 +262,6 @@ export function PublicEventScreen() {
                 <div>
                   <Label htmlFor="telegram">{copy.orders.telegramLabel}</Label>
                   <Input id="telegram" value={telegram} onChange={(e) => setTelegram(e.target.value)} />
-                </div>
-                <div>
-                  <Label htmlFor="email">{copy.orders.emailLabel}</Label>
-                  <Input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
                 </div>
                 <div>
                   <p className="mb-1 text-sm text-text-secondary">{copy.public.captchaLabel}</p>

@@ -55,6 +55,8 @@ interface Event {
   maxBuyersPerNumber: number;
   receivingWalletAddress: string | null;
   lotteryName: string | null;
+  prizeAmount: string | null;
+  prizeCurrency: "USDT_BEP20" | "USDC_BEP20" | null;
 }
 
 interface ReceivingWallet {
@@ -89,6 +91,8 @@ export function EventFormScreen() {
   const [maxBuyersPreset, setMaxBuyersPreset] = useState<string>("1");
   const [customMaxBuyers, setCustomMaxBuyers] = useState(1);
   const [lotteryName, setLotteryName] = useState("");
+  const [prizeAmount, setPrizeAmount] = useState("");
+  const [prizeCurrency, setPrizeCurrency] = useState<"USDT_BEP20" | "USDC_BEP20">("USDT_BEP20");
 
   const [newWalletAddress, setNewWalletAddress] = useState("");
   const [newWalletLabel, setNewWalletLabel] = useState("");
@@ -122,6 +126,8 @@ export function EventFormScreen() {
         setCustomMaxBuyers(event.maxBuyersPerNumber);
       }
       setLotteryName(event.lotteryName ?? "");
+      setPrizeAmount(event.prizeAmount ?? "");
+      setPrizeCurrency(event.prizeCurrency ?? "USDT_BEP20");
     }
   }, [eventQuery.data]);
 
@@ -138,6 +144,8 @@ export function EventFormScreen() {
         salesCutoffMinutes,
         maxBuyersPerNumber,
         lotteryName: selectionMethod === "LOTTERY" ? (lotteryName.trim() || null) : null,
+        prizeAmount: prizeAmount.trim(),
+        prizeCurrency,
       });
       return isEditing
         ? apiFetch<Event>(`/campaigns/${campaignId}/events/${eventId}`, { method: "PATCH", body })
@@ -261,6 +269,24 @@ export function EventFormScreen() {
             <option value={2}>2 dígitos (00-99)</option>
             <option value={3}>3 dígitos (000-999)</option>
             <option value={4}>4 dígitos (0000-9999)</option>
+          </select>
+        </div>
+        <div>
+          <Label htmlFor="prizeAmount">{copy.events.prizeAmountLabel}</Label>
+          <Input
+            id="prizeAmount" inputMode="decimal" pattern="\d{1,12}(\.\d{1,6})?" placeholder="100"
+            value={prizeAmount} onChange={(e) => setPrizeAmount(e.target.value)} required
+          />
+        </div>
+        <div>
+          <Label htmlFor="prizeCurrency">{copy.events.prizeCurrencyLabel}</Label>
+          <select
+            id="prizeCurrency" value={prizeCurrency}
+            onChange={(e) => setPrizeCurrency(e.target.value as "USDT_BEP20" | "USDC_BEP20")}
+            className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm"
+          >
+            <option value="USDT_BEP20">USDT (BEP20)</option>
+            <option value="USDC_BEP20">USDC (BEP20)</option>
           </select>
         </div>
         <div>
