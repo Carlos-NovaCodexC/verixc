@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Auditoría del evento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B1120}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(12px)}}
+@keyframes vxGrow{from{transform:scaleX(0)}}
+@keyframes vxDraw{from{stroke-dashoffset:40}}
+.vx-up{animation:vxUp .6s cubic-bezier(.2,.7,.2,1) both}
+.vx-line{transform-origin:left;animation:vxGrow 1.6s cubic-bezier(.2,.7,.2,1) .2s both}
+.vx-check{stroke-dasharray:40;animation:vxDraw .8s ease-out .9s both}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-line,.vx-check{animation:none}}
+</style>
+</helmet>
+<div style="background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;min-height:100vh">
+<header style="border-bottom:1px solid rgba(255,255,255,0.08)">
+<div style="max-width:1200px;margin:0 auto;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;color:#F8FAFC"><img src="/_blob/01e7146a661cc4e3ef1c0fd064f3094e" alt="Logo de VERIXC" style="width:34px;height:34px;border-radius:9px"><span style="font-weight:800;letter-spacing:.08em">VERIXC</span></a>
+<nav aria-label="Principal" style="display:flex;gap:24px;font-size:14px;flex-wrap:wrap"><a href="#" style="color:#CBD5E1">Campañas</a><a href="#" style="color:#F8FAFC;font-weight:600">Auditoría</a><a href="#" style="color:#CBD5E1">Reglas del sorteo</a><a href="#" style="color:#CBD5E1">Consultar mis números</a></nav>
+</div>
+</header>
+
+<main style="max-width:1200px;margin:0 auto;padding:36px 32px 72px">
+<div style="font-size:13px;color:#94A3B8;margin-bottom:10px">Festival Cripto › Evento Navidad › Auditoría</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:28px">
+<h1 style="font-size:36px;font-weight:800;margin:0;letter-spacing:-0.01em">Auditoría del evento · Navidad 500 USDT</h1>
+<span style="display:inline-flex;align-items:center;gap:6px;color:#22C55E;background:rgba(34,197,94,0.12);padding:8px 14px;border-radius:999px;font-weight:600;font-size:14px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Sorteo completado y premio entregado</span>
+</div>
+
+<section aria-label="Línea de tiempo" class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px 28px;margin-bottom:24px">
+<div style="position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px">
+<div style="position:absolute;left:10%;right:10%;top:13px;height:2px;background:rgba(255,255,255,0.08)"></div>
+<div class="vx-line" style="position:absolute;left:10%;right:10%;top:13px;height:2px;background:linear-gradient(90deg,#60A5FA,#06B6D4)"></div>
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="5">
+<div style="position:relative;text-align:center"><div style="width:28px;height:28px;border-radius:50%;margin:0 auto 10px;background:#0B1120;border:2px solid #06B6D4;display:flex;align-items:center;justify-content:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></div><div style="font-weight:600;font-size:14px">{{s.title}}</div><div style="color:#94A3B8;font-size:12px;margin-top:2px">{{s.when}}</div></div>
+</sc-for>
+</div>
+</section>
+
+<div style="display:flex;gap:24px;flex-wrap:wrap;align-items:flex-start">
+<div style="flex:999 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px">
+
+<section class="vx-up" style="animation-delay:.1s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px">
+<h2 style="font-size:18px;margin:0 0 6px">1 · Regla del bloque</h2>
+<p style="color:#CBD5E1;margin:0 0 16px;font-size:14px;line-height:1.55">Anunciada el 10 dic al publicar el evento: <strong style="color:#F8FAFC">"primer bloque de BSC con hora ≥ 24 dic 2026, 20:00:00 (UTC−5), usado solo cuando ya está finalizado"</strong>.</p>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">
+<div style="background:#0B1120;border-radius:12px;padding:14px"><div style="font-size:11px;color:#94A3B8;margin-bottom:6px">BLOQUE</div><div style="font-family:'JetBrains Mono',monospace;font-size:15px">#45 812 309</div><a href="#" style="font-size:12px;font-weight:600;display:inline-block;margin-top:8px">Ver en BscScan ↗</a></div>
+<div style="background:#0B1120;border-radius:12px;padding:14px"><div style="font-size:11px;color:#94A3B8;margin-bottom:6px">HORA DEL BLOQUE</div><div style="font-family:'JetBrains Mono',monospace;font-size:15px">20:00:00.4</div><div style="font-size:12px;color:#22C55E;margin-top:8px;font-weight:600">Finalizado ✓</div></div>
+<div style="background:#0B1120;border-radius:12px;padding:14px;min-width:0"><div style="font-size:11px;color:#94A3B8;margin-bottom:6px">HASH DEL BLOQUE</div><div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#93C5FD;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">0x7c1e5b…a94f02d1</div><button style="margin-top:8px;background:#111827;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:32px;padding:0 10px;font:500 12px Inter">Copiar hash</button></div>
+</div>
+</section>
+
+<section class="vx-up" style="animation-delay:.2s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px">
+<h2 style="font-size:18px;margin:0 0 6px">2 · Lista congelada de números vendidos</h2>
+<p style="color:#CBD5E1;margin:0 0 16px;font-size:14px;line-height:1.55">Congelada a las 19:50, diez minutos antes de que existiera el bloque. En ese momento no había órdenes en verificación.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<div style="flex:1 1 160px;background:#0B1120;border-radius:12px;padding:14px"><div style="font-size:11px;color:#94A3B8">NÚMEROS VENDIDOS</div><div style="font-size:26px;font-weight:700;margin-top:4px">620</div></div>
+<div style="flex:1 1 160px;background:#0B1120;border-radius:12px;padding:14px"><div style="font-size:11px;color:#94A3B8">PARTICIPANTES</div><div style="font-size:26px;font-weight:700;margin-top:4px">312</div></div>
+<div style="flex:3 1 320px;background:#0B1120;border-radius:12px;padding:14px;min-width:0"><div style="font-size:11px;color:#94A3B8">SHA256 DEL PDF OFICIAL</div><div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#93C5FD;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">e3b0c44298fc1c149afbf4c8996fb924…7852b855</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button style="background:#111827;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:34px;padding:0 12px;font:500 12px Inter">Copiar</button><a href="#" style="background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;border-radius:8px;height:34px;padding:0 12px;font:600 12px Inter;display:inline-flex;align-items:center">Descargar PDF</a></div></div>
+</div>
+</section>
+
+<section class="vx-up" style="animation-delay:.3s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px">
+<h2 style="font-size:18px;margin:0 0 14px">3 · Cálculo del ganador</h2>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:'JetBrains Mono',monospace;font-size:13px">
+<span style="background:#0B1120;border-radius:10px;padding:10px 12px;color:#93C5FD">hash del bloque</span><span style="color:#94A3B8">+</span>
+<span style="background:#0B1120;border-radius:10px;padding:10px 12px;color:#93C5FD">id del evento</span><span style="color:#94A3B8">→ SHA256 →</span>
+<span style="background:#0B1120;border-radius:10px;padding:10px 12px">mod 620</span><span style="color:#94A3B8">=</span>
+<span style="background:#0B1120;border-radius:10px;padding:10px 12px">posición 137</span><span style="color:#94A3B8">→</span>
+<span style="border:1px solid rgba(212,175,55,0.4);background:rgba(212,175,55,0.08);border-radius:10px;padding:10px 14px;color:#D4AF37;font-weight:600;font-size:16px">427</span>
+</div>
+<details style="margin-top:16px;background:#0B1120;border-radius:12px;padding:14px 16px"><summary style="cursor:pointer;font-weight:600;font-size:14px">Recalcúlalo tú mismo</summary><p style="color:#CBD5E1;font-size:13px;line-height:1.6;margin:10px 0 0">Copia el hash del bloque desde BscScan, pégale el id del evento sin espacios, calcula el SHA256 y divide entre 620. El residuo es la posición dentro de la lista del PDF (empezando en 0).</p></details>
+</section>
+</div>
+
+<aside style="flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<section class="vx-up" style="animation-delay:.2s;background:#111827;border:1px solid rgba(212,175,55,0.35);border-radius:16px;padding:24px">
+<div style="display:flex;align-items:center;justify-content:space-between"><h2 style="font-size:18px;margin:0">Ganador</h2><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round" role="img" aria-label="Entrega verificada"><circle cx="12" cy="12" r="10" stroke-opacity=".35"></circle><path class="vx-check" d="M7 12.5l3.2 3.2L17 9"></path></svg></div>
+<div style="display:flex;align-items:baseline;gap:12px;margin:12px 0 18px"><span style="font-family:'JetBrains Mono',monospace;font-size:44px;font-weight:700;color:#D4AF37">427</span><span style="font-weight:600">ElCaribe</span></div>
+<div style="font-size:12px;color:#94A3B8;margin-bottom:6px">PREMIO ENVIADO</div>
+<div style="font-size:22px;font-weight:700;margin-bottom:14px">500,00 USDT <span style="font-size:12px;color:#22C55E;background:rgba(34,197,94,0.12);padding:3px 8px;border-radius:999px;vertical-align:middle">Verificado en blockchain</span></div>
+<div style="background:#0B1120;border-radius:12px;padding:12px 14px;margin-bottom:10px"><div style="font-size:11px;color:#94A3B8;margin-bottom:4px">WALLET DEL GANADOR</div><div style="font-family:'JetBrains Mono',monospace;font-size:13px">0x4B2f…E91c</div><div style="display:flex;gap:12px;margin-top:8px"><button style="background:#111827;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:32px;padding:0 10px;font:500 12px Inter">Copiar</button><a href="#" style="font-size:12px;font-weight:600;align-self:center">BscScan ↗</a></div></div>
+<div style="background:#0B1120;border-radius:12px;padding:12px 14px"><div style="font-size:11px;color:#94A3B8;margin-bottom:4px">HASH DE LA ENTREGA · 24 dic, 21:12</div><div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#93C5FD">0x9f3a…c41e</div><div style="display:flex;gap:12px;margin-top:8px"><button style="background:#111827;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:32px;padding:0 10px;font:500 12px Inter">Copiar</button><a href="#" style="font-size:12px;font-weight:600;align-self:center">BscScan ↗</a></div></div>
+</section>
+
+<section class="vx-up" style="animation-delay:.3s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px">
+<h2 style="font-size:16px;margin:0 0 10px">Wallet receptora de pagos</h2>
+<div style="font-family:'JetBrains Mono',monospace;font-size:13px">0xA17c…3D0b</div>
+<div style="display:flex;gap:12px;margin-top:10px"><button style="background:#0B1120;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:32px;padding:0 10px;font:500 12px Inter">Copiar</button><a href="#" style="font-size:12px;font-weight:600;align-self:center">Ver pagos en BscScan ↗</a></div>
+</section>
+
+<section class="vx-up" style="animation-delay:.4s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px">
+<h2 style="font-size:16px;margin:0 0 12px">Verificar el PDF</h2>
+<label for="pdf" style="display:block;font-size:13px;color:#CBD5E1;margin-bottom:8px">Sube tu copia y comparamos su SHA256</label>
+<input id="pdf" type="file" accept="application/pdf" style="width:100%;font:13px Inter;color:#CBD5E1;background:#0B1120;border:1px dashed rgba(255,255,255,0.15);border-radius:10px;padding:12px;box-sizing:border-box">
+</section>
+</aside>
+</div>
+
+<section class="vx-up" style="margin-top:24px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:24px">
+<h2 style="font-size:18px;margin:0 0 14px">Historial inmutable</h2>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{log}}" as="l" hint-placeholder-count="5">
+<li style="display:flex;gap:14px;align-items:center;font-size:14px;flex-wrap:wrap"><span style="font-family:'JetBrains Mono',monospace;color:#94A3B8;font-size:12px;min-width:120px">{{l.when}}</span><span style="background:rgba(96,165,250,0.12);color:#93C5FD;font-size:12px;font-weight:600;padding:3px 8px;border-radius:6px">{{l.tag}}</span><span style="color:#CBD5E1">{{l.text}}</span></li>
+</sc-for>
+</ul>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      steps: [
+        { title: 'Evento publicado', when: '10 dic · regla fijada' },
+        { title: 'Cierre de compras', when: '24 dic · 19:00' },
+        { title: 'Lista congelada', when: '24 dic · 19:50' },
+        { title: 'Sorteo', when: '24 dic · 20:00' },
+        { title: 'Premio entregado', when: '24 dic · 21:12' }
+      ],
+      log: [
+        { when: '10 dic 09:14', tag: 'PUBLICADO', text: 'Evento publicado; regla del bloque y fecha del sorteo bloqueadas' },
+        { when: '24 dic 19:00', tag: 'CIERRE', text: 'Cierre de compras; 0 reservas abiertas' },
+        { when: '24 dic 19:50', tag: 'CONGELADO', text: 'Lista de 620 números congelada; PDF y SHA256 publicados' },
+        { when: '24 dic 20:00', tag: 'SORTEO', text: 'Bloque #45 812 309 finalizado; número ganador 427' },
+        { when: '24 dic 21:12', tag: 'ENTREGA', text: 'Entrega de 500 USDT verificada en blockchain' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

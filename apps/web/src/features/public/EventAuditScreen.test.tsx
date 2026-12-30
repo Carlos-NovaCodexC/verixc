@@ -58,7 +58,7 @@ describe("EventAuditScreen", () => {
           },
           winner: {
             publicName: "Ana Pérez", numbers: [7], quantity: 1,
-            prizeDelivery: { destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xdeliveryhash", deliveredAt: "2026-08-01T12:00:00.000Z" },
+            prizeDelivery: { destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xdeliveryhash", deliveredAt: "2026-08-01T12:00:00.000Z", verifiedOnChain: true, verifiedBlockNumber: "900", verifiedAmount: "100" },
           },
         });
       }
@@ -72,7 +72,11 @@ describe("EventAuditScreen", () => {
       `${API_URL}/uploads/events/e1/audit-reports/x.pdf`,
     );
     expect(screen.getByText("Ana Pérez")).toBeInTheDocument();
-    expect(screen.getByText(copy.publicAudit.deliveredSummary("0x1111111111111111111111111111111111111111", "0xdeliveryhash"))).toBeInTheDocument();
+    expect(screen.getByText("0xdeliveryhash")).toBeInTheDocument();
+    expect(screen.getByText("0x1111111111111111111111111111111111111111")).toBeInTheDocument();
+    expect(screen.getByText(new RegExp(copy.chain.verifiedSeal))).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /ver en bscscan/i })).toHaveLength(3); // bloque + wallet + tx
+    expect(screen.getAllByRole("link", { name: /ver en bscscan/i })[0]).toHaveAttribute("href", expect.stringContaining("/block/0xabc"));
   });
 
   it("el formulario de verificación llama a POST /public/audit/verify-pdf y muestra el resultado", async () => {

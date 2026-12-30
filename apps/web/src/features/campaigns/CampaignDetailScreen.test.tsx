@@ -311,7 +311,8 @@ describe("CampaignDetailScreen", () => {
       }]);
     renderScreen();
 
-    await waitFor(() => expect(screen.getByText(copy.prizes.deliveredSummary("0x1111111111111111111111111111111111111111", "0xrealhash"))).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("0xrealhash")).toBeInTheDocument());
+    expect(screen.getByText("0x1111111111111111111111111111111111111111")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.prizes.registerDeliveryButton })).not.toBeInTheDocument();
   });
 });

@@ -1,4 +1,6 @@
 import { randomBytes } from "crypto";
+import Decimal from "decimal.js";
+import { BscRpcClient } from "../../payments/infrastructure/bsc-rpc.client";
 import { Test } from "@nestjs/testing";
 import { INestApplication, ValidationPipe } from "@nestjs/common";
 import request from "supertest";
@@ -9,6 +11,9 @@ import { PrismaService } from "../../../core/prisma/prisma.service";
 import { hashOpaqueToken } from "../../../shared/security/hash-opaque-token";
 import { STEP_UP_TOKEN_REPOSITORY, StepUpTokenRepository } from "../../auth/domain/step-up-token.repository";
 
+const TEST_TOKEN = "0x55d398326f99059fF775485246999027B3197955";
+const bscRpcMock = { getConfirmedTransfer: jest.fn() };
+const confirmedFor = (to: string, amount: string) => ({ kind: "confirmed" as const, blockNumber: 1234n, to, tokenContract: TEST_TOKEN, amount: new Decimal(amount) });
 const VALID_HASH = "0x" + "a".repeat(64);
 const VALID_HASH_2 = "0x" + "b".repeat(64);
 
@@ -22,7 +27,11 @@ describe("EventDrawWinnersController (e2e)", () => {
   const createdCampaignIds: string[] = [];
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    process.env.BSC_NETWORK = "testnet";
+    process.env.BSC_USDT_CONTRACT_ADDRESS_TESTNET = TEST_TOKEN;
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(BscRpcClient).useValue(bscRpcMock)
+      .compile();
     app = moduleRef.createNestApplication();
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
     await app.init();
@@ -61,7 +70,7 @@ describe("EventDrawWinnersController (e2e)", () => {
       data: {
         campaignId: campaign.id, name: "Evento ganador e2e", prizeDescription: "100 USDT",
         eventDate: new Date(Date.now() - 60_000), selectionMethod: "LOTTERY", digitCount: 2,
-        maxBuyersPerNumber: 1, numberPrice: 1, status: "FINALIZADA",
+        maxBuyersPerNumber: 1, numberPrice: 1, status: "FINALIZADA", prizeAmount: "100", prizeCurrency: "USDT_BEP20",
       },
     });
     const order = await prisma.order.create({
@@ -156,6 +165,7 @@ describe("EventDrawWinnersController (e2e)", () => {
 
   it("flujo real: registra la entrega con step-up válido, audita PRIZE_DELIVERY_REGISTERED con metadata completa, y un segundo intento da 409", async () => {
     const { campaign, event, winner } = await createEventWithWinner();
+    bscRpcMock.getConfirmedTransfer.mockResolvedValue(confirmedFor("0x1111111111111111111111111111111111111111", "100"));
     const stepUpToken = await issueStepUpToken();
 
     const res = await request(app.getHttpServer())
@@ -192,5 +202,52 @@ describe("EventDrawWinnersController (e2e)", () => {
       .get(`/campaigns/${campaign.id}/events/${event.id}/draw/winners`)
       .set("Authorization", `Bearer ${superAdminToken}`);
     expect(listRes.body[0].delivery).toEqual(expect.objectContaining({ destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: VALID_HASH_2 }));
+  });
+
+  it("monto menor al premio: 422, no se registra nada y queda auditado el intento", async () => {
+    const { campaign, event, winner } = await createEventWithWinner();
+    bscRpcMock.getConfirmedTransfer.mockResolvedValue(confirmedFor("0x1111111111111111111111111111111111111111", "99"));
+    const res = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/draw/winners/${winner.id}/delivery`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({
+        stepUpToken: await issueStepUpToken(), destinationWallet: "0x1111111111111111111111111111111111111111",
+        deliveryTxHash: "0x" + "d".repeat(64), deliveredAt: new Date().toISOString(),
+      });
+    expect(res.status).toBe(422);
+    expect(await prisma.prizeDelivery.count({ where: { eventDrawWinnerId: winner.id } })).toBe(0);
+    expect(await prisma.auditLog.count({ where: { action: "PRIZE_DELIVERY_VERIFICATION_FAILED", entityId: event.id } })).toBe(1);
+  });
+
+  it("entrega verificada: guarda la evidencia on-chain y la auditoría pública la muestra como verificada", async () => {
+    const { campaign, event, winner } = await createEventWithWinner();
+    bscRpcMock.getConfirmedTransfer.mockResolvedValue(confirmedFor("0x1111111111111111111111111111111111111111", "120"));
+    const res = await request(app.getHttpServer())
+      .post(`/campaigns/${campaign.id}/events/${event.id}/draw/winners/${winner.id}/delivery`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({
+        stepUpToken: await issueStepUpToken(), destinationWallet: "0x1111111111111111111111111111111111111111",
+        deliveryTxHash: "0x" + "e".repeat(64), deliveredAt: new Date().toISOString(),
+      });
+    expect(res.status).toBe(201);
+    const row = await prisma.prizeDelivery.findUniqueOrThrow({ where: { eventDrawWinnerId: winner.id } });
+    expect(row.verifiedOnChain).toBe(true);
+    expect(row.verifiedBlockNumber).toBe(1234n);
+    expect(row.verifiedAmount?.toString()).toBe("120");
+  });
+
+  it("hash ya usado en otra entrega responde 409", async () => {
+    const first = await createEventWithWinner();
+    const second = await createEventWithWinner();
+    const hash = "0x" + "f".repeat(64);
+    bscRpcMock.getConfirmedTransfer.mockResolvedValue(confirmedFor("0x1111111111111111111111111111111111111111", "100"));
+    const send = async (c: typeof first) => request(app.getHttpServer())
+      .post(`/campaigns/${c.campaign.id}/events/${c.event.id}/draw/winners/${c.winner.id}/delivery`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: await issueStepUpToken(), destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: hash, deliveredAt: new Date().toISOString() });
+    expect((await send(first)).status).toBe(201);
+    const res = await send(second);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/ya se usó/);
   });
 });

@@ -56,7 +56,10 @@ export interface PublicAuditEventData {
     publicName: string;
     numbers: number[];
     quantity: number;
-    prizeDelivery: { destinationWallet: string; deliveryTxHash: string; deliveredAt: string } | null;
+    prizeDelivery: {
+      destinationWallet: string; deliveryTxHash: string; deliveredAt: string;
+      verifiedOnChain: boolean; verifiedBlockNumber: string | null; verifiedAmount: string | null;
+    } | null;
   } | null;
 }
 
@@ -136,7 +139,8 @@ export class GetEventAuditDataUseCase {
         ? {
             publicName: winner.publicName, numbers: winner.numbers, quantity: winner.quantity,
             prizeDelivery: prizeDelivery
-              ? { destinationWallet: prizeDelivery.destinationWallet, deliveryTxHash: prizeDelivery.deliveryTxHash, deliveredAt: prizeDelivery.deliveredAt.toISOString() }
+              ? { destinationWallet: prizeDelivery.destinationWallet, deliveryTxHash: prizeDelivery.deliveryTxHash, deliveredAt: prizeDelivery.deliveredAt.toISOString(),
+                  verifiedOnChain: prizeDelivery.verifiedOnChain, verifiedBlockNumber: prizeDelivery.verifiedBlockNumber, verifiedAmount: prizeDelivery.verifiedAmount }
               : null,
           }
         : null,

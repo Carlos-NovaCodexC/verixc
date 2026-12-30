@@ -33,7 +33,7 @@ export class EventDrawWinnersController {
   @Post(":eventDrawWinnerId/delivery")
   @UseGuards(JwtAuthGuard, RolesGuard, StepUpGuard)
   @Roles(Role.SUPER_ADMIN)
-  registerDelivery(
+  async registerDelivery(
     @Param("campaignId") campaignId: string,
     @Param("eventId") eventId: string,
     @Param("eventDrawWinnerId") eventDrawWinnerId: string,
@@ -42,10 +42,12 @@ export class EventDrawWinnersController {
     @Ip() ip: string,
     @Headers("user-agent") userAgent: string,
   ) {
-    return this.registerPrizeDelivery.execute({
+    const delivery = await this.registerPrizeDelivery.execute({
       campaignId, eventId, eventDrawWinnerId,
       destinationWallet: dto.destinationWallet, deliveryTxHash: dto.deliveryTxHash, deliveredAt: new Date(dto.deliveredAt),
       actorUserId: actor.id, ip, userAgent,
     });
+    // BigInt no es serializable a JSON: se expone como texto.
+    return { ...delivery, verifiedBlockNumber: delivery.verifiedBlockNumber !== null ? delivery.verifiedBlockNumber.toString() : null };
   }
 }

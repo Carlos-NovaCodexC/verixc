@@ -64,6 +64,7 @@ describe("ConfirmTotpEnrollmentUseCase", () => {
     expect(new Set(result.backupCodes).size).toBe(10);
     expect(backupCodeRepository.createMany).toHaveBeenCalledWith("user-1", expect.arrayContaining([expect.any(String)]));
     expect(result.accessToken).toBe("at");
+    expect(issueSession.execute).toHaveBeenCalledWith(expect.anything(), "1.2.3.4", "jest");
   });
 
   it("rechaza un código TOTP incorrecto", async () => {

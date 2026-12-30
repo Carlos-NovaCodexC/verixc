@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Landing escritorio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B1120}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(14px)}}
+@keyframes vxFill{from{width:0}}
+@keyframes vxDraw{from{stroke-dashoffset:40}}
+@keyframes vxPulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes vxScan{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+.vx-up{animation:vxUp .7s cubic-bezier(.2,.7,.2,1) both}
+.vx-bar{animation:vxFill 1.4s cubic-bezier(.2,.7,.2,1) .3s both}
+.vx-check{stroke-dasharray:40;animation:vxDraw .8s ease-out 1.6s both}
+.vx-live{animation:vxPulse 1.6s ease-in-out infinite}
+.vx-scan{animation:vxScan 2.4s linear infinite}
+.vx-btn:hover{filter:brightness(1.1)}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-bar,.vx-check,.vx-live,.vx-scan{animation:none}}
+</style>
+</helmet>
+<div style="background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;min-height:100vh">
+
+<header style="border-bottom:1px solid rgba(255,255,255,0.08)">
+<div style="max-width:1200px;margin:0 auto;padding:18px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;flex-wrap:wrap">
+<a href="#" style="display:flex;align-items:center;gap:10px;color:#F8FAFC">
+<img src="/_blob/01e7146a661cc4e3ef1c0fd064f3094e" alt="Logo de VERIXC" style="width:36px;height:36px;border-radius:9px">
+<span style="font-weight:800;letter-spacing:.08em;font-size:18px">VERIXC</span>
+</a>
+<nav aria-label="Principal" style="display:flex;gap:28px;font-size:14px;flex-wrap:wrap">
+<a href="#" style="color:#CBD5E1">Campañas</a>
+<a href="#" style="color:#CBD5E1">Auditoría</a>
+<a href="#" style="color:#CBD5E1">Reglas del sorteo</a>
+<a href="#" style="color:#CBD5E1">Consultar mis números</a>
+</nav>
+<div style="display:flex;gap:10px;align-items:center">
+<button aria-label="Cambiar idioma" style="background:#111827;border:1px solid rgba(255,255,255,0.08);color:#CBD5E1;border-radius:10px;height:40px;padding:0 12px;font:500 13px Inter">ES ▾</button>
+<a href="#" class="vx-btn" style="background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font-weight:600;font-size:14px;padding:11px 18px;border-radius:10px">Ver campañas</a>
+</div>
+</div>
+</header>
+
+<section style="max-width:1200px;margin:0 auto;padding:88px 32px 72px;display:flex;gap:56px;align-items:center;flex-wrap:wrap">
+<div class="vx-up" style="flex:1 1 480px;min-width:0">
+<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(96,165,250,0.35);background:rgba(96,165,250,0.08);color:#93C5FD;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:500">
+<span class="vx-live" style="width:8px;height:8px;border-radius:50%;background:#06B6D4"></span>Verificable en BNB Smart Chain
+</div>
+<h1 style="font-size:56px;line-height:1.05;font-weight:800;letter-spacing:-0.02em;margin:22px 0 18px">Campañas promocionales <span style="background:linear-gradient(135deg,#60A5FA,#06B6D4);-webkit-background-clip:text;background-clip:text;color:transparent">verificables con blockchain</span></h1>
+<p style="font-size:19px;line-height:1.55;color:#CBD5E1;margin:0 0 32px;max-width:520px">Cada resultado puede ser verificado por ti mismo. El bloque que decide el sorteo se anuncia antes de que exista.</p>
+<div style="display:flex;gap:12px;flex-wrap:wrap">
+<a href="#" class="vx-btn" style="background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font-weight:600;padding:14px 22px;border-radius:12px;font-size:15px">Participar ahora</a>
+<a href="#" style="background:#111827;border:1px solid #60A5FA;color:#F8FAFC;font-weight:600;padding:14px 22px;border-radius:12px;font-size:15px">Cómo se verifica</a>
+</div>
+</div>
+
+<div class="vx-up" style="flex:1 1 440px;min-width:0;animation-delay:.15s">
+<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:20px;padding:26px;position:relative;overflow:hidden">
+<div style="position:absolute;left:0;right:0;top:0;height:2px;overflow:hidden"><div class="vx-scan" style="width:40%;height:2px;background:linear-gradient(90deg,transparent,#06B6D4,transparent)"></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:18px">
+<span style="font-size:13px;color:#CBD5E1;font-weight:500">Evento · Navidad 500 USDT</span>
+<span style="font-size:12px;color:#22C55E;background:rgba(34,197,94,0.12);padding:4px 10px;border-radius:999px;font-weight:600">Sorteo verificado</span>
+</div>
+<div style="display:flex;flex-direction:column;gap:12px;font-family:'JetBrains Mono',monospace;font-size:13px">
+<div class="vx-up" style="animation-delay:.4s;background:#0B1120;border-radius:12px;padding:12px 14px"><div style="color:#94A3B8;font-family:Inter;font-size:11px;margin-bottom:4px">1 · BLOQUE ANUNCIADO (primer bloque ≥ 24 dic, 20:00)</div><span style="color:#F8FAFC">#45 812 309</span></div>
+<div class="vx-up" style="animation-delay:.7s;background:#0B1120;border-radius:12px;padding:12px 14px"><div style="color:#94A3B8;font-family:Inter;font-size:11px;margin-bottom:4px">2 · HASH DEL BLOQUE</div><span style="color:#93C5FD">0x7c1e…a94f02d1</span></div>
+<div class="vx-up" style="animation-delay:1s;background:#0B1120;border-radius:12px;padding:12px 14px"><div style="color:#94A3B8;font-family:Inter;font-size:11px;margin-bottom:4px">3 · SHA256(hash + id evento) mod 620 vendidos</div><span style="color:#CBD5E1">posición 137 de la lista congelada</span></div>
+</div>
+<div class="vx-up" style="animation-delay:1.3s;margin-top:18px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(212,175,55,0.35);background:rgba(212,175,55,0.06);border-radius:14px;padding:16px 18px">
+<div><div style="font-size:12px;color:#CBD5E1">Número ganador</div><div style="font-size:40px;font-weight:800;color:#D4AF37;letter-spacing:.06em;font-family:'JetBrains Mono',monospace">427</div></div>
+<svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Verificado"><circle cx="12" cy="12" r="10" stroke-opacity=".35"></circle><path class="vx-check" d="M7 12.5l3.2 3.2L17 9"></path></svg>
+</div>
+</div>
+</div>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:40px 32px">
+<h2 style="font-size:32px;font-weight:700;margin:0 0 8px">Cómo funciona</h2>
+<p style="color:#CBD5E1;margin:0 0 28px;font-size:16px">Cuatro pasos. Ninguno depende de confiar en nosotros.</p>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px">
+<div class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px"><div style="width:40px;height:40px;border-radius:10px;background:rgba(96,165,250,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect></svg></div><div style="font-weight:600;margin-bottom:6px">1. Elige tus números</div><div style="color:#CBD5E1;font-size:14px;line-height:1.5">Se reservan 15 minutos solo para ti. Participas con un apodo.</div></div>
+<div class="vx-up" style="animation-delay:.1s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px"><div style="width:40px;height:40px;border-radius:10px;background:rgba(6,182,212,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9 12h6M12 9v6"></path></svg></div><div style="font-weight:600;margin-bottom:6px">2. Paga en USDT o USDC</div><div style="color:#CBD5E1;font-size:14px;line-height:1.5">Red BSC (BEP20). El pago se valida solo en la blockchain.</div></div>
+<div class="vx-up" style="animation-delay:.2s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px"><div style="width:40px;height:40px;border-radius:10px;background:rgba(96,165,250,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg></div><div style="font-weight:600;margin-bottom:6px">3. La lista se congela</div><div style="color:#CBD5E1;font-size:14px;line-height:1.5">Las compras cierran 1 h antes. Se publica el PDF y su SHA256.</div></div>
+<div class="vx-up" style="animation-delay:.3s;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px"><div style="width:40px;height:40px;border-radius:10px;background:rgba(6,182,212,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#06B6D4" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2l8 4.5v9L12 20l-8-4.5v-9z"></path><path d="M12 11l8-4.5M12 11v9M12 11L4 6.5"></path></svg></div><div style="font-weight:600;margin-bottom:6px">4. Un bloque decide</div><div style="color:#CBD5E1;font-size:14px;line-height:1.5">El bloque anunciado elige al ganador entre los números vendidos.</div></div>
+</div>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:56px 32px 40px">
+<div style="display:flex;justify-content:space-between;align-items:end;margin-bottom:24px;gap:16px;flex-wrap:wrap">
+<div><h2 style="font-size:32px;font-weight:700;margin:0 0 8px">Campañas activas</h2><p style="color:#CBD5E1;margin:0;font-size:16px">Datos de ejemplo.</p></div>
+<a href="#" style="font-weight:600;font-size:14px">Ver todas →</a>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px">
+<sc-for list="{{campaigns}}" as="c" hint-placeholder-count="3">
+<article class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:22px;display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#CBD5E1;font-weight:500">{{c.campaign}}</span><span style="font-size:12px;font-weight:600;color:#06B6D4;background:rgba(6,182,212,0.12);padding:4px 10px;border-radius:999px">{{c.digits}}</span></div>
+<div><div style="font-size:18px;font-weight:700">{{c.name}}</div><div style="font-size:30px;font-weight:800;color:#D4AF37;margin-top:4px">{{c.prize}}</div></div>
+<div style="display:flex;gap:8px;font-family:'JetBrains Mono',monospace">
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:18px;font-weight:600">{{c.d}}</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">días</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:18px;font-weight:600">{{c.h}}</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">horas</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:18px;font-weight:600">{{c.m}}</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">min</div></div>
+</div>
+<div><div style="display:flex;justify-content:space-between;font-size:13px;color:#CBD5E1;margin-bottom:6px"><span>{{c.sold}}</span><span>{{c.pct}}</span></div><div style="height:8px;background:#0B1120;border-radius:99px;overflow:hidden"><div class="vx-bar" style="height:8px;border-radius:99px;background:linear-gradient(90deg,#60A5FA,#06B6D4);width:{{c.pct}}"></div></div></div>
+<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px"><span style="font-size:14px;color:#CBD5E1">{{c.price}}</span><a href="#" class="vx-btn" style="background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font-weight:600;font-size:14px;padding:10px 16px;border-radius:10px">Participar</a></div>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:40px 32px">
+<h2 style="font-size:32px;font-weight:700;margin:0 0 8px">Últimos ganadores</h2>
+<p style="color:#CBD5E1;margin:0 0 24px;font-size:16px">Cada entrega se puede revisar en BscScan.</p>
+<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:820px">
+<thead><tr style="color:#94A3B8;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em"><th style="padding:14px 20px;font-weight:600">Apodo</th><th style="padding:14px 20px;font-weight:600">Evento</th><th style="padding:14px 20px;font-weight:600">Número</th><th style="padding:14px 20px;font-weight:600">Premio</th><th style="padding:14px 20px;font-weight:600">Transacción de entrega</th></tr></thead>
+<tbody>
+<sc-for list="{{winners}}" as="w" hint-placeholder-count="3">
+<tr style="border-top:1px solid rgba(255,255,255,0.06)">
+<td style="padding:16px 20px;font-weight:600">{{w.nick}}</td>
+<td style="padding:16px 20px;color:#CBD5E1">{{w.event}}</td>
+<td style="padding:16px 20px;font-family:'JetBrains Mono',monospace;color:#D4AF37;font-weight:600">{{w.number}}</td>
+<td style="padding:16px 20px;font-weight:600">{{w.prize}}</td>
+<td style="padding:12px 20px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="display:inline-flex;align-items:center;gap:4px;color:#22C55E;font-size:12px;font-weight:600;background:rgba(34,197,94,0.12);padding:3px 8px;border-radius:999px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>Verificada</span><code style="font-family:'JetBrains Mono',monospace;color:#93C5FD;font-size:13px">{{w.tx}}</code><button aria-label="Copiar hash" style="background:#0B1120;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:32px;padding:0 10px;font:500 12px Inter">Copiar</button><a href="#" style="font-size:13px;font-weight:600">BscScan ↗</a></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section style="max-width:1200px;margin:0 auto;padding:48px 32px 80px">
+<div style="background:#111827;border:1px solid rgba(96,165,250,0.25);border-radius:20px;padding:36px;display:flex;gap:32px;align-items:center;flex-wrap:wrap">
+<div style="flex:1 1 420px;min-width:0"><h2 style="font-size:26px;font-weight:700;margin:0 0 10px">La transparencia no se promete, se verifica</h2><p style="color:#CBD5E1;margin:0;line-height:1.6">Desde que se publica un evento, queda fija la regla del bloque y la fecha del sorteo no se puede cambiar. Cualquiera puede recalcular el resultado con BscScan y una calculadora SHA256.</p></div>
+<div style="display:flex;gap:12px;flex-wrap:wrap"><a href="#" style="background:#0B1120;border:1px solid #60A5FA;color:#F8FAFC;font-weight:600;padding:12px 18px;border-radius:12px;font-size:14px">Leer las reglas</a><a href="#" class="vx-btn" style="background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font-weight:600;padding:12px 18px;border-radius:12px;font-size:14px">Ver una auditoría</a></div>
+</div>
+</section>
+
+<footer style="border-top:1px solid rgba(255,255,255,0.08)">
+<div style="max-width:1200px;margin:0 auto;padding:28px 32px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#94A3B8;font-size:13px">
+<span>© 2026 VERIXC · Campañas promocionales verificables con blockchain</span>
+<span>Soporte: WhatsApp · Telegram</span>
+</div>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      campaigns: [
+        { campaign: 'Festival Cripto', name: 'Evento Navidad', prize: '500 USDT', digits: '3 cifras', d: '02', h: '14', m: '37', sold: '620 de 1.000 vendidos', pct: '62%', price: '2 USDT por número' },
+        { campaign: 'Festival Cripto', name: 'Evento Año Nuevo', prize: '1.000 USDT', digits: '3 cifras', d: '05', h: '09', m: '12', sold: '418 de 1.000 vendidos', pct: '42%', price: '5 USDT por número' },
+        { campaign: 'Reyes 2027', name: 'Evento Principal', prize: '4.200 USDC', digits: '4 cifras', d: '12', h: '03', m: '55', sold: '1.870 de 10.000 vendidos', pct: '19%', price: '10 USDC por número' }
+      ],
+      winners: [
+        { nick: 'ElCaribe', event: 'Evento Halloween', number: '0427', prize: '500 USDT', tx: '0x9f3a…c41e' },
+        { nick: 'Lucky7', event: 'Evento Octubre', number: '318', prize: '200 USDT', tx: '0x51bd…0a7f' },
+        { nick: 'Nocturno', event: 'Evento Septiembre', number: '72', prize: '100 USDC', tx: '0xe02c…93d4' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

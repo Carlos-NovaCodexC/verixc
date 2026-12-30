@@ -182,6 +182,7 @@ describe("PrismaPublicAuditDataRepository (integración)", () => {
     expect(deliveryResult).toEqual({
       destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xdeliveryhash",
       deliveredAt: new Date("2026-08-01T12:00:00.000Z"),
+      verifiedOnChain: false, verifiedBlockNumber: null, verifiedAmount: null,
     });
     expect(JSON.stringify(winnerResult)).not.toContain("+50688880000");
   });

@@ -85,6 +85,7 @@ describe("GetEventAuditDataUseCase", () => {
     deps.publicAuditDataRepository.findPrizeDelivery.mockResolvedValue({
       destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xdeliveryhash",
       deliveredAt: new Date("2026-08-01T12:00:00.000Z"),
+      verifiedOnChain: true, verifiedBlockNumber: "900", verifiedAmount: "100",
     });
     const useCase = new GetEventAuditDataUseCase(deps.publicAuditDataRepository, deps.drawAttemptHistoryRepository, deps.getOrGenerateReport as unknown as GetOrGenerateEventAuditReportUseCase);
 
@@ -97,7 +98,7 @@ describe("GetEventAuditDataUseCase", () => {
     expect(deps.publicAuditDataRepository.findPrizeDelivery).toHaveBeenCalledWith("winner-1");
     expect(result.winner).toEqual({
       publicName: "Ana Pérez", numbers: [7], quantity: 1,
-      prizeDelivery: { destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xdeliveryhash", deliveredAt: "2026-08-01T12:00:00.000Z" },
+      prizeDelivery: { destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: "0xdeliveryhash", deliveredAt: "2026-08-01T12:00:00.000Z", verifiedOnChain: true, verifiedBlockNumber: "900", verifiedAmount: "100" },
     });
     // Nunca se expone contacto del ganador.
     expect(JSON.stringify(result.winner)).not.toContain("whatsapp");

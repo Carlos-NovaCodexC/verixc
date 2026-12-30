@@ -56,7 +56,7 @@ export class ConfirmTotpEnrollmentUseCase {
     const codeHashes = await Promise.all(backupCodes.map((code) => this.passwordHasher.hash(code)));
     await this.backupCodeRepository.createMany(userId, codeHashes);
 
-    const session = await this.issueSession.execute(updatedUser);
+    const session = await this.issueSession.execute(updatedUser, ip, userAgent);
     return { ...session, backupCodes };
   }
 }

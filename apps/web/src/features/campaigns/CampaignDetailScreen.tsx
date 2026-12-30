@@ -2,6 +2,8 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useParams } from "react-router-dom";
 import { apiFetch } from "../../shared/api/http-client";
+import { ApiError } from "../../shared/api/http-client";
+import { ChainValue } from "../../shared/components/ChainValue";
 import { classifyStepUpError } from "../../shared/api/step-up-error";
 import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
@@ -266,6 +268,11 @@ function PrizeDeliverySection({ campaignId, event }: { campaignId: string; event
       queryClient.invalidateQueries({ queryKey: ["campaigns", campaignId, "events", event.id, "draw", "winners"] });
     },
     onError: (error) => {
+      // La verificación on-chain de la entrega responde 409/422 con un motivo claro en español: se muestra tal cual.
+      if (error instanceof ApiError && (error.status === 409 || error.status === 422) && error.message) {
+        setStepUpError(error.message);
+        return;
+      }
       const kind = classifyStepUpError(error);
       setStepUpError(kind === "invalid" ? copy.prizes.stepUpInvalidCode : kind === "rate-limited" ? copy.prizes.stepUpRateLimited : copy.prizes.stepUpGenericError);
     },
@@ -290,7 +297,10 @@ function PrizeDeliverySection({ campaignId, event }: { campaignId: string; event
                 {winner.whatsapp}{winner.telegram ? ` · ${winner.telegram}` : ""}
               </p>
               {winner.delivery ? (
-                <p className="mt-1 text-text-secondary">{copy.prizes.deliveredSummary(winner.delivery.destinationWallet, winner.delivery.deliveryTxHash)}</p>
+                <div className="mt-1 space-y-1 text-text-secondary">
+                  <div><span className="mr-2">{copy.publicAudit.deliveredWalletLabel}</span><ChainValue kind="address" value={winner.delivery.destinationWallet} /></div>
+                  <div><span className="mr-2">{copy.publicAudit.deliveredTxLabel}</span><ChainValue kind="tx" value={winner.delivery.deliveryTxHash} /></div>
+                </div>
               ) : registeringFor === winner.eventDrawWinnerId ? (
                 <div className="mt-1 space-y-1">
                   <Label htmlFor={`destinationWallet-${winner.eventDrawWinnerId}`} className="text-text-secondary">{copy.prizes.destinationWalletLabel}</Label>
