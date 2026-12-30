@@ -41,17 +41,17 @@ export function subscribeLocale(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
-/** Idioma inicial: el guardado, luego el del navegador, y si no español. */
-export function detectLocale(browserLanguages: readonly string[]): Locale {
+/**
+ * Idioma inicial: el que la persona eligió y quedó guardado; si no, SIEMPRE
+ * español. A propósito no se usa el idioma del navegador (decisión de Carlos).
+ * El parámetro se conserva por compatibilidad y se ignora.
+ */
+export function detectLocale(_browserLanguages?: readonly string[]): Locale {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (isLocale(stored)) return stored;
   } catch {
     // ignorar
-  }
-  for (const language of browserLanguages) {
-    const base = language.toLowerCase().split("-")[0];
-    if (isLocale(base)) return base;
   }
   return "es";
 }

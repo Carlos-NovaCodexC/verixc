@@ -9,7 +9,7 @@ import { OfflineBanner } from "./shared/pwa/OfflineBanner";
 import { UpdateNotice } from "./shared/pwa/UpdateNotice";
 import "./index.css";
 
-setLocale(detectLocale(navigator.languages ?? [navigator.language]));
+setLocale(detectLocale());
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

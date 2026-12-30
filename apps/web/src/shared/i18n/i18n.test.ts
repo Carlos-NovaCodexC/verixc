@@ -37,19 +37,19 @@ describe("idioma activo", () => {
 });
 
 describe("detectLocale", () => {
-  it("prioriza lo guardado, luego el idioma del navegador, y cae en español", () => {
+  it("siempre arranca en español; solo cambia con lo elegido y guardado por la persona", () => {
+    localStorage.clear();
+    expect(detectLocale(["en-US"])).toBe("es");
+    expect(detectLocale(["pt-BR", "es"])).toBe("es");
+    expect(detectLocale([])).toBe("es");
     localStorage.setItem("verixc.locale", "en");
     expect(detectLocale(["pt-BR"])).toBe("en");
     localStorage.clear();
-    expect(detectLocale(["pt-BR", "es"])).toBe("pt");
-    expect(detectLocale(["en-US"])).toBe("en");
-    expect(detectLocale(["fr-FR"])).toBe("es");
-    expect(detectLocale([])).toBe("es");
   });
 
   it("no revienta si localStorage no está disponible", () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => { throw new Error("bloqueado"); });
-    expect(detectLocale(["en"])).toBe("en");
+    expect(detectLocale(["en"])).toBe("es");
     vi.restoreAllMocks();
   });
 });
