@@ -1,0 +1,2 @@
+# verixc
+Proyecto sorteo
