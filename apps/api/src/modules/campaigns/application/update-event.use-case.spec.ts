@@ -65,6 +65,13 @@ describe("UpdateEventUseCase", () => {
     );
   });
 
+  it("rechaza un cierre de ventas menor a 60 min en eventos con la regla A+B, sin guardar", async () => {
+    const eventRepository = makeRepository();
+    const useCase = new UpdateEventUseCase(eventRepository, orderRepository(false), { execute: jest.fn() } as unknown as RecordAuditEventUseCase);
+    await expect(useCase.execute("campaign-1", "event-1", { ...updateInput, salesCutoffMinutes: 30 }, "a")).rejects.toThrow("al menos 60");
+    expect(eventRepository.update).not.toHaveBeenCalled();
+  });
+
   it("lanza NotFoundException si el evento no existe", async () => {
     const eventRepository = makeRepository({ findById: jest.fn().mockResolvedValue(null) });
     const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;

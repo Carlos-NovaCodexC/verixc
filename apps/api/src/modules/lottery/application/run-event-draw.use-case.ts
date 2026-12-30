@@ -27,6 +27,8 @@ export class RunEventDrawUseCase {
 
     const event = await this.eventRepository.findById(eventId);
     if (!event || event.status !== "ACTIVA") return;
+    // Regla original (drawRuleVersion 1). Los eventos con regla A+B los procesa RunEventDrawAbUseCase.
+    if (event.drawRuleVersion >= 2) return;
 
     const nextAttemptAt = new Date(now.getTime() + RETRY_DELAY_MS);
 

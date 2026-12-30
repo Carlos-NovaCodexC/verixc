@@ -46,7 +46,7 @@ describe("PrismaPublicAuditDataRepository (integración)", () => {
     expect(result).toEqual({
       id: event.id, campaignId, campaignName: "Campaña public-audit-data integración", eventName: "Evento agregado",
       eventDate: new Date("2026-12-01T20:00:00.000Z"), salesCutoffMinutes: 90, selectionMethod: "BLOCKCHAIN",
-      currency: "USDT_BEP20", numberPrice: 2.5, digitCount: 3,
+      currency: "USDT_BEP20", numberPrice: 2.5, digitCount: 3, drawRuleVersion: 1,
     });
   });
 
@@ -176,6 +176,7 @@ describe("PrismaPublicAuditDataRepository (integración)", () => {
     expect(drawResult).toEqual({
       method: "BLOCKCHAIN", status: "COMPLETADO", winningNumber: "07", blockNumber: "123456", blockHash: "0xabc",
       sha256Hash: "deadbeef", lotteryName: null, officialUrl: null, screenshotUrl: null,
+      winnerIndex: null, soldNumbersCount: null, blockTimestamp: null, blockFinalized: null, crossChecked: null,
     });
     expect(winnerResult).toEqual({ eventDrawWinnerId: winner.id, publicName: "Ganador Real", numbers: [7], quantity: 1 });
     expect(deliveryResult).toEqual({

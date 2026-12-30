@@ -69,6 +69,13 @@ describe("CreateEventUseCase", () => {
     );
   });
 
+  it("rechaza un cierre de ventas menor a 60 min antes del sorteo", async () => {
+    const { campaignRepository, eventRepository, recordAuditEvent } = makeDeps();
+    const useCase = new CreateEventUseCase(eventRepository, campaignRepository, recordAuditEvent);
+    await expect(useCase.execute({ ...validInput, salesCutoffMinutes: 59 }, "actor-1")).rejects.toThrow("al menos 60");
+    expect(eventRepository.create).not.toHaveBeenCalled();
+  });
+
   it("persiste lotteryName cuando se provee", async () => {
     const { campaignRepository, eventRepository, recordAuditEvent } = makeDeps();
     const useCase = new CreateEventUseCase(eventRepository, campaignRepository, recordAuditEvent);

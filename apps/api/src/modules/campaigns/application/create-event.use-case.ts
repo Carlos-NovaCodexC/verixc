@@ -2,7 +2,7 @@ import { Inject, Injectable, NotFoundException } from "@nestjs/common";
 import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
 import { CAMPAIGN_REPOSITORY, CampaignRepository } from "../domain/campaign.repository";
 import { CURRENT_DRAW_RULE_VERSION } from "@verixc/shared";
-import { Event, PrizeCurrency, SelectionMethod, validateDigitCount, validateMaxBuyersPerNumber } from "../domain/event";
+import { Event, PrizeCurrency, SelectionMethod, validateDigitCount, validateMaxBuyersPerNumber, validateSalesCutoffMinutes } from "../domain/event";
 import { EVENT_REPOSITORY, EventRepository } from "../domain/event.repository";
 
 export interface CreateEventInput {
@@ -34,6 +34,7 @@ export class CreateEventUseCase {
 
     validateDigitCount(input.digitCount);
     validateMaxBuyersPerNumber(input.maxBuyersPerNumber);
+    validateSalesCutoffMinutes(input.salesCutoffMinutes);
 
     const event = await this.eventRepository.create({ ...input, drawRuleVersion: CURRENT_DRAW_RULE_VERSION });
 

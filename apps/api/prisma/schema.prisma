@@ -149,6 +149,7 @@ model Event {
   eventDraw        EventDraw?
   receivingWallets EventReceivingWallet[]
   auditReport      EventAuditReport?
+  freeze           EventFreeze?
 
   @@index([campaignId])
   @@index([status])
@@ -193,6 +194,8 @@ model Order {
   paymentBlockNumber        BigInt?
   paymentSubmittedAt        DateTime?
   paymentValidatedAt        DateTime?
+  // Momento en que la orden pasó a APROBADA (define si entra a la lista congelada del sorteo).
+  approvedAt                DateTime?
   paymentSubmissionAttempts Int       @default(0)
   staffReviewNote           String?
   paymentRejectionReason    String?
@@ -239,6 +242,13 @@ model EventDraw {
   sha256Hash    String?
   attemptCount  Int       @default(0)
   nextAttemptAt DateTime?
+
+  // Regla A+B (drawRuleVersion 2): datos para recalcular el resultado a mano.
+  winnerIndex       Int?
+  soldNumbersCount  Int?
+  blockTimestamp    DateTime?
+  blockFinalized    Boolean?
+  crossChecked      Boolean?
 
   lotteryName     String?
   officialUrl     String?
@@ -313,4 +323,20 @@ model EventAuditReport {
   pdfSha256        String   @unique
   participantCount Int
   generatedAt      DateTime @default(now())
+}
+
+// Congelamiento a T-10 min (regla A+B): lista ordenada de números vendidos y su huella.
+model EventFreeze {
+  id                  String   @id @default(uuid())
+  eventId             String   @unique
+  event               Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  frozenAt            DateTime @default(now())
+  freezeAt            DateTime // T - 10 min (hora comprometida)
+  closeAt             DateTime // T - corte de ventas
+  numbers             Int[]
+  numbersSha256       String
+  approvedOrdersCount Int
+  excludedOrdersCount Int
+  // true si el congelamiento corrió después de la hora comprometida (servidor caído).
+  lateFreeze          Boolean  @default(false)
 }

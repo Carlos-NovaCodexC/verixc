@@ -1,3 +1,8 @@
+import { BadRequestException } from "@nestjs/common";
+
+// Debe coincidir con MIN_SALES_CUTOFF_MINUTES de lottery/domain/draw-rule-ab.ts.
+const MIN_SALES_CUTOFF_MINUTES = 60;
+
 export type EventStatus = "BORRADOR" | "ACTIVA" | "FINALIZADA" | "CANCELADA";
 export type SelectionMethod = "BLOCKCHAIN" | "LOTTERY";
 export type PrizeCurrency = "USDT_BEP20" | "USDC_BEP20";
@@ -113,4 +118,11 @@ export function findChangedLockedFields(
     }
     return a !== b;
   });
+}
+
+/** Regla A+B: el cierre de ventas debe ser al menos 60 min antes del sorteo (docs/decisiones-2026-12.md §3). */
+export function validateSalesCutoffMinutes(salesCutoffMinutes: number): void {
+  if (!Number.isInteger(salesCutoffMinutes) || salesCutoffMinutes < MIN_SALES_CUTOFF_MINUTES) {
+    throw new BadRequestException(`el cierre de ventas debe ser de al menos ${MIN_SALES_CUTOFF_MINUTES} minutos antes del sorteo`);
+  }
 }

@@ -1,10 +1,17 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Prisma } from "@prisma/client";
+import { OrderStatus } from "@prisma/client";
 import { PrismaService } from "../../../core/prisma/prisma.service";
 import {
   PaymentRepository, PaymentReviewRow, PaymentReviewQueue, PaymentStatusView,
   PaymentPersistedDecision, RecordPaymentSubmissionResult, RefundQueueRow,
 } from "../domain/payment.repository";
+
+// Estados desde los que un pago puede enviarse / decidirse / revisarse. EXCLUIDA_DEVOLUCION y
+// APROBADA quedan fuera a propósito: tras el congelamiento ninguna orden cambia de estado.
+const SUBMITTABLE_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION"];
+const DECIDABLE_STATUSES: OrderStatus[] = ["RESERVADA", "RECHAZADA", "REQUIERE_REVISION", "PAGO_EN_VERIFICACION"];
+const REVIEWABLE_STATUSES: OrderStatus[] = ["REQUIERE_REVISION", "RECHAZADA", "PAGO_EN_VERIFICACION"];
 
 const STALE_PENDING_VERIFICATION_MINUTES = 10;
 const RECENTLY_REJECTED_DAYS = 30;
@@ -49,10 +56,11 @@ export class PrismaPaymentRepository implements PaymentRepository {
 
   async recordPaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult> {
     try {
-      await this.prisma.order.update({
-        where: { id: orderId },
+      const updated = await this.prisma.order.updateMany({
+        where: { id: orderId, status: { in: SUBMITTABLE_STATUSES } },
         data: { paymentTxHash: txHash, status: "PAGO_EN_VERIFICACION", paymentSubmittedAt: new Date() },
       });
+      if (updated.count === 0) return { status: "order-not-submittable" };
       return { status: "recorded" };
     } catch (error) {
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
@@ -62,22 +70,30 @@ export class PrismaPaymentRepository implements PaymentRepository {
     }
   }
 
-  async finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<void> {
-    await this.prisma.order.update({
-      where: { id: orderId },
+  async finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<boolean> {
+    // Guarda de estado atómica: una orden que el congelamiento ya excluyó (o que ya no está en
+    // un estado de pago) nunca se "revive" por una validación que llegó tarde.
+    const updated = await this.prisma.order.updateMany({
+      where: { id: orderId, status: { in: DECIDABLE_STATUSES } },
       data: {
         status: decision.status,
         paymentValidatedAt: new Date(),
+        ...(decision.status === "APROBADA" && { approvedAt: new Date() }),
         ...(decision.paymentAmountReceived !== undefined && { paymentAmountReceived: decision.paymentAmountReceived }),
         ...(decision.paymentTokenContract !== undefined && { paymentTokenContract: decision.paymentTokenContract }),
         ...(decision.paymentBlockNumber !== undefined && { paymentBlockNumber: decision.paymentBlockNumber }),
         ...(decision.rejectionReason !== undefined && { paymentRejectionReason: decision.rejectionReason }),
       },
     });
+    return updated.count === 1;
   }
 
-  async reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<void> {
-    await this.prisma.order.update({ where: { id: orderId }, data: { status, staffReviewNote: note } });
+  async reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<boolean> {
+    const updated = await this.prisma.order.updateMany({
+      where: { id: orderId, status: { in: REVIEWABLE_STATUSES } },
+      data: { status, staffReviewNote: note, ...(status === "APROBADA" && { approvedAt: new Date() }) },
+    });
+    return updated.count === 1;
   }
 
   async listReviewQueue(now: Date): Promise<PaymentReviewQueue> {

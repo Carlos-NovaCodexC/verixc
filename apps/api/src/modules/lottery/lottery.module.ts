@@ -7,6 +7,12 @@ import { OrdersModule } from "../orders/orders.module";
 import { PaymentsModule } from "../payments/payments.module";
 import { EVENT_DRAW_REPOSITORY } from "./domain/event-draw.repository";
 import { PrismaEventDrawRepository } from "./infrastructure/prisma-event-draw.repository";
+import { PublicAuditModule } from "../public-audit/public-audit.module";
+import { EVENT_FREEZE_REPOSITORY } from "./domain/event-freeze.repository";
+import { PrismaEventFreezeRepository } from "./infrastructure/prisma-event-freeze.repository";
+import { EventFreezeScheduler } from "./infrastructure/event-freeze.scheduler";
+import { FreezeEventUseCase } from "./application/freeze-event.use-case";
+import { RunEventDrawAbUseCase } from "./application/run-event-draw-ab.use-case";
 import { EventDrawScheduler } from "./infrastructure/event-draw.scheduler";
 import { FinalizeEventDrawUseCase } from "./application/finalize-event-draw.use-case";
 import { RunEventDrawUseCase } from "./application/run-event-draw.use-case";
@@ -16,7 +22,7 @@ import { UploadEventDrawScreenshotUseCase } from "./application/upload-event-dra
 import { EventDrawController } from "./presentation/event-draw.controller";
 
 @Module({
-  imports: [AuditModule, AuthModule, CampaignsModule, OrdersModule, PaymentsModule],
+  imports: [AuditModule, AuthModule, CampaignsModule, OrdersModule, PaymentsModule, PublicAuditModule],
   controllers: [EventDrawController],
   providers: [
     { provide: EVENT_DRAW_REPOSITORY, useClass: PrismaEventDrawRepository },
@@ -26,7 +32,11 @@ import { EventDrawController } from "./presentation/event-draw.controller";
     // `@UseGuards()`. Mismo ajuste ya documentado en `PaymentsModule`
     // (Módulo 4); su dependencia (STEP_UP_TOKEN_REPOSITORY) sí se resuelve
     // normalmente a través del import directo de `AuthModule` arriba.
+    { provide: EVENT_FREEZE_REPOSITORY, useClass: PrismaEventFreezeRepository },
     StepUpGuard,
+    EventFreezeScheduler,
+    FreezeEventUseCase,
+    RunEventDrawAbUseCase,
     EventDrawScheduler,
     FinalizeEventDrawUseCase,
     RunEventDrawUseCase,

@@ -15,7 +15,7 @@ const matchingReport = {
 const matchingEvent = {
   id: "event-1", campaignId: "campaign-1", campaignName: "Campaña X", eventName: "Evento X",
   eventDate: new Date(), salesCutoffMinutes: 0, selectionMethod: "BLOCKCHAIN" as const,
-  currency: "USDT_BEP20", numberPrice: 1, digitCount: 2,
+  currency: "USDT_BEP20", numberPrice: 1, digitCount: 2, drawRuleVersion: 1,
 };
 
 function makeDeps() {

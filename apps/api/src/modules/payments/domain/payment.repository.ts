@@ -34,7 +34,11 @@ export interface PaymentPersistedDecision {
   rejectionReason?: string;
 }
 
-export type RecordPaymentSubmissionResult = { status: "recorded" } | { status: "duplicate-hash" };
+export type RecordPaymentSubmissionResult =
+  | { status: "recorded" }
+  | { status: "duplicate-hash" }
+  // La orden ya no admite pagos (p. ej. quedó EXCLUIDA_DEVOLUCION en el congelamiento).
+  | { status: "order-not-submittable" };
 
 export interface PaymentReviewQueue {
   requiresReview: PaymentReviewRow[];
@@ -54,8 +58,9 @@ export interface PaymentStatusView {
 export interface PaymentRepository {
   incrementSubmissionAttempts(orderId: string): Promise<number>;
   recordPaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult>;
-  finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<void>;
-  reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<void>;
+  // false = la orden ya no estaba en un estado que admita la decisión (p. ej. EXCLUIDA_DEVOLUCION): no se tocó.
+  finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<boolean>;
+  reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<boolean>;
   listReviewQueue(now: Date): Promise<PaymentReviewQueue>;
   listRefundQueue(): Promise<RefundQueueRow[]>;
   getPaymentStatus(orderId: string): Promise<PaymentStatusView>;

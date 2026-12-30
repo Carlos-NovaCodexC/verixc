@@ -18,7 +18,13 @@ export type LatestFinalizedBlockLookup =
   | { available: true; blockNumber: bigint; blockHash: string }
   | { available: false };
 
+export type BlockLookup =
+  | { available: true; blockNumber: number; blockHash: string; timestamp: number }
+  | { available: false };
+
 export interface BscProviderClient {
+  /** Bloque por número (hash y timestamp en segundos); available:false si el nodo no lo tiene. */
+  getBlock(blockNumber: number): Promise<BlockLookup>;
   getTransfer(txHash: string, criteria: ExpectedTransferCriteria): Promise<RawTransferLookup>;
   getLatestFinalizedBlock(): Promise<LatestFinalizedBlockLookup>;
 }
@@ -89,6 +95,12 @@ export class EthersBscProviderClient implements BscProviderClient {
     const block = await this.provider.getBlock("finalized");
     if (!block) return { available: false };
     return { available: true, blockNumber: BigInt(block.number), blockHash: block.hash! };
+  }
+
+  async getBlock(blockNumber: number): Promise<BlockLookup> {
+    const block = await this.provider.getBlock(blockNumber);
+    if (!block || !block.hash) return { available: false };
+    return { available: true, blockNumber: block.number, blockHash: block.hash, timestamp: block.timestamp };
   }
 
   private async getDecimals(contractAddress: string): Promise<number> {

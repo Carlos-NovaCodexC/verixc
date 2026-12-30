@@ -16,6 +16,12 @@ export interface FinalizeEventDrawInput {
   screenshotUrl?: string | null;
   eventDeclaredLotteryName?: string | null;
   enteredByUserId?: string;
+  // Regla A+B
+  winnerIndex?: number;
+  soldNumbersCount?: number;
+  blockTimestamp?: Date;
+  blockFinalized?: boolean;
+  crossChecked?: boolean;
   actorUserId: string | null;
   ip: string | null;
   userAgent: string | null;
@@ -45,6 +51,11 @@ export class FinalizeEventDrawUseCase {
       screenshotUrl: input.screenshotUrl ?? null,
       enteredByUserId: input.enteredByUserId ?? null,
       winnerOrderIds,
+      winnerIndex: input.winnerIndex ?? null,
+      soldNumbersCount: input.soldNumbersCount ?? null,
+      blockTimestamp: input.blockTimestamp ?? null,
+      blockFinalized: input.blockFinalized ?? null,
+      crossChecked: input.crossChecked ?? null,
     });
 
     await this.eventRepository.update(input.eventId, { status: "FINALIZADA" });
@@ -70,6 +81,10 @@ export class FinalizeEventDrawUseCase {
           : null,
         winnerOrderIds,
         winnersCount: winnerOrderIds.length,
+        winnerIndex: input.winnerIndex ?? null,
+        soldNumbersCount: input.soldNumbersCount ?? null,
+        blockTimestamp: input.blockTimestamp ? input.blockTimestamp.toISOString() : null,
+        crossChecked: input.crossChecked ?? null,
       },
     });
 

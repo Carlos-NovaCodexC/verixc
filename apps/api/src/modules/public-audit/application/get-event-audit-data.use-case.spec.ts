@@ -16,7 +16,7 @@ function makeDeps() {
     countApprovedParticipantsLive: jest.fn().mockResolvedValue(5),
     findDrawResult: jest.fn().mockResolvedValue(null),
     findWinner: jest.fn().mockResolvedValue(null),
-    findPrizeDelivery: jest.fn(),
+    findPrizeDelivery: jest.fn(), findFreeze: jest.fn().mockResolvedValue(null),
     listReceivingWallets: jest.fn().mockResolvedValue([]),
   } as unknown as jest.Mocked<PublicAuditDataRepository>;
   const drawAttemptHistoryRepository = {
@@ -47,6 +47,7 @@ describe("GetEventAuditDataUseCase", () => {
       eventId: "event-1", campaignId: "campaign-1", campaignName: "Campaña X", eventName: "Evento X",
       eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN",
       liveApprovedParticipantCount: 5, pdfReportStatus: "pendiente_cierre_ventas", pdfReport: null,
+      drawRuleVersion: 1, timeline: null, freeze: null, recalculationSteps: null,
       wallets: [], draw: null, attemptHistory: [], winner: null,
     });
   });
@@ -76,6 +77,7 @@ describe("GetEventAuditDataUseCase", () => {
     deps.publicAuditDataRepository.findDrawResult.mockResolvedValue({
       method: "BLOCKCHAIN", status: "COMPLETADO", winningNumber: "07", blockNumber: "123456", blockHash: "0xabc",
       sha256Hash: "deadbeef", lotteryName: null, officialUrl: null, screenshotUrl: null,
+      winnerIndex: null, soldNumbersCount: null, blockTimestamp: null, blockFinalized: null, crossChecked: null,
     });
     deps.publicAuditDataRepository.findWinner.mockResolvedValue({
       eventDrawWinnerId: "winner-1", publicName: "Ana Pérez", numbers: [7], quantity: 1,
@@ -99,5 +101,40 @@ describe("GetEventAuditDataUseCase", () => {
     });
     // Nunca se expone contacto del ganador.
     expect(JSON.stringify(result.winner)).not.toContain("whatsapp");
+  });
+
+  it("evento con regla A+B: expone línea de tiempo, congelamiento, evidencia del bloque y pasos para recalcular", async () => {
+    const deps = makeDeps();
+    deps.publicAuditDataRepository.findEventForAudit.mockResolvedValue({ ...baseEventForAudit, drawRuleVersion: 2 });
+    deps.publicAuditDataRepository.findFreeze.mockResolvedValue({
+      frozenAt: new Date("2026-12-01T19:50:01.000Z"), freezeAt: new Date("2026-12-01T19:50:00.000Z"), closeAt: new Date("2026-12-01T18:00:00.000Z"),
+      numbers: [3, 9, 41], numbersSha256: "ab".repeat(32), approvedOrdersCount: 3, excludedOrdersCount: 1, lateFreeze: false,
+    });
+    deps.publicAuditDataRepository.findDrawResult.mockResolvedValue({
+      method: "BLOCKCHAIN", status: "COMPLETADO", winningNumber: "09", blockNumber: "99", blockHash: "0xabc", sha256Hash: "dead",
+      lotteryName: null, officialUrl: null, screenshotUrl: null, winnerIndex: 1, soldNumbersCount: 3,
+      blockTimestamp: new Date("2026-12-01T20:00:02.000Z"), blockFinalized: true, crossChecked: true,
+    });
+    const useCase = new GetEventAuditDataUseCase(deps.publicAuditDataRepository, deps.drawAttemptHistoryRepository, deps.getOrGenerateReport as unknown as GetOrGenerateEventAuditReportUseCase);
+
+    const result = await useCase.execute("event-1");
+
+    expect(result.drawRuleVersion).toBe(2);
+    expect(result.timeline).toEqual({ closeAt: "2026-12-01T18:00:00.000Z", freezeAt: "2026-12-01T19:50:00.000Z", drawAt: "2026-12-01T20:00:00.000Z" });
+    expect(result.freeze).toEqual(expect.objectContaining({ numbersCount: 3, numbers: [3, 9, 41], excludedOrdersCount: 1, lateFreeze: false }));
+    expect(result.draw).toEqual(expect.objectContaining({
+      winnerIndex: 1, soldNumbersCount: 3, blockFinalized: true, crossChecked: true, blockTimestamp: "2026-12-01T20:00:02.000Z",
+      formulaDescription: expect.stringContaining("mod N"),
+    }));
+    expect(result.recalculationSteps).toHaveLength(4);
+  });
+
+  it("evento con regla original: sin línea de tiempo ni congelamiento", async () => {
+    const deps = makeDeps();
+    const useCase = new GetEventAuditDataUseCase(deps.publicAuditDataRepository, deps.drawAttemptHistoryRepository, deps.getOrGenerateReport as unknown as GetOrGenerateEventAuditReportUseCase);
+    const result = await useCase.execute("event-1");
+    expect(result.drawRuleVersion).toBe(1);
+    expect(result.timeline).toBeNull();
+    expect(result.freeze).toBeNull();
   });
 });

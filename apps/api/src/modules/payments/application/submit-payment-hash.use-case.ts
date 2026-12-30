@@ -67,6 +67,10 @@ export class SubmitPaymentHashUseCase {
       return { orderStatus: "RECHAZADA", outcome: "rechazado", reason: "hash-duplicado" };
     }
 
+    if (submission.status === "order-not-submittable") {
+      throw new ConflictException("esta orden ya no admite pagos (el evento cerró o la orden fue excluida)");
+    }
+
     const event = await this.eventRepository.findById(order.eventId);
     if (!event?.receivingWalletAddress) {
       throw new ConflictException("el evento no tiene wallet receptora configurada");
@@ -99,7 +103,15 @@ export class SubmitPaymentHashUseCase {
     if (decision.outcome === "rechazado" || decision.outcome === "requiere-revision") {
       persisted.rejectionReason = decision.reason;
     }
-    await this.paymentRepository.finalizePaymentDecision(order.id, persisted);
+    const applied = await this.paymentRepository.finalizePaymentDecision(order.id, persisted);
+    if (!applied) {
+      // El congelamiento excluyó la orden mientras se validaba el pago en la cadena.
+      await this.recordAuditEvent.execute({
+        actorUserId: null, action: "PAYMENT_DECISION_DISCARDED", entityType: "Order", entityId: order.id,
+        ip: input.ip, userAgent: input.userAgent, metadata: { outcome: decision.outcome },
+      });
+      throw new ConflictException("esta orden ya no admite pagos (el evento cerró o la orden fue excluida)");
+    }
 
     const reason = "reason" in decision ? decision.reason : decision.note;
     await this.recordAuditEvent.execute({

@@ -18,5 +18,7 @@ export interface EventDrawRepository {
   // diferencia de BLOCKCHAIN (claimAttempt), aquí no hay scheduler que la
   // reclame antes; el propio caso de uso manual la crea en su primer uso.
   // Idempotente (upsert por eventId, que es @unique).
+  // Evento sin ventas cancelado: la fila de intento ya no tiene sentido (solo si no se completó).
+  deleteIfNotCompleted(eventId: string): Promise<void>;
   ensureExistsForManualEntry(eventId: string): Promise<void>;
 }

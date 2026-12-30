@@ -115,6 +115,19 @@ describe("ReserveOrderUseCase", () => {
     expect(result.id).toBe("order-1");
   });
 
+  it("la reserva vence como máximo al cierre de ventas, aunque falten menos de 15 min para cerrar", async () => {
+    const deps = makeDeps();
+    const closeAt = Date.now() + 5 * 60_000;
+    deps.eventRepository.findById.mockResolvedValue({
+      ...baseEvent, salesCutoffMinutes: 120, eventDate: new Date(closeAt + 120 * 60_000),
+    });
+    const useCase = new ReserveOrderUseCase(
+      deps.orderRepository, deps.eventRepository, deps.campaignRepository, deps.turnstileVerification, deps.recordAuditEvent,
+    );
+    await useCase.execute(validInput);
+    expect(deps.orderRepository.reserveOrder.mock.calls[0][0].expiresAt.getTime()).toBe(closeAt);
+  });
+
   it("lanza BadRequestException si el CAPTCHA es inválido, sin reservar nada", async () => {
     const deps = makeDeps();
     (deps.turnstileVerification.verify as jest.Mock).mockResolvedValue(false);

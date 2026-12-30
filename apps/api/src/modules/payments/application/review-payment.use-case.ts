@@ -33,7 +33,8 @@ export class ReviewPaymentUseCase {
       throw new BadRequestException("se requiere un motivo para rechazar manualmente un pago");
     }
 
-    await this.paymentRepository.reviewPayment(input.orderId, input.decision, input.note);
+    const applied = await this.paymentRepository.reviewPayment(input.orderId, input.decision, input.note);
+    if (!applied) throw new ConflictException("la orden cambió de estado y ya no admite revisión manual");
 
     await this.recordAuditEvent.execute({
       actorUserId: input.actorUserId,

@@ -13,6 +13,15 @@ export interface AuditPdfData {
   currency: string;
   numberPrice: number;
   participants: AuditPdfParticipant[];
+  // Regla A+B: lista congelada comprometida antes del sorteo.
+  frozen?: {
+    numbers: number[];
+    numbersSha256: string;
+    digitCount: number;
+    closeAt: Date;
+    freezeAt: Date;
+    excludedOrdersCount: number;
+  };
 }
 
 export function generateAuditPdf(data: AuditPdfData): Promise<Buffer> {
@@ -36,6 +45,25 @@ export function generateAuditPdf(data: AuditPdfData): Promise<Buffer> {
     data.participants.forEach((p) => {
       doc.fontSize(10).text(`${p.publicName} — números: ${p.numbers.join(", ")}`);
     });
+
+    if (data.frozen) {
+      const f = data.frozen;
+      doc.moveDown();
+      doc.fontSize(12).text("Regla del sorteo (A + B)", { underline: true });
+      doc.fontSize(9).text(
+        "Bloque: el primero de BNB Smart Chain (número más bajo) con timestamp >= la hora del sorteo, usado solo cuando está finalizado. " +
+        "Ganador: posición SHA256(hashDelBloque + eventId) mod N en la lista congelada de N números vendidos, ordenada de menor a mayor (base 0).",
+      );
+      doc.moveDown(0.5);
+      doc.fontSize(12).text("Lista congelada", { underline: true });
+      doc.fontSize(9).text(`Cierre de compras: ${f.closeAt.toISOString()}`);
+      doc.text(`Congelamiento: ${f.freezeAt.toISOString()}`);
+      doc.text(`N (números vendidos): ${f.numbers.length}`);
+      doc.text(`Órdenes excluidas (a devolución): ${f.excludedOrdersCount}`);
+      doc.text(`SHA256 de la lista ("n1,n2,..."): ${f.numbersSha256}`);
+      doc.font("Courier").text(f.numbers.map((n) => String(n).padStart(f.digitCount, "0")).join(", "));
+      doc.font("Helvetica");
+    }
 
     doc.moveDown();
     doc.fontSize(9).text(`Generado el ${new Date().toLocaleString("es")} — ${data.participants.length} participante(s).`);

@@ -2,7 +2,7 @@ import { ConflictException, Inject, Injectable, NotFoundException } from "@nestj
 import { RecordAuditEventUseCase } from "../../audit/application/record-audit-event.use-case";
 import { ORDER_REPOSITORY, OrderRepository } from "../../orders/domain/order.repository";
 import {
-  Event, findChangedLockedFields, PrizeCurrency, SelectionMethod, validateDigitCount, validateMaxBuyersPerNumber,
+  Event, findChangedLockedFields, PrizeCurrency, SelectionMethod, validateDigitCount, validateMaxBuyersPerNumber, validateSalesCutoffMinutes,
 } from "../domain/event";
 import { EVENT_REPOSITORY, EventRepository } from "../domain/event.repository";
 
@@ -47,6 +47,7 @@ export class UpdateEventUseCase {
 
     validateDigitCount(input.digitCount);
     validateMaxBuyersPerNumber(input.maxBuyersPerNumber);
+    if (existing.drawRuleVersion >= 2) validateSalesCutoffMinutes(input.salesCutoffMinutes);
 
     const updated = await this.eventRepository.update(eventId, input);
 

@@ -9,6 +9,7 @@ export interface EventForAudit {
   currency: string;
   numberPrice: number;
   digitCount: number;
+  drawRuleVersion: number;
 }
 
 export interface AuditParticipant {
@@ -26,6 +27,23 @@ export interface DrawResultForAudit {
   lotteryName: string | null;
   officialUrl: string | null;
   screenshotUrl: string | null;
+  // Regla A+B: datos para recalcular el resultado a mano (null en sorteos anteriores).
+  winnerIndex: number | null;
+  soldNumbersCount: number | null;
+  blockTimestamp: Date | null;
+  blockFinalized: boolean | null;
+  crossChecked: boolean | null;
+}
+
+export interface FreezeForAudit {
+  frozenAt: Date;
+  freezeAt: Date;
+  closeAt: Date;
+  numbers: number[];
+  numbersSha256: string;
+  approvedOrdersCount: number;
+  excludedOrdersCount: number;
+  lateFreeze: boolean;
 }
 
 export interface WinnerForAudit {
