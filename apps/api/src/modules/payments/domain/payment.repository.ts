@@ -23,6 +23,11 @@ export interface RefundQueueRow extends PaymentReviewRow {
   eventName: string;
 }
 
+export type ApproveReviewedPaymentResult =
+  | { status: "approved" }
+  | { status: "not-reviewable" }
+  | { status: "numbers-taken"; numbers: number[] };
+
 export interface PaymentPersistedDecision {
   status: "APROBADA" | "RECHAZADA" | "REQUIERE_REVISION";
   paymentAmountReceived?: string; // string decimal (evita precisión perdida al pasar por number)
@@ -67,6 +72,12 @@ export interface PaymentRepository {
   /** Como recordPaymentSubmission pero para una orden EXPIRADA; solo si el evento sigue activo y NO está congelado. */
   recordLatePaymentSubmission(orderId: string, txHash: string): Promise<RecordPaymentSubmissionResult>;
   finalizePaymentDecision(orderId: string, decision: PaymentPersistedDecision): Promise<boolean>;
+  /**
+   * Aprobación manual: en una sola transacción comprueba que TODOS los números de la orden sigan disponibles
+   * (p. ej. un pago tardío de una reserva vencida cuyos números ya tomó otra persona). Si alguno ya no lo está,
+   * no aprueba y deja la orden en EXCLUIDA_DEVOLUCION (cola de devoluciones).
+   */
+  approveReviewedPayment(orderId: string, note: string | null): Promise<ApproveReviewedPaymentResult>;
   reviewPayment(orderId: string, status: "APROBADA" | "RECHAZADA", note: string | null): Promise<boolean>;
   listReviewQueue(now: Date): Promise<PaymentReviewQueue>;
   listRefundQueue(): Promise<RefundQueueRow[]>;

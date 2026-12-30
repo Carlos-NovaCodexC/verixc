@@ -88,6 +88,42 @@ describe("PrismaPaymentRepository (integración)", () => {
     await prisma.order.delete({ where: { id: order.id } });
   });
 
+  describe("approveReviewedPayment: números tomados (QA E5)", () => {
+    async function orderWithNumber(status: string, number: number, expiresAt = new Date(Date.now() + 15 * 60_000)) {
+      return prisma.order.create({
+        data: {
+          eventId, publicName: "A", whatsapp: "+1", quantity: 1, unitPrice: 2, totalValue: 2, currency: "USDT_BEP20", status: status as never, expiresAt,
+          numbers: { create: [{ eventId, number }] },
+        },
+      });
+    }
+
+    it("aprueba cuando el número sigue libre (maxBuyersPerNumber lo permite)", async () => {
+      const order = await orderWithNumber("REQUIERE_REVISION", 71);
+      expect(await repository.approveReviewedPayment(order.id, "ok")).toEqual({ status: "approved" });
+      const row = await prisma.order.findUniqueOrThrow({ where: { id: order.id } });
+      expect(row.status).toBe("APROBADA");
+      expect(row.approvedAt).not.toBeNull();
+    });
+
+    it("si el número ya lo tomaron otras personas hasta el máximo: no aprueba y pasa a EXCLUIDA_DEVOLUCION con nota", async () => {
+      await prisma.event.update({ where: { id: eventId }, data: { maxBuyersPerNumber: 1 } });
+      const late = await orderWithNumber("REQUIERE_REVISION", 72);
+      await orderWithNumber("APROBADA", 72);
+      const result = await repository.approveReviewedPayment(late.id, null);
+      expect(result).toEqual({ status: "numbers-taken", numbers: [72] });
+      const row = await prisma.order.findUniqueOrThrow({ where: { id: late.id } });
+      expect(row.status).toBe("EXCLUIDA_DEVOLUCION");
+      expect(row.staffReviewNote).toMatch(/72/);
+      await prisma.event.update({ where: { id: eventId }, data: { maxBuyersPerNumber: 5 } });
+    });
+
+    it("una orden que ya no es revisable devuelve not-reviewable", async () => {
+      const order = await orderWithNumber("APROBADA", 73);
+      expect(await repository.approveReviewedPayment(order.id, null)).toEqual({ status: "not-reviewable" });
+    });
+  });
+
   it("recordPaymentSubmission devuelve duplicate-hash si el hash ya fue usado por OTRA orden", async () => {
     const orderA = await createOrder();
     const orderB = await createOrder();
