@@ -46,6 +46,7 @@ export interface PublicAuditEventData {
     blockTimestamp: string | null;
     blockFinalized: boolean | null;
     crossChecked: boolean | null;
+    crossCheckWarning: string | null;
     lotteryName: string | null;
     officialUrl: string | null;
     screenshotUrl: string | null;
@@ -123,6 +124,9 @@ export class GetEventAuditDataUseCase {
             winnerIndex: drawResult.winnerIndex ?? null, soldNumbersCount: drawResult.soldNumbersCount ?? null,
             blockTimestamp: drawResult.blockTimestamp ? drawResult.blockTimestamp.toISOString() : null,
             blockFinalized: drawResult.blockFinalized ?? null, crossChecked: drawResult.crossChecked ?? null,
+            crossCheckWarning: isAb && drawResult.status === "COMPLETADO" && drawResult.crossChecked === false
+              ? "Este sorteo se calculó con un solo proveedor RPC: no hubo verificación cruzada Ankr/Chainstack. Verifica el bloque tú mismo en BscScan."
+              : null,
             lotteryName: drawResult.lotteryName,
             officialUrl: drawResult.officialUrl, screenshotUrl: drawResult.screenshotUrl,
           }

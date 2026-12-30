@@ -68,8 +68,11 @@ export function generateAuditPdf(data: AuditPdfData): Promise<Buffer> {
     doc.moveDown();
     doc.fontSize(9).text(`Generado el ${new Date().toLocaleString("es")} — ${data.participants.length} participante(s).`);
     doc.text(
-      "Incluye órdenes creadas antes del cierre de ventas de este evento y aprobadas, " +
-      "independientemente de cuándo se validó el pago.",
+      data.frozen
+        ? "Incluye únicamente las órdenes ya aprobadas al momento del congelamiento (10 min antes del sorteo). " +
+          "Las órdenes con pago aún sin aprobar a ese momento quedaron excluidas y se devuelven."
+        : "Incluye órdenes creadas antes del cierre de ventas de este evento y aprobadas, " +
+          "independientemente de cuándo se validó el pago.",
     );
 
     doc.end();

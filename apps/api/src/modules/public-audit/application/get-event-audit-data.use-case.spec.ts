@@ -137,4 +137,18 @@ describe("GetEventAuditDataUseCase", () => {
     expect(result.timeline).toBeNull();
     expect(result.freeze).toBeNull();
   });
+
+  it("avisa claramente cuando el sorteo A+B salió sin verificación cruzada", async () => {
+    const deps = makeDeps();
+    deps.publicAuditDataRepository.findEventForAudit.mockResolvedValue({ ...baseEventForAudit, drawRuleVersion: 2 });
+    deps.publicAuditDataRepository.findDrawResult.mockResolvedValue({
+      method: "BLOCKCHAIN", status: "COMPLETADO", winningNumber: "09", blockNumber: "99", blockHash: "0xabc", sha256Hash: "dead",
+      lotteryName: null, officialUrl: null, screenshotUrl: null, winnerIndex: 1, soldNumbersCount: 3,
+      blockTimestamp: new Date(), blockFinalized: true, crossChecked: false,
+    });
+    const useCase = new GetEventAuditDataUseCase(deps.publicAuditDataRepository, deps.drawAttemptHistoryRepository, deps.getOrGenerateReport as unknown as GetOrGenerateEventAuditReportUseCase);
+    const result = await useCase.execute("event-1");
+    expect(result.draw?.crossChecked).toBe(false);
+    expect(result.draw?.crossCheckWarning).toContain("no hubo verificación cruzada");
+  });
 });

@@ -25,6 +25,7 @@ interface PublicAuditEventData {
     method: "BLOCKCHAIN" | "LOTTERY"; status: string; winningNumber: string | null; blockNumber: string | null;
     blockHash: string | null; sha256Hash: string | null; formulaDescription: string;
     lotteryName: string | null; officialUrl: string | null; screenshotUrl: string | null;
+    crossCheckWarning?: string | null;
   } | null;
   attemptHistory: { action: string; createdAt: string; detail: Record<string, unknown> }[];
   winner: {
@@ -125,6 +126,9 @@ export function EventAuditScreen() {
                 {copy.publicAudit.blockLabel}: <span className="font-mono">{data.draw.blockNumber}</span>{" "}
                 (<span className="font-mono">{data.draw.blockHash}</span>)
               </p>
+            )}
+            {data.draw.crossCheckWarning && (
+              <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-warning">{data.draw.crossCheckWarning}</p>
             )}
             {data.draw.winningNumber && (
               <p>{copy.publicAudit.resultLabel}: <span className="font-mono text-base text-text-primary">{data.draw.winningNumber}</span></p>
