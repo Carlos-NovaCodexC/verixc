@@ -12,6 +12,8 @@ import { Label } from "../../shared/components/ui/label";
 import { copy } from "../../shared/copy";
 import { ReservationRing } from "./ReservationRing";
 import { metaMaskLink, trustWalletLink } from "./wallet-links";
+import { PostponedNotice } from "../postponement/PostponedNotice";
+import { usePublicPostponements } from "../postponement/postponements";
 import { PublicShell } from "./PublicShell";
 
 const STATUS_BADGE_VARIANT: Record<OrderStatus, "success" | "warning" | "danger" | "neutral"> = {
@@ -48,6 +50,7 @@ type OrderStatus =
 
 interface OrderDetail {
   id: string;
+  eventId: string;
   publicName: string;
   quantity: number;
   totalValue: number;
@@ -103,6 +106,14 @@ export function OrderConfirmationScreen() {
     queryFn: () => apiFetch<OrderDetail>(`/orders/${accessToken}`),
     // Mientras se espera el pago se consulta más seguido: el vigilante lo aprueba solo en cuanto la red lo confirma.
     refetchInterval: (query) => (query.state.data && WAITING_STATUSES.includes(query.state.data.status) ? 5_000 : 15_000),
+  });
+  const postponementsQuery = usePublicPostponements(orderQuery.data?.eventId);
+  const refundMutation = useMutation({
+    mutationFn: () => apiFetch(`/public/orders/${accessToken}/request-refund`, { method: "POST" }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ["orders", accessToken] });
+      void queryClient.invalidateQueries({ queryKey: ["orders", accessToken, "payment"] });
+    },
   });
   const paymentStatusQuery = useQuery({
     queryKey: ["orders", accessToken, "payment"],
@@ -247,6 +258,24 @@ export function OrderConfirmationScreen() {
           {linkSaved ? copy.payments.orderLinkSaved : copy.payments.saveOrderLink}
         </Button>
       </div>
+
+      {order.status === "APROBADA" && (postponementsQuery.data?.length ?? 0) > 0 && (
+        <div className="mb-4 max-w-lg space-y-2">
+          <PostponedNotice postponements={postponementsQuery.data} />
+          <p className="text-sm text-text-secondary">{copy.postponement.refundExplain}</p>
+          <Button
+            type="button" variant="secondary" size="sm" disabled={refundMutation.isPending}
+            onClick={() => { if (window.confirm(copy.postponement.refundConfirm)) refundMutation.mutate(); }}
+          >
+            {copy.postponement.refundButton}
+          </Button>
+          {refundMutation.error && (
+            <p role="alert" className="text-sm text-danger">
+              {refundMutation.error instanceof ApiError && refundMutation.error.message ? refundMutation.error.message : copy.postponement.genericError}
+            </p>
+          )}
+        </div>
+      )}
 
       {excessAmount && (
         <p className="mb-4 flex items-start gap-2 rounded bg-surface-secondary p-3 text-sm text-warning">

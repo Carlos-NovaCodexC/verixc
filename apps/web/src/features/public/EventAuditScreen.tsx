@@ -9,6 +9,7 @@ import { ChainValue } from "../../shared/components/ChainValue";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { Label } from "../../shared/components/ui/label";
 import { copy } from "../../shared/copy";
+import { formatPostponementDate } from "../postponement/postponements";
 import { PublicShell } from "./PublicShell";
 
 interface PublicAuditEventData {
@@ -21,6 +22,7 @@ interface PublicAuditEventData {
   liveApprovedParticipantCount: number;
   pdfReportStatus: "pendiente_cierre_ventas" | "disponible";
   pdfReport: { pdfUrl: string; pdfSha256: string; generatedAt: string; participantCount: number } | null;
+  postponements?: { previousDate: string; newDate: string; reason: string; postponedAt: string }[];
   wallets: { address: string; label: string | null; isActive: boolean; createdAt: string; deactivatedAt: string | null }[];
   draw: {
     method: "BLOCKCHAIN" | "LOTTERY"; status: string; winningNumber: string | null; blockNumber: string | null;
@@ -92,6 +94,21 @@ export function EventAuditScreen() {
           ? copy.publicAudit.officialParticipantsLabel(data.pdfReport.participantCount)
           : copy.publicAudit.liveParticipantsLabel(data.liveApprovedParticipantCount)}
       </p>
+
+      {data.postponements && data.postponements.length > 0 && (
+        <section className="mb-6" aria-label={copy.postponement.auditTitle}>
+          <h2 className="mb-2 text-sm font-semibold text-warning">{copy.postponement.auditTitle}</h2>
+          <ul className="space-y-2 text-sm">
+            {data.postponements.map((p) => (
+              <li key={p.postponedAt} className="rounded-xl border border-warning/30 bg-warning/5 p-3">
+                <p className="text-text-primary">{copy.postponement.noticeDates(formatPostponementDate(p.previousDate), formatPostponementDate(p.newDate))}</p>
+                <p className="text-text-secondary">{copy.postponement.reasonLabel}: {p.reason}</p>
+                <p className="text-xs text-text-secondary">{copy.postponement.registeredAt(formatPostponementDate(p.postponedAt))}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {data.pdfReport && (
         <Card className="mb-6">
