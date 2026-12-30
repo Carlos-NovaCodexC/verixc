@@ -1,4 +1,11 @@
 export const copy = {
+  chain: {
+    copy: "Copiar",
+    copied: "Copiado",
+    viewOnBscScan: "Ver en BscScan",
+    verifiedSeal: "Verificado en blockchain",
+    notVerifiedNote: "Entrega registrada antes de la verificación automática en blockchain.",
+  },
   common: {
     loading: "Cargando…",
     brand: "VERIXC",
@@ -312,6 +319,8 @@ export const copy = {
     attemptHistoryTitle: "Historial de intentos",
     winnerTitle: "Ganador",
     deliveredSummary: (wallet: string, txHash: string) => `Entregado a ${wallet} — tx: ${txHash}`,
+    deliveredWalletLabel: "Entregado a:",
+    deliveredTxLabel: "Transacción:",
     deliveryPendingNote: "La entrega del premio todavía no se registró.",
     verifyTitle: "Verificar un PDF",
     verifyFileLabel: "Archivo PDF",

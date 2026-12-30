@@ -57,6 +57,9 @@ export interface PrizeDeliveryForAudit {
   destinationWallet: string;
   deliveryTxHash: string;
   deliveredAt: Date;
+  verifiedOnChain: boolean;
+  verifiedBlockNumber: string | null;
+  verifiedAmount: string | null;
 }
 
 export interface ReceivingWalletForAudit {

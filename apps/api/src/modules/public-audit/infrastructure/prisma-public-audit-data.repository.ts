@@ -87,7 +87,12 @@ export class PrismaPublicAuditDataRepository implements PublicAuditDataRepositor
   async findPrizeDelivery(eventDrawWinnerId: string): Promise<PrizeDeliveryForAudit | null> {
     const delivery = await this.prisma.prizeDelivery.findUnique({ where: { eventDrawWinnerId } });
     if (!delivery) return null;
-    return { destinationWallet: delivery.destinationWallet, deliveryTxHash: delivery.deliveryTxHash, deliveredAt: delivery.deliveredAt };
+    return {
+      destinationWallet: delivery.destinationWallet, deliveryTxHash: delivery.deliveryTxHash, deliveredAt: delivery.deliveredAt,
+      verifiedOnChain: delivery.verifiedOnChain,
+      verifiedBlockNumber: delivery.verifiedBlockNumber !== null ? delivery.verifiedBlockNumber.toString() : null,
+      verifiedAmount: delivery.verifiedAmount !== null ? delivery.verifiedAmount.toString() : null,
+    };
   }
 
   async listReceivingWallets(eventId: string): Promise<ReceivingWalletForAudit[]> {

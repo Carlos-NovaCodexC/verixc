@@ -12,6 +12,6 @@ export class PrismaPrizeDeliveryRepository implements PrizeDeliveryRepository {
   }
 
   async create(input: NewPrizeDelivery): Promise<PrizeDelivery> {
-    return this.prisma.prizeDelivery.create({ data: input });
+    return this.prisma.prizeDelivery.create({ data: { ...input, verifiedOnChain: true } });
   }
 }

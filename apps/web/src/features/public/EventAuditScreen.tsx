@@ -5,6 +5,7 @@ import { useParams } from "react-router-dom";
 import { API_URL, apiFetch } from "../../shared/api/http-client";
 import { Badge } from "../../shared/components/ui/badge";
 import { Button } from "../../shared/components/ui/button";
+import { ChainValue } from "../../shared/components/ChainValue";
 import { Card, CardContent, CardHeader, CardTitle } from "../../shared/components/ui/card";
 import { Label } from "../../shared/components/ui/label";
 import { copy } from "../../shared/copy";
@@ -30,7 +31,10 @@ interface PublicAuditEventData {
   attemptHistory: { action: string; createdAt: string; detail: Record<string, unknown> }[];
   winner: {
     publicName: string; numbers: number[]; quantity: number;
-    prizeDelivery: { destinationWallet: string; deliveryTxHash: string; deliveredAt: string } | null;
+    prizeDelivery: {
+      destinationWallet: string; deliveryTxHash: string; deliveredAt: string;
+      verifiedOnChain?: boolean; verifiedBlockNumber?: string | null; verifiedAmount?: string | null;
+    } | null;
   } | null;
 }
 
@@ -163,11 +167,23 @@ export function EventAuditScreen() {
           </CardHeader>
           <CardContent className="space-y-1 pt-0">
             <p className="text-sm text-text-primary"><span>{data.winner.publicName}</span> — {data.winner.numbers.join(", ")}</p>
-            <p className="text-xs text-text-secondary">
-              {data.winner.prizeDelivery
-                ? copy.publicAudit.deliveredSummary(data.winner.prizeDelivery.destinationWallet, data.winner.prizeDelivery.deliveryTxHash)
-                : copy.publicAudit.deliveryPendingNote}
-            </p>
+            {data.winner.prizeDelivery ? (
+              <div className="space-y-2 pt-2 text-xs text-text-secondary">
+                {data.winner.prizeDelivery.verifiedOnChain ? (
+                  <Badge variant="success" className="gap-1">
+                    <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                    {copy.chain.verifiedSeal}
+                    {data.winner.prizeDelivery.verifiedBlockNumber && ` · #${data.winner.prizeDelivery.verifiedBlockNumber}`}
+                  </Badge>
+                ) : (
+                  <p>{copy.chain.notVerifiedNote}</p>
+                )}
+                <div><span className="mr-2">{copy.publicAudit.deliveredWalletLabel}</span><ChainValue kind="address" value={data.winner.prizeDelivery.destinationWallet} /></div>
+                <div><span className="mr-2">{copy.publicAudit.deliveredTxLabel}</span><ChainValue kind="tx" value={data.winner.prizeDelivery.deliveryTxHash} /></div>
+              </div>
+            ) : (
+              <p className="text-xs text-text-secondary">{copy.publicAudit.deliveryPendingNote}</p>
+            )}
           </CardContent>
         </Card>
       )}

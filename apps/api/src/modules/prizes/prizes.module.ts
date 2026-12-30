@@ -3,6 +3,7 @@ import { AuditModule } from "../audit/audit.module";
 import { AuthModule } from "../auth/auth.module";
 import { StepUpGuard } from "../auth/presentation/step-up.guard";
 import { CampaignsModule } from "../campaigns/campaigns.module";
+import { PaymentsModule } from "../payments/payments.module";
 import { UsersModule } from "../users/users.module";
 import { EVENT_RECEIVING_WALLET_REPOSITORY } from "./domain/event-receiving-wallet.repository";
 import { PRIZE_DELIVERY_REPOSITORY } from "./domain/prize-delivery.repository";
@@ -20,7 +21,7 @@ import { EventReceivingWalletsController } from "./presentation/event-receiving-
 import { EventDrawWinnersController } from "./presentation/event-draw-winners.controller";
 
 @Module({
-  imports: [AuditModule, AuthModule, CampaignsModule, UsersModule],
+  imports: [AuditModule, AuthModule, CampaignsModule, PaymentsModule, UsersModule],
   controllers: [EventReceivingWalletsController, EventDrawWinnersController],
   providers: [
     { provide: EVENT_RECEIVING_WALLET_REPOSITORY, useClass: PrismaEventReceivingWalletRepository },
