@@ -18,6 +18,7 @@ function makeDeps() {
     findWinner: jest.fn().mockResolvedValue(null),
     findPrizeDelivery: jest.fn(), findFreeze: jest.fn().mockResolvedValue(null),
     listReceivingWallets: jest.fn().mockResolvedValue([]),
+    listPostponements: jest.fn().mockResolvedValue([]),
   } as unknown as jest.Mocked<PublicAuditDataRepository>;
   const drawAttemptHistoryRepository = {
     listByEvent: jest.fn().mockResolvedValue([]),
@@ -48,8 +49,20 @@ describe("GetEventAuditDataUseCase", () => {
       eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN",
       liveApprovedParticipantCount: 5, pdfReportStatus: "pendiente_cierre_ventas", pdfReport: null,
       drawRuleVersion: 1, timeline: null, freeze: null, recalculationSteps: null,
-      wallets: [], draw: null, attemptHistory: [], winner: null,
+      wallets: [], postponements: [], draw: null, attemptHistory: [], winner: null,
     });
+  });
+
+  it("publica los aplazamientos del sorteo con fecha anterior, nueva y motivo", async () => {
+    const deps = makeDeps();
+    deps.publicAuditDataRepository.listPostponements.mockResolvedValue([
+      { previousDate: new Date("2026-12-01T20:00:00Z"), newDate: new Date("2026-12-08T20:00:00Z"), reason: "No se vendieron todos los números", createdAt: new Date("2026-11-30T10:00:00Z") },
+    ]);
+    const useCase = new GetEventAuditDataUseCase(deps.publicAuditDataRepository, deps.drawAttemptHistoryRepository, deps.getOrGenerateReport as unknown as GetOrGenerateEventAuditReportUseCase);
+    const result = await useCase.execute("event-1");
+    expect(result.postponements).toEqual([
+      { previousDate: "2026-12-01T20:00:00.000Z", newDate: "2026-12-08T20:00:00.000Z", reason: "No se vendieron todos los números", postponedAt: "2026-11-30T10:00:00.000Z" },
+    ]);
   });
 
   it("incluye el reporte oficial del PDF cuando ya está disponible", async () => {

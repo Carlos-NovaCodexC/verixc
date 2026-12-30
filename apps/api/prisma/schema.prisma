@@ -150,6 +150,7 @@ model Event {
   receivingWallets EventReceivingWallet[]
   auditReport      EventAuditReport?
   freeze           EventFreeze?
+  postponements    EventPostponement[]
 
   @@index([campaignId])
   @@index([status])
@@ -389,4 +390,18 @@ model RpcUsage {
   capAlertedAt DateTime?
 
   @@id([month, provider])
+}
+
+// Aplazamientos del sorteo (solo se puede posponer, nunca adelantar). Registro público e inmutable.
+model EventPostponement {
+  id           String   @id @default(uuid())
+  eventId      String
+  event        Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  previousDate DateTime
+  newDate      DateTime
+  reason       String
+  actorUserId  String
+  createdAt    DateTime @default(now())
+
+  @@index([eventId, createdAt])
 }

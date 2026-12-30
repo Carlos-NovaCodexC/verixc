@@ -32,6 +32,7 @@ export interface PublicAuditEventData {
   recalculationSteps: string[] | null;
   pdfReportStatus: "pendiente_cierre_ventas" | "disponible";
   pdfReport: { pdfUrl: string; pdfSha256: string; generatedAt: string; participantCount: number } | null;
+  postponements: { previousDate: string; newDate: string; reason: string; postponedAt: string }[];
   wallets: { address: string; label: string | null; isActive: boolean; createdAt: string; deactivatedAt: string | null }[];
   draw: {
     method: "BLOCKCHAIN" | "LOTTERY";
@@ -76,7 +77,7 @@ export class GetEventAuditDataUseCase {
     if (!event) throw new NotFoundException("evento no encontrado");
 
     const isAb = event.drawRuleVersion >= 2;
-    const [reportResult, liveCount, drawResult, winner, wallets, attemptHistory, freeze] = await Promise.all([
+    const [reportResult, liveCount, drawResult, winner, wallets, attemptHistory, freeze, postponements] = await Promise.all([
       this.getOrGenerateReport.execute(eventId),
       this.publicAuditDataRepository.countApprovedParticipantsLive(eventId),
       this.publicAuditDataRepository.findDrawResult(eventId),
@@ -84,6 +85,7 @@ export class GetEventAuditDataUseCase {
       this.publicAuditDataRepository.listReceivingWallets(eventId),
       this.drawAttemptHistoryRepository.listByEvent(eventId),
       isAb ? this.publicAuditDataRepository.findFreeze(eventId) : Promise.resolve(null),
+      this.publicAuditDataRepository.listPostponements(eventId),
     ]);
 
     const prizeDelivery = winner ? await this.publicAuditDataRepository.findPrizeDelivery(winner.eventDrawWinnerId) : null;
@@ -107,6 +109,7 @@ export class GetEventAuditDataUseCase {
             excludedOrdersCount: freeze.excludedOrdersCount, lateFreeze: freeze.lateFreeze,
           }
         : null,
+      postponements: postponements.map((p) => ({ previousDate: p.previousDate.toISOString(), newDate: p.newDate.toISOString(), reason: p.reason, postponedAt: p.createdAt.toISOString() })),
       recalculationSteps: isAb && drawResult?.method === "BLOCKCHAIN" ? RECALCULATION_STEPS_AB : null,
       pdfReportStatus: reportResult.status,
       pdfReport: reportResult.status === "disponible"
