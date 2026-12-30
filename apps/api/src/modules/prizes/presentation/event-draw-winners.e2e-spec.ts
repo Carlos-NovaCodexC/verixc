@@ -235,4 +235,19 @@ describe("EventDrawWinnersController (e2e)", () => {
     expect(row.verifiedBlockNumber).toBe(1234n);
     expect(row.verifiedAmount?.toString()).toBe("120");
   });
+
+  it("hash ya usado en otra entrega responde 409", async () => {
+    const first = await createEventWithWinner();
+    const second = await createEventWithWinner();
+    const hash = "0x" + "f".repeat(64);
+    bscRpcMock.getConfirmedTransfer.mockResolvedValue(confirmedFor("0x1111111111111111111111111111111111111111", "100"));
+    const send = async (c: typeof first) => request(app.getHttpServer())
+      .post(`/campaigns/${c.campaign.id}/events/${c.event.id}/draw/winners/${c.winner.id}/delivery`)
+      .set("Authorization", `Bearer ${superAdminToken}`)
+      .send({ stepUpToken: await issueStepUpToken(), destinationWallet: "0x1111111111111111111111111111111111111111", deliveryTxHash: hash, deliveredAt: new Date().toISOString() });
+    expect((await send(first)).status).toBe(201);
+    const res = await send(second);
+    expect(res.status).toBe(409);
+    expect(res.body.message).toMatch(/ya se usó/);
+  });
 });

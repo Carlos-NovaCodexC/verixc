@@ -120,16 +120,16 @@ export function EventAuditScreen() {
 
       {data.draw && (
         <Card className="mb-6">
-          <CardContent className="space-y-1 pt-6 text-sm text-text-secondary">
+          <CardContent className="space-y-1 pt-6 text-sm text-text-secondary [overflow-wrap:anywhere]">
             <p className="flex items-start gap-2">
               <Blocks className="mt-0.5 h-4 w-4 shrink-0 text-brand-primary" aria-hidden="true" />
               <span>{copy.publicAudit.formulaLabel}: <span className="font-mono">{data.draw.formulaDescription}</span></span>
             </p>
             {data.draw.blockNumber && (
-              <p>
-                {copy.publicAudit.blockLabel}: <span className="font-mono">{data.draw.blockNumber}</span>{" "}
-                (<span className="font-mono">{data.draw.blockHash}</span>)
-              </p>
+              <div className="min-w-0 space-y-1">
+                <p>{copy.publicAudit.blockLabel}: <span className="font-mono">{data.draw.blockNumber}</span></p>
+                {data.draw.blockHash && <ChainValue kind="block" value={data.draw.blockHash} />}
+              </div>
             )}
             {data.draw.crossCheckWarning && (
               <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-warning">{data.draw.crossCheckWarning}</p>

@@ -30,6 +30,7 @@ function makeDeps() {
   const winnerListRepository = { findById: jest.fn().mockResolvedValue(baseWinnerRef), listByEvent: jest.fn() } as unknown as jest.Mocked<EventDrawWinnerListRepository>;
   const prizeDeliveryRepository = {
     findByEventDrawWinnerId: jest.fn().mockResolvedValue(null),
+    findByTxHash: jest.fn().mockResolvedValue(null),
     create: jest.fn().mockResolvedValue(baseDelivery),
   } as unknown as jest.Mocked<PrizeDeliveryRepository>;
   const recordAuditEvent = { execute: jest.fn() } as unknown as RecordAuditEventUseCase;
@@ -140,6 +141,14 @@ describe("RegisterPrizeDeliveryUseCase", () => {
       deps.bscRpcClient.getConfirmedTransfer.mockResolvedValue({ ...confirmedTransfer, amount: new Decimal("1") });
       await expect(build(deps).execute(baseInput)).rejects.toThrow();
       expect(deps.recordAuditEvent.execute).toHaveBeenCalledWith(expect.objectContaining({ action: "PRIZE_DELIVERY_VERIFICATION_FAILED" }));
+    });
+
+    it("hash ya usado en otra entrega responde 409 sin consultar la cadena", async () => {
+      const deps = makeDeps();
+      deps.prizeDeliveryRepository.findByTxHash.mockResolvedValue(baseDelivery);
+      await expect(build(deps).execute(baseInput)).rejects.toThrow(/ya se usó/);
+      expect(deps.bscRpcClient.getConfirmedTransfer).not.toHaveBeenCalled();
+      expect(deps.prizeDeliveryRepository.create).not.toHaveBeenCalled();
     });
 
     it("evento antiguo sin monto de premio: no deja registrar (409)", async () => {
