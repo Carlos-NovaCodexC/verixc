@@ -153,6 +153,22 @@ describe("EventFormScreen", () => {
     expect(screen.queryByLabelText(copy.events.newWalletAddressLabel)).not.toBeInTheDocument();
   });
 
+  it("en modo edición de un evento antiguo sin monto de premio, avisa que hay que completarlo", async () => {
+    (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
+      if (path === "/campaigns/c1/events/e1" && !options) {
+        return Promise.resolve({
+          id: "e1", campaignId: "c1", name: "Evento 1", prizeDescription: "100 USDT",
+          eventDate: "2026-12-01T20:00:00.000Z", selectionMethod: "BLOCKCHAIN", digitCount: 3,
+          numberPrice: 2, salesCutoffMinutes: 120, maxBuyersPerNumber: 5, receivingWalletAddress: null, lotteryName: null, prizeAmount: null, prizeCurrency: null,
+        });
+      }
+      return Promise.resolve([]);
+    });
+    renderScreen("/campaigns/c1/events/e1/edit");
+    expect(await screen.findByRole("alert")).toHaveTextContent(copy.events.prizeAmountMissingNotice);
+    expect(screen.getByLabelText(/monto a entregar/i)).toHaveValue("");
+  });
+
   it("en modo edición, muestra el historial de wallets y permite agregar una nueva vía step-up", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockImplementation((path: string, options?: RequestInit) => {
       if (path === "/campaigns/c1/events/e1" && !options) {

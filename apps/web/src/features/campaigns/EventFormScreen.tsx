@@ -271,6 +271,11 @@ export function EventFormScreen() {
             <option value={4}>4 dígitos (0000-9999)</option>
           </select>
         </div>
+        {isEditing && eventQuery.data && !eventQuery.data.prizeAmount && (
+          <p role="alert" className="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm text-warning">
+            {copy.events.prizeAmountMissingNotice}
+          </p>
+        )}
         <div>
           <Label htmlFor="prizeAmount">{copy.events.prizeAmountLabel}</Label>
           <Input

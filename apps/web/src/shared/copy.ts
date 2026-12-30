@@ -116,6 +116,7 @@ export const copy = {
     selectionMethodLabel: "Método de selección",
     digitCountLabel: "Cantidad de dígitos",
     prizeAmountLabel: "Monto a entregar",
+    prizeAmountMissingNotice: "Este evento es anterior a la nueva versión y no tiene monto de premio. Complétalo para poder guardar los cambios.",
     prizeCurrencyLabel: "Moneda a entregar",
     numberPriceLabel: "Precio por número",
     salesCutoffMinutesLabel: "Margen de corte de ventas (minutos antes del sorteo)",
