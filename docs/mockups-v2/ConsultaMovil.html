@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Consultar mis números</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(12px)}}
+.vx-up{animation:vxUp .5s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion: reduce){.vx-up{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:1040px;box-sizing:border-box;background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:60px;padding:0 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08)">
+<a href="LandingMovil.dc.html" aria-label="Volver" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#F8FAFC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<div style="font-weight:600">Consultar mis números</div>
+</header>
+
+<section style="padding:24px 20px 0">
+<div style="width:52px;height:52px;border-radius:14px;background:rgba(96,165,250,0.12);display:flex;align-items:center;justify-content:center;margin-bottom:14px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg></div>
+<h1 style="font-size:26px;margin:0 0 8px;font-weight:800">Encuentra tus órdenes</h1>
+<p style="color:#CBD5E1;font-size:15px;line-height:1.5;margin:0 0 20px">Escribe el WhatsApp con el que compraste y los últimos 6 caracteres del hash con que pagaste.</p>
+
+<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:18px">
+<label for="wa" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">WhatsApp</label>
+<input id="wa" value="+57 300 000 0000" inputmode="tel" style="width:100%;box-sizing:border-box;height:50px;border-radius:12px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 14px;font:16px Inter">
+<label for="tail" style="display:block;font-size:13px;font-weight:600;margin:14px 0 6px">Últimos 6 caracteres del hash de pago</label>
+<div style="display:flex;align-items:center;gap:8px"><span style="font-family:'JetBrains Mono',monospace;color:#64748B;font-size:15px">0x…</span><input id="tail" value="7be410" maxlength="6" style="flex:1;box-sizing:border-box;height:50px;border-radius:12px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 14px;font:600 18px 'JetBrains Mono',monospace;letter-spacing:.2em"></div>
+<button onClick="{{ search }}" style="margin-top:16px;width:100%;height:52px;border:none;border-radius:14px;background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font:600 16px Inter;cursor:pointer">Consultar</button>
+<div style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:12px;color:#94A3B8;line-height:1.45"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="flex:0 0 14px;margin-top:2px"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>Solo mostramos apodo, números y estado. Máximo 5 consultas cada 10 minutos.</div>
+</div>
+</section>
+
+<sc-if value="{{found}}" hint-placeholder-val="{{ true }}">
+<section class="vx-up" style="padding:24px 20px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px"><h2 style="font-size:18px;margin:0">ElCaribe · 3 órdenes</h2><span style="font-size:12px;color:#94A3B8">Más recientes primero</span></div>
+<div style="display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{orders}}" as="o" hint-placeholder-count="3">
+<a href="#" class="vx-up" style="display:block;background:#111827;border:1px solid {{o.border}};border-radius:16px;padding:16px;color:#F8FAFC;animation-delay:{{o.delay}}">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><span style="font-weight:600">{{o.event}}</span><span style="font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px;color:{{o.color}};background:{{o.bg}}">{{o.status}}</span></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px"><sc-for list="{{o.nums}}" as="n" hint-placeholder-count="2"><span style="font-family:'JetBrains Mono',monospace;font-weight:600;font-size:13px;background:#0B1120;border-radius:8px;padding:6px 10px">{{n}}</span></sc-for></div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#94A3B8"><span>{{o.meta}}</span><span style="color:#60A5FA;font-weight:600">Ver orden →</span></div>
+</a>
+</sc-for>
+</div>
+</section>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1040}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { found: true }; }
+  renderVals() {
+    return {
+      found: this.state.found,
+      search: () => { this.setState({ found: false }); setTimeout(() => this.setState({ found: true }), 60); },
+      orders: [
+        { event: 'Evento Navidad', status: 'Aprobada · sorteo en 2 d', nums: ['427', '433'], meta: 'Orden #784 · 4 USDT', color: '#22C55E', bg: 'rgba(34,197,94,0.12)', border: 'rgba(255,255,255,0.08)', delay: '0s' },
+        { event: 'Evento Halloween', status: 'Ganadora', nums: ['0427'], meta: 'Orden #612 · premio entregado', color: '#D4AF37', bg: 'rgba(212,175,55,0.14)', border: 'rgba(212,175,55,0.4)', delay: '.08s' },
+        { event: 'Evento Octubre', status: 'No ganó', nums: ['118', '205', '390'], meta: 'Orden #540 · 6 USDT', color: '#CBD5E1', bg: 'rgba(203,213,225,0.1)', border: 'rgba(255,255,255,0.08)', delay: '.16s' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

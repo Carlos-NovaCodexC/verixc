@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Evento y números</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes vxPop{from{transform:scale(.86)}}
+@keyframes vxFill{from{width:0}}
+.vx-up{animation:vxUp .5s cubic-bezier(.2,.7,.2,1) both}
+.vx-pop{animation:vxPop .22s cubic-bezier(.3,1.6,.5,1) both}
+.vx-bar{animation:vxFill 1.3s cubic-bezier(.2,.7,.2,1) .2s both}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-pop,.vx-bar{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:1560px;box-sizing:border-box;background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:60px;padding:0 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08)">
+<a href="LandingMovil.dc.html" aria-label="Volver" style="width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:#F8FAFC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<div style="flex:1;font-weight:600">Evento Navidad</div>
+<button aria-label="Compartir" style="width:44px;height:44px;border-radius:12px;background:#111827;border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"></path></svg></button>
+</header>
+
+<section class="vx-up" style="margin:16px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:18px">
+<div style="font-size:12px;color:#CBD5E1">Festival Cripto · 3 cifras (000–999)</div>
+<div style="font-size:34px;font-weight:800;color:#D4AF37;margin:4px 0 2px">500 USDT</div>
+<div style="font-size:14px;color:#CBD5E1;margin-bottom:14px">2 USDT por número · hasta 1 comprador por número</div>
+<div style="display:flex;gap:6px;font-family:'JetBrains Mono',monospace">
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">02</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">días</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">14</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">horas</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">37</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">min</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">08</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">seg</div></div>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#CBD5E1;margin:14px 0 6px"><span>620 de 1.000 vendidos</span><span>62%</span></div>
+<div style="height:8px;background:#0B1120;border-radius:99px;overflow:hidden"><div class="vx-bar" style="height:8px;width:62%;border-radius:99px;background:linear-gradient(90deg,#60A5FA,#06B6D4)"></div></div>
+</section>
+
+<section class="vx-up" style="animation-delay:.1s;margin:0 16px 16px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:14px 16px">
+<div style="font-size:12px;color:#94A3B8;margin-bottom:10px">24 DIC 2026 · HORA COLOMBIA</div>
+<div style="display:flex;justify-content:space-between;text-align:center">
+<div style="flex:1"><div style="font-family:'JetBrains Mono',monospace;font-weight:600">19:00</div><div style="font-size:11px;color:#CBD5E1;margin-top:2px">Cierre de compras</div></div>
+<div style="flex:1;border-left:1px solid rgba(255,255,255,0.08);border-right:1px solid rgba(255,255,255,0.08)"><div style="font-family:'JetBrains Mono',monospace;font-weight:600">19:50</div><div style="font-size:11px;color:#CBD5E1;margin-top:2px">Lista congelada</div></div>
+<div style="flex:1"><div style="font-family:'JetBrains Mono',monospace;font-weight:600;color:#06B6D4">20:00</div><div style="font-size:11px;color:#CBD5E1;margin-top:2px">Sorteo</div></div>
+</div>
+<a href="ReglasMovil.dc.html" style="display:block;margin-top:12px;font-size:12px;line-height:1.45;color:#CBD5E1">Decide el primer bloque de BSC con hora ≥ 20:00. <span style="color:#60A5FA;font-weight:600">Ver reglas →</span></a>
+</section>
+
+<section style="padding:0 16px">
+<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="font-size:18px;margin:0">Elige tus números</h2><button onClick="{{ lucky }}" style="height:36px;padding:0 12px;border-radius:10px;background:#111827;border:1px solid rgba(96,165,250,0.4);color:#93C5FD;font:600 12px Inter">Al azar</button></div>
+<div style="display:flex;gap:6px;margin-bottom:10px;overflow:hidden">
+<span style="flex:0 0 auto;height:34px;padding:0 12px;display:flex;align-items:center;border-radius:999px;background:#111827;color:#CBD5E1;font-size:12px;font-family:'JetBrains Mono',monospace">300–399</span>
+<span style="flex:0 0 auto;height:34px;padding:0 12px;display:flex;align-items:center;border-radius:999px;background:rgba(96,165,250,0.15);border:1px solid #60A5FA;color:#F8FAFC;font-size:12px;font-family:'JetBrains Mono',monospace">400–499</span>
+<span style="flex:0 0 auto;height:34px;padding:0 12px;display:flex;align-items:center;border-radius:999px;background:#111827;color:#CBD5E1;font-size:12px;font-family:'JetBrains Mono',monospace">500–599</span>
+<span style="flex:0 0 auto;height:34px;padding:0 12px;display:flex;align-items:center;border-radius:999px;background:#111827;color:#CBD5E1;font-size:12px;font-family:'JetBrains Mono',monospace">600–699</span>
+</div>
+<div style="display:flex;gap:14px;font-size:11px;color:#CBD5E1;margin-bottom:10px">
+<span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:3px;background:#111827;border:1px solid rgba(255,255,255,0.2)"></span>Disponible</span>
+<span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:3px;background:linear-gradient(135deg,#2563EB,#0E7490)"></span>Tuyo</span>
+<span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:10px;border-radius:3px;background:#1E293B"></span>Vendido</span>
+</div>
+<div style="display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px">
+<sc-for list="{{cells}}" as="cell" hint-placeholder-count="48">
+<sc-if value="{{cell.sold}}" hint-placeholder-val="{{ false }}">
+<button disabled aria-label="{{cell.label}}" style="height:46px;border-radius:10px;border:none;background:#1E293B;color:#64748B;font:500 14px 'JetBrains Mono',monospace;text-decoration:line-through">{{cell.n}}</button>
+</sc-if>
+<sc-if value="{{cell.mine}}" hint-placeholder-val="{{ false }}">
+<button class="vx-pop" onClick="{{cell.pick}}" aria-pressed="true" aria-label="{{cell.label}}" style="height:46px;border-radius:10px;border:none;background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font:600 14px 'JetBrains Mono',monospace">{{cell.n}}</button>
+</sc-if>
+<sc-if value="{{cell.free}}" hint-placeholder-val="{{ true }}">
+<button onClick="{{cell.pick}}" aria-pressed="false" aria-label="{{cell.label}}" style="height:46px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);background:#111827;color:#F8FAFC;font:500 14px 'JetBrains Mono',monospace">{{cell.n}}</button>
+</sc-if>
+</sc-for>
+</div>
+</section>
+
+<section style="margin:18px 16px 0;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:14px;color:#CBD5E1">{{count}} números · {{picked}}</span><span style="font-size:22px;font-weight:800">{{total}}</span></div>
+<label for="apodo" style="display:block;font-size:13px;font-weight:600;margin:14px 0 6px">Apodo público</label>
+<input id="apodo" value="ElCaribe" style="width:100%;box-sizing:border-box;height:48px;border-radius:12px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 14px;font:15px Inter">
+<div style="font-size:11px;color:#94A3B8;margin-top:4px">Es lo único que verán los demás.</div>
+<label for="wa" style="display:block;font-size:13px;font-weight:600;margin:12px 0 6px">WhatsApp (privado)</label>
+<input id="wa" value="+57 300 000 0000" inputmode="tel" style="width:100%;box-sizing:border-box;height:48px;border-radius:12px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 14px;font:15px Inter">
+<label for="tg" style="display:block;font-size:13px;font-weight:600;margin:12px 0 6px">Telegram <span style="color:#94A3B8;font-weight:400">(opcional)</span></label>
+<input id="tg" placeholder="@usuario" style="width:100%;box-sizing:border-box;height:48px;border-radius:12px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 14px;font:15px Inter">
+<a href="PagoMovil.dc.html" style="margin-top:16px;display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font-weight:600;font-size:16px">Reservar por 15 minutos</a>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mine: [427, 433] }; }
+  renderVals() {
+    const sold = [400,401,403,404,406,407,409,410,412,413,415,416,418,419,421,422,424,425,428,430,431,434,436,437,439,440,442,443,445,446];
+    const mine = this.state.mine;
+    const cells = [];
+    for (let n = 400; n < 448; n++) {
+      const isSold = sold.indexOf(n) >= 0;
+      const isMine = mine.indexOf(n) >= 0;
+      cells.push({
+        n: String(n), sold: isSold, mine: isMine && !isSold, free: !isSold && !isMine,
+        label: 'Número ' + n + (isSold ? ', vendido' : isMine ? ', seleccionado' : ', disponible'),
+        pick: () => this.setState({ mine: isMine ? mine.filter((x) => x !== n) : mine.concat([n]) })
+      });
+    }
+    const free = cells.filter((c) => c.free).map((c) => Number(c.n));
+    return {
+      cells,
+      count: mine.length,
+      picked: mine.length ? mine.slice().sort().join(', ') : 'ninguno',
+      total: (mine.length * 2) + ' USDT',
+      lucky: () => { if (free.length) this.setState({ mine: mine.concat([free[Math.floor(Math.random() * free.length)]]) }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

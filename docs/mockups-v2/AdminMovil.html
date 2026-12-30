@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC Admin — Inicio celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes vxPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.45)}60%{box-shadow:0 0 0 8px rgba(245,158,11,0)}}
+.vx-up{animation:vxUp .5s cubic-bezier(.2,.7,.2,1) both}
+.vx-alert{animation:vxPulse 2s ease-out infinite}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-alert{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:1300px;box-sizing:border-box;background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;overflow:hidden;position:relative">
+<header style="height:60px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08)">
+<div style="display:flex;align-items:center;gap:8px"><img src="/_blob/01e7146a661cc4e3ef1c0fd064f3094e" alt="Logo de VERIXC" style="width:30px;height:30px;border-radius:8px"><span style="font-weight:800;letter-spacing:.08em">VERIXC</span><span style="font-size:10px;color:#94A3B8;border:1px solid rgba(255,255,255,0.12);padding:2px 6px;border-radius:6px">ADMIN</span></div>
+<button aria-label="Cuenta" style="width:44px;height:44px;border-radius:50%;background:#111827;border:1px solid rgba(255,255,255,0.08);color:#F8FAFC;font:700 14px Inter">SA</button>
+</header>
+
+<section style="padding:20px 16px 0">
+<h1 style="font-size:22px;margin:0 0 16px;font-weight:800">Hoy</h1>
+<a href="#" class="vx-up vx-alert" style="display:flex;gap:12px;align-items:center;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.45);border-radius:16px;padding:14px;color:#F8FAFC">
+<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
+<div style="flex:1"><div style="font-weight:700;color:#FBBF24">2 pagos por resolver</div><div style="font-size:13px;color:#CBD5E1">Evento Navidad · congela a las 19:50</div></div>
+<span style="font-family:'JetBrains Mono',monospace;font-weight:600;color:#FBBF24">38:12</span>
+</a>
+</section>
+
+<section class="vx-up" style="animation-delay:.1s;margin:14px 16px 0;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:12px;color:#94A3B8">PRÓXIMO SORTEO</span><span style="font-size:11px;font-weight:600;color:#06B6D4;background:rgba(6,182,212,0.12);padding:4px 9px;border-radius:999px">Bloque ≥ 20:00</span></div>
+<div style="font-weight:700;font-size:17px;margin-top:6px">Evento Navidad · <span style="color:#D4AF37">500 USDT</span></div>
+<div style="display:flex;gap:6px;margin-top:12px;font-family:'JetBrains Mono',monospace">
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">00</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">horas</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">48</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">min</div></div>
+<div style="flex:1;background:#0B1120;border-radius:10px;padding:8px 0;text-align:center"><div style="font-size:20px;font-weight:600">12</div><div style="font-family:Inter;font-size:10px;color:#94A3B8">seg</div></div>
+</div>
+</section>
+
+<section style="margin:14px 16px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px"><div style="font-size:11px;color:#94A3B8">{{k.label}}</div><div style="font-size:22px;font-weight:800;margin-top:4px">{{k.value}}</div><div style="font-size:11px;color:#CBD5E1">{{k.sub}}</div></div>
+</sc-for>
+</section>
+
+<section style="margin:20px 16px 0">
+<h2 style="font-size:16px;margin:0 0 10px">Accesos rápidos</h2>
+<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;overflow:hidden">
+<sc-for list="{{actions}}" as="a" hint-placeholder-count="4">
+<a href="#" style="display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;border-top:1px solid rgba(255,255,255,0.06);color:#F8FAFC;font-size:15px"><span>{{a.label}}</span><span style="display:flex;align-items:center;gap:8px"><sc-if value="{{a.badge}}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#0B1120;background:{{a.bc}};border-radius:999px;padding:2px 8px">{{a.badge}}</span></sc-if><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></span></a>
+</sc-for>
+</div>
+</section>
+
+<section style="margin:20px 16px 0">
+<h2 style="font-size:16px;margin:0 0 10px">Última actividad</h2>
+<sc-for list="{{feed}}" as="f" hint-placeholder-count="3">
+<div style="display:flex;gap:10px;padding:10px 0;border-top:1px solid rgba(255,255,255,0.06);font-size:13px"><span style="font-family:'JetBrains Mono',monospace;color:#94A3B8;min-width:44px">{{f.t}}</span><span style="color:#CBD5E1">{{f.x}}</span></div>
+</sc-for>
+</section>
+
+<nav aria-label="Secciones" style="position:absolute;left:0;right:0;bottom:0;height:72px;background:#0E1526;border-top:1px solid rgba(255,255,255,0.08);display:flex">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+<a href="#" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px;font-weight:600;color:{{t.c}}"><span style="width:22px;height:4px;border-radius:2px;background:{{t.bar}}"></span>{{t.l}}</a>
+</sc-for>
+</nav>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      kpis: [
+        { label: 'Recaudado hoy', value: '312 USDT', sub: '156 números' },
+        { label: 'Eventos activos', value: '3', sub: '2 campañas' },
+        { label: 'Entregas pendientes', value: '1', sub: 'Evento Halloween' },
+        { label: 'Devoluciones', value: '0', sub: 'sin pendientes' }
+      ],
+      actions: [
+        { label: 'Revisión de pagos', badge: '2', bc: '#F59E0B' },
+        { label: 'Registrar entrega de premio', badge: '1', bc: '#D4AF37' },
+        { label: 'Campañas y eventos', badge: '' },
+        { label: 'Historial de auditoría', badge: '' }
+      ],
+      feed: [
+        { t: '19:10', x: 'Orden #809 aprobada automáticamente (4 USDT)' },
+        { t: '19:00', x: 'Cierre de compras · Evento Navidad' },
+        { t: '18:41', x: 'Orden #811 en revisión: pagó de menos' }
+      ],
+      tabs: [
+        { l: 'Inicio', c: '#F8FAFC', bar: 'linear-gradient(90deg,#60A5FA,#06B6D4)' },
+        { l: 'Pagos', c: '#94A3B8', bar: 'transparent' },
+        { l: 'Campañas', c: '#94A3B8', bar: 'transparent' },
+        { l: 'Más', c: '#94A3B8', bar: 'transparent' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

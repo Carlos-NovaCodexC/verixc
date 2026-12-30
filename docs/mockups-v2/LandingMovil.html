@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Landing celular</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(12px)}}
+@keyframes vxFill{from{width:0}}
+@keyframes vxPulse{0%,100%{opacity:1}50%{opacity:.35}}
+.vx-up{animation:vxUp .6s cubic-bezier(.2,.7,.2,1) both}
+.vx-bar{animation:vxFill 1.3s cubic-bezier(.2,.7,.2,1) .3s both}
+.vx-live{animation:vxPulse 1.6s ease-in-out infinite}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-bar,.vx-live{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:2080px;box-sizing:border-box;background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:60px;padding:0 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08)">
+<div style="display:flex;align-items:center;gap:8px"><img src="/_blob/01e7146a661cc4e3ef1c0fd064f3094e" alt="Logo de VERIXC" style="width:32px;height:32px;border-radius:8px"><span style="font-weight:800;letter-spacing:.08em">VERIXC</span></div>
+<button aria-label="Abrir menú" style="width:44px;height:44px;border-radius:12px;background:#111827;border:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#F8FAFC" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</header>
+
+<section class="vx-up" style="padding:32px 20px 24px">
+<div style="display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(96,165,250,0.35);background:rgba(96,165,250,0.08);color:#93C5FD;border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500"><span class="vx-live" style="width:7px;height:7px;border-radius:50%;background:#06B6D4"></span>Verificable en BNB Smart Chain</div>
+<h1 style="font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-0.02em;margin:18px 0 12px">Campañas promocionales <span style="background:linear-gradient(135deg,#60A5FA,#06B6D4);-webkit-background-clip:text;background-clip:text;color:transparent">verificables con blockchain</span></h1>
+<p style="font-size:16px;line-height:1.55;color:#CBD5E1;margin:0 0 22px">Cada resultado puede ser verificado por ti mismo.</p>
+<a href="#" style="display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font-weight:600;font-size:16px">Participar ahora</a>
+<a href="#" style="display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#111827;border:1px solid #60A5FA;color:#F8FAFC;font-weight:600;font-size:16px;margin-top:10px">Cómo se verifica</a>
+</section>
+
+<section class="vx-up" style="animation-delay:.15s;margin:0 20px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:18px">
+<div style="font-size:12px;color:#CBD5E1;margin-bottom:12px">Último sorteo · Navidad 500 USDT</div>
+<div style="display:flex;flex-direction:column;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12px">
+<div style="background:#0B1120;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between"><span style="color:#94A3B8;font-family:Inter">Bloque</span><span>#45 812 309</span></div>
+<div style="background:#0B1120;border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between"><span style="color:#94A3B8;font-family:Inter">Hash</span><span style="color:#93C5FD">0x7c1e…02d1</span></div>
+</div>
+<div style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;border:1px solid rgba(212,175,55,0.35);background:rgba(212,175,55,0.06);border-radius:12px;padding:12px 14px"><div><div style="font-size:11px;color:#CBD5E1">Número ganador</div><div style="font-size:30px;font-weight:800;color:#D4AF37;font-family:'JetBrains Mono',monospace">427</div></div><a href="AuditoriaEscritorio.dc.html" style="font-size:13px;font-weight:600">Ver auditoría →</a></div>
+</section>
+
+<section style="padding:36px 20px 8px">
+<h2 style="font-size:22px;margin:0 0 16px">Cómo funciona</h2>
+<ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px">
+<sc-for list="{{steps}}" as="s" hint-placeholder-count="4">
+<li style="display:flex;gap:12px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:14px"><span style="flex:0 0 32px;height:32px;border-radius:9px;background:rgba(96,165,250,0.12);color:#60A5FA;font-weight:700;display:flex;align-items:center;justify-content:center">{{s.n}}</span><div><div style="font-weight:600;font-size:15px">{{s.title}}</div><div style="color:#CBD5E1;font-size:13px;line-height:1.45;margin-top:2px">{{s.text}}</div></div></li>
+</sc-for>
+</ol>
+</section>
+
+<section style="padding:28px 20px 8px">
+<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:14px"><h2 style="font-size:22px;margin:0">Campañas activas</h2><a href="#" style="font-size:14px;font-weight:600">Ver todas</a></div>
+<div style="display:flex;flex-direction:column;gap:14px">
+<sc-for list="{{campaigns}}" as="c" hint-placeholder-count="2">
+<article class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:18px">
+<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:16px">{{c.name}}</span><span style="font-size:11px;font-weight:600;color:#06B6D4;background:rgba(6,182,212,0.12);padding:4px 9px;border-radius:999px">{{c.digits}}</span></div>
+<div style="font-size:28px;font-weight:800;color:#D4AF37;margin:6px 0 12px">{{c.prize}}</div>
+<div style="display:flex;justify-content:space-between;font-size:12px;color:#CBD5E1;margin-bottom:6px"><span>{{c.sold}}</span><span>Cierra en {{c.left}}</span></div>
+<div style="height:8px;background:#0B1120;border-radius:99px;overflow:hidden"><div class="vx-bar" style="height:8px;border-radius:99px;background:linear-gradient(90deg,#60A5FA,#06B6D4);width:{{c.pct}}"></div></div>
+<a href="EventoMovil.dc.html" style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 16px;border-radius:12px;background:#0B1120;border:1px solid rgba(96,165,250,0.4);color:#F8FAFC;font-weight:600;font-size:15px"><span>{{c.price}}</span><span style="color:#60A5FA">Participar →</span></a>
+</article>
+</sc-for>
+</div>
+</section>
+
+<section style="padding:28px 20px 8px">
+<h2 style="font-size:22px;margin:0 0 14px">Último ganador</h2>
+<div style="background:#111827;border:1px solid rgba(212,175,55,0.3);border-radius:16px;padding:16px">
+<div style="display:flex;justify-content:space-between;align-items:center"><div><div style="font-weight:700">ElCaribe</div><div style="font-size:13px;color:#CBD5E1">Evento Halloween · número <span style="color:#D4AF37;font-family:'JetBrains Mono',monospace">0427</span></div></div><div style="font-weight:700">500 USDT</div></div>
+<div style="margin-top:12px;background:#0B1120;border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="color:#22C55E;font-size:11px;font-weight:600;background:rgba(34,197,94,0.12);padding:3px 7px;border-radius:999px">Verificada</span><code style="font-family:'JetBrains Mono',monospace;color:#93C5FD;font-size:12px">0x9f3a…c41e</code><button aria-label="Copiar hash" style="margin-left:auto;background:#111827;border:1px solid rgba(255,255,255,0.1);color:#CBD5E1;border-radius:8px;height:36px;padding:0 10px;font:500 12px Inter">Copiar</button><a href="#" style="font-size:12px;font-weight:600">BscScan ↗</a></div>
+</div>
+</section>
+
+<section style="padding:28px 20px">
+<div style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;display:flex;gap:12px;align-items:center">
+<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<div style="flex:1"><div style="font-weight:600;font-size:15px">¿Perdiste el enlace de tu orden?</div><a href="ConsultaMovil.dc.html" style="font-size:13px;font-weight:600">Consultar mis números →</a></div>
+</div>
+<p style="color:#94A3B8;font-size:12px;text-align:center;margin:24px 0 0">© 2026 VERIXC · Reglas del sorteo · Soporte</p>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      steps: [
+        { n: '1', title: 'Elige tus números', text: 'Reservados 15 minutos para ti, con tu apodo.' },
+        { n: '2', title: 'Paga en USDT o USDC', text: 'Red BSC. El pago se valida solo.' },
+        { n: '3', title: 'La lista se congela', text: 'Compras cerradas 1 h antes; PDF y SHA256 públicos.' },
+        { n: '4', title: 'Un bloque decide', text: 'El bloque anunciado elige entre los números vendidos.' }
+      ],
+      campaigns: [
+        { name: 'Evento Navidad', digits: '3 cifras', prize: '500 USDT', sold: '620 de 1.000 vendidos', left: '2 d 14 h', pct: '62%', price: '2 USDT por número' },
+        { name: 'Evento Año Nuevo', digits: '3 cifras', prize: '1.000 USDT', sold: '418 de 1.000 vendidos', left: '5 d 9 h', pct: '42%', price: '5 USDT por número' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

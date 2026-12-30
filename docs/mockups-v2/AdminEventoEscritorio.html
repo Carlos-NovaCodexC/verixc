@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC Admin — Detalle del evento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#0B1120}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes vxPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.5)}60%{box-shadow:0 0 0 8px rgba(245,158,11,0)}}
+@keyframes vxDraw{from{stroke-dashoffset:30}}
+.vx-up{animation:vxUp .5s cubic-bezier(.2,.7,.2,1) both}
+.vx-alert{animation:vxPulse 2s ease-out infinite}
+.vx-check{stroke-dasharray:30;animation:vxDraw .5s ease-out both}
+.vx-nav:hover{background:#1E293B}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-alert,.vx-check{animation:none}}
+</style>
+</helmet>
+<div style="background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;min-height:100vh;display:flex;flex-wrap:wrap">
+<nav aria-label="Administración" style="flex:1 1 240px;max-width:260px;background:#0E1526;border-right:1px solid rgba(255,255,255,0.06);padding:20px 14px;box-sizing:border-box">
+<div style="display:flex;align-items:center;gap:10px;padding:0 8px 20px"><img src="/_blob/01e7146a661cc4e3ef1c0fd064f3094e" alt="Logo de VERIXC" style="width:32px;height:32px;border-radius:8px"><span style="font-weight:800;letter-spacing:.08em">VERIXC</span><span style="font-size:10px;color:#94A3B8;border:1px solid rgba(255,255,255,0.12);padding:2px 6px;border-radius:6px">ADMIN</span></div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="7">
+<a href="#" class="vx-nav" style="display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 12px;border-radius:10px;color:{{n.color}};background:{{n.bg}};font-size:14px;font-weight:500;margin-bottom:2px"><span>{{n.label}}</span><sc-if value="{{n.badge}}" hint-placeholder-val="{{ false }}"><span style="font-size:11px;font-weight:700;color:#0B1120;background:#F59E0B;border-radius:999px;padding:2px 7px">{{n.badge}}</span></sc-if></a>
+</sc-for>
+<div style="margin-top:24px;padding:12px;border-radius:12px;background:#111827;font-size:12px;color:#94A3B8">Sesión: Super Admin<br>2FA activo ✓</div>
+</nav>
+
+<main style="flex:999 1 560px;min-width:0;padding:28px 32px 60px;box-sizing:border-box">
+<div style="font-size:13px;color:#94A3B8;margin-bottom:8px">Campañas › Festival Cripto › Evento Navidad</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px">
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:28px;margin:0;font-weight:800">Evento Navidad · <span style="color:#D4AF37">500 USDT</span></h1><span style="font-size:12px;font-weight:600;color:#06B6D4;background:rgba(6,182,212,0.12);padding:5px 10px;border-radius:999px">Ventana de resolución</span></div>
+<div style="display:flex;gap:10px"><button style="height:42px;padding:0 14px;border-radius:10px;background:#111827;border:1px solid rgba(255,255,255,0.1);color:#F8FAFC;font:600 13px Inter">Exportar CSV</button><a href="AuditoriaEscritorio.dc.html" style="height:42px;padding:0 14px;border-radius:10px;background:#111827;border:1px solid #60A5FA;color:#F8FAFC;font:600 13px Inter;display:flex;align-items:center">Ver auditoría pública</a></div>
+</div>
+
+<div class="vx-up vx-alert" role="alert" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:rgba(245,158,11,0.1);border:1px solid rgba(245,158,11,0.45);border-radius:14px;padding:14px 18px;margin-bottom:20px">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
+<div style="flex:1;min-width:240px"><div style="font-weight:700;color:#FBBF24">2 pagos por resolver antes del congelamiento (19:50)</div><div style="font-size:13px;color:#CBD5E1">Quedan 38 min. Si no se aprueban, quedarán fuera del sorteo y pasarán a devolución.</div></div>
+<a href="#pendientes" style="height:40px;padding:0 14px;border-radius:10px;background:#F59E0B;color:#0B1120;font:700 13px Inter;display:flex;align-items:center">Resolver ahora</a>
+</div>
+
+<section class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px 24px;margin-bottom:20px">
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;position:relative">
+<sc-for list="{{tl}}" as="t" hint-placeholder-count="4">
+<div style="border-top:3px solid {{t.color}};padding-top:10px"><div style="font-family:'JetBrains Mono',monospace;font-weight:600;font-size:15px">{{t.time}}</div><div style="font-size:13px;color:#CBD5E1">{{t.label}}</div><div style="font-size:11px;color:{{t.color}};font-weight:600;margin-top:4px">{{t.state}}</div></div>
+</sc-for>
+</div>
+</section>
+
+<section style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:20px">
+<sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+<div class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:14px;padding:16px"><div style="font-size:12px;color:#94A3B8">{{k.label}}</div><div style="font-size:26px;font-weight:800;margin-top:4px">{{k.value}}</div><div style="font-size:12px;color:#CBD5E1;margin-top:2px">{{k.sub}}</div></div>
+</sc-for>
+</section>
+
+<div style="display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start">
+<section id="pendientes" class="vx-up" style="flex:999 1 520px;min-width:0;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px">
+<h2 style="font-size:17px;margin:0 0 14px">Pagos por resolver</h2>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:14px;min-width:560px">
+<thead><tr style="text-align:left;color:#94A3B8;font-size:11px;text-transform:uppercase;letter-spacing:.06em"><th style="padding:8px 10px;font-weight:600">Orden</th><th style="padding:8px 10px;font-weight:600">Apodo</th><th style="padding:8px 10px;font-weight:600">Motivo</th><th style="padding:8px 10px;font-weight:600">Hash</th><th style="padding:8px 10px;font-weight:600">Acciones</th></tr></thead>
+<tbody>
+<sc-for list="{{pending}}" as="p" hint-placeholder-count="2">
+<tr style="border-top:1px solid rgba(255,255,255,0.06)">
+<td style="padding:12px 10px;font-family:'JetBrains Mono',monospace">{{p.id}}</td>
+<td style="padding:12px 10px;font-weight:600">{{p.nick}}</td>
+<td style="padding:12px 10px"><span style="font-size:12px;font-weight:600;color:#F59E0B;background:rgba(245,158,11,0.12);padding:3px 8px;border-radius:999px">{{p.reason}}</span></td>
+<td style="padding:12px 10px"><a href="#" style="font-family:'JetBrains Mono',monospace;font-size:13px">{{p.hash}} ↗</a></td>
+<td style="padding:10px"><div style="display:flex;gap:6px"><button style="height:34px;padding:0 10px;border-radius:8px;border:none;background:#22C55E;color:#0B1120;font:700 12px Inter">Aprobar</button><button style="height:34px;padding:0 10px;border-radius:8px;background:transparent;border:1px solid rgba(239,68,68,0.6);color:#FCA5A5;font:600 12px Inter">Rechazar</button><button aria-label="Avisar por WhatsApp" style="height:34px;padding:0 10px;border-radius:8px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#CBD5E1;font:600 12px Inter">WhatsApp</button></div></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</section>
+
+<section class="vx-up" style="flex:1 1 300px;min-width:0;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:20px">
+<h2 style="font-size:17px;margin:0 0 6px">Configuración bloqueada</h2>
+<p style="font-size:13px;color:#94A3B8;margin:0 0 12px">Desde la primera venta (10 dic, 11:02)</p>
+<sc-for list="{{locked}}" as="l" hint-placeholder-count="5">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,0.06);font-size:14px"><span style="display:flex;align-items:center;gap:8px;color:#CBD5E1"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#94A3B8" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 018 0v4"></path></svg>{{l.k}}</span><span style="font-weight:600">{{l.v}}</span></div>
+</sc-for>
+</section>
+</div>
+
+<section class="vx-up" style="margin-top:20px;background:#111827;border:1px solid rgba(212,175,55,0.3);border-radius:16px;padding:22px">
+<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px"><h2 style="font-size:17px;margin:0">Registrar entrega del premio <span style="font-size:12px;color:#94A3B8;font-weight:500">· vista previa después del sorteo</span></h2><span style="font-size:13px">Ganador: <strong>ElCaribe</strong> · <span style="color:#D4AF37;font-family:'JetBrains Mono',monospace;font-weight:600">427</span></span></div>
+<div style="display:flex;gap:20px;flex-wrap:wrap">
+<div style="flex:1 1 360px;min-width:0">
+<label for="dw" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px">Wallet del ganador</label>
+<input id="dw" value="0x4B2fA0…19dE91c" style="width:100%;box-sizing:border-box;height:46px;border-radius:10px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 12px;font:14px 'JetBrains Mono',monospace">
+<label for="dh" style="display:block;font-size:13px;font-weight:600;margin:12px 0 6px">Hash de la transacción de entrega</label>
+<input id="dh" value="0x9f3a71…b0c41e" style="width:100%;box-sizing:border-box;height:46px;border-radius:10px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 12px;font:14px 'JetBrains Mono',monospace">
+<button onClick="{{ verify }}" style="margin-top:14px;height:46px;padding:0 18px;border-radius:12px;border:none;background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font:600 14px Inter;cursor:pointer">Verificar en blockchain</button>
+</div>
+<div style="flex:1 1 320px;min-width:0;background:#0B1120;border-radius:14px;padding:16px">
+<sc-if value="{{idle}}" hint-placeholder-val="{{ false }}"><div style="color:#94A3B8;font-size:14px;line-height:1.5">Pulsa "Verificar en blockchain". El sistema revisa la transacción antes de dejarte registrarla.</div></sc-if>
+<sc-if value="{{done}}" hint-placeholder-val="{{ true }}">
+<ul style="list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:9px">
+<sc-for list="{{checks}}" as="c" hint-placeholder-count="4"><li style="display:flex;gap:8px;align-items:center;font-size:14px;color:#CBD5E1"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path class="vx-check" d="M5 12.5l4.5 4.5L19 7.5" style="animation-delay:{{c.d}}"></path></svg>{{c.t}}</li></sc-for>
+</ul>
+<button style="width:100%;height:46px;border-radius:12px;border:none;background:#22C55E;color:#0B1120;font:700 14px Inter">Registrar entrega · pide código 2FA</button>
+<button style="width:100%;height:42px;margin-top:8px;border-radius:12px;background:transparent;border:1px solid rgba(255,255,255,0.12);color:#CBD5E1;font:600 13px Inter">Avisar al ganador por WhatsApp</button>
+</sc-if>
+</div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1340}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { verified: true }; }
+  renderVals() {
+    const active = 'Campañas';
+    const items = [['Analíticas'], ['Campañas'], ['Revisión de pagos', '2'], ['Ganadores y entregas'], ['Historial de auditoría'], ['Usuarios'], ['Soporte']];
+    return {
+      nav: items.map((i) => ({ label: i[0], badge: i[1] || '', color: i[0] === active ? '#F8FAFC' : '#CBD5E1', bg: i[0] === active ? 'rgba(96,165,250,0.14)' : 'transparent' })),
+      tl: [
+        { time: '19:00', label: 'Cierre de compras', state: 'Hecho', color: '#22C55E' },
+        { time: '19:12', label: 'Ahora · resolviendo pagos', state: 'En curso', color: '#F59E0B' },
+        { time: '19:50', label: 'Congelamiento de la lista', state: 'En 38 min', color: '#60A5FA' },
+        { time: '20:00', label: 'Sorteo (bloque ≥ 20:00)', state: 'En 48 min', color: '#06B6D4' }
+      ],
+      kpis: [
+        { label: 'Números vendidos', value: '620', sub: 'de 1.000 · 62%' },
+        { label: 'Recaudado', value: '1.240 USDT', sub: 'validado en blockchain' },
+        { label: 'Órdenes aprobadas', value: '298', sub: '312 participantes' },
+        { label: 'Por resolver', value: '2', sub: 'antes de las 19:50' }
+      ],
+      pending: [
+        { id: '#811', nick: 'Rayo', reason: 'Pagó de menos (3,50 de 4)', hash: '0x2e9b…44a1' },
+        { id: '#815', nick: 'Montaña', reason: 'RPC sin respuesta, reintentar', hash: '0x7f10…c3d9' }
+      ],
+      locked: [
+        { k: 'Fecha del sorteo', v: '24 dic · 20:00' }, { k: 'Cifras', v: '3 (000–999)' }, { k: 'Precio', v: '2 USDT' },
+        { k: 'Método', v: 'Blockchain (A+B)' }, { k: 'Cierre de compras', v: '60 min antes' }
+      ],
+      idle: !this.state.verified,
+      done: this.state.verified,
+      verify: () => { this.setState({ verified: false }); setTimeout(() => this.setState({ verified: true }), 80); },
+      checks: [
+        { t: 'Transacción encontrada y finalizada', d: '0s' },
+        { t: 'Token USDT (BEP20)', d: '.2s' },
+        { t: 'Destino = wallet del ganador', d: '.4s' },
+        { t: 'Monto 500,00 ≥ premio 500 USDT', d: '.6s' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

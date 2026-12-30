@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Reglas del sorteo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(10px)}}
+.vx-up{animation:vxUp .5s cubic-bezier(.2,.7,.2,1) both}
+@media (prefers-reduced-motion: reduce){.vx-up{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:1470px;box-sizing:border-box;background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:60px;padding:0 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08)">
+<a href="EventoMovil.dc.html" aria-label="Volver" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#F8FAFC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<div style="font-weight:600">Reglas del sorteo</div>
+</header>
+
+<section style="padding:22px 20px 6px">
+<h1 style="font-size:26px;font-weight:800;margin:0 0 8px">Así funciona, sin letra pequeña</h1>
+<p style="color:#CBD5E1;font-size:15px;line-height:1.5;margin:0">Estas reglas aplican a todos los eventos. Las de cada evento quedan fijas desde que se publica.</p>
+</section>
+
+<section style="padding:16px 20px;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{rules}}" as="r" hint-placeholder-count="5">
+<article class="vx-up" style="background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:16px;padding:16px;animation-delay:{{r.delay}}">
+<div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><span style="flex:0 0 30px;height:30px;border-radius:9px;background:rgba(96,165,250,0.12);color:#60A5FA;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">{{r.n}}</span><h2 style="font-size:16px;margin:0">{{r.title}}</h2></div>
+<p style="color:#CBD5E1;font-size:14px;line-height:1.55;margin:0">{{r.text}}</p>
+</article>
+</sc-for>
+</section>
+
+<section class="vx-up" style="margin:4px 20px 0;background:#111827;border:1px solid rgba(96,165,250,0.3);border-radius:16px;padding:16px">
+<h2 style="font-size:16px;margin:0 0 12px">El día del sorteo</h2>
+<div style="display:flex;flex-direction:column;gap:0">
+<div style="display:flex;gap:12px"><div style="display:flex;flex-direction:column;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:#60A5FA"></span><span style="width:2px;flex:1;background:rgba(96,165,250,0.3)"></span></div><div style="padding-bottom:14px"><div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#93C5FD">T − 60 min (o más)</div><div style="font-size:14px;color:#CBD5E1">Se cierran las compras. Ninguna reserva queda abierta.</div></div></div>
+<div style="display:flex;gap:12px"><div style="display:flex;flex-direction:column;align-items:center"><span style="width:12px;height:12px;border-radius:50%;background:#06B6D4"></span><span style="width:2px;flex:1;background:rgba(96,165,250,0.3)"></span></div><div style="padding-bottom:14px"><div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#93C5FD">T − 10 min</div><div style="font-size:14px;color:#CBD5E1">Se congela la lista de números vendidos y se publican el PDF y su SHA256. Una orden que no esté aprobada queda fuera y se le devuelve el dinero.</div></div></div>
+<div style="display:flex;gap:12px"><div><span style="display:block;width:12px;height:12px;border-radius:50%;background:#D4AF37"></span></div><div><div style="font-family:'JetBrains Mono',monospace;font-size:13px;color:#D4AF37">T · hora del sorteo</div><div style="font-size:14px;color:#CBD5E1">Primer bloque de BSC con hora ≥ T. Con su hash se calcula: SHA256(hash + id del evento) mod números vendidos = posición del ganador en la lista.</div></div></div>
+</div>
+</section>
+
+<p style="color:#94A3B8;font-size:12px;line-height:1.5;margin:18px 20px 0;text-align:center">¿Dudas? Escríbenos por WhatsApp o Telegram desde la sección de soporte.</p>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1470}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const r = [
+      ['Participas con un apodo', 'Solo tu apodo es público. Tu WhatsApp es privado y solo se usa para contactarte si ganas.'],
+      ['Reserva de 15 minutos', 'Tus números quedan apartados mientras pagas. Si no pagas a tiempo, vuelven a estar disponibles.'],
+      ['Pago en USDT o USDC (BSC)', 'Envía el monto exacto por la red BNB Smart Chain. Si envías de menos, la orden queda en revisión; si envías de más, queda aprobada y puedes pedir el excedente a soporte.'],
+      ['Lo que no cambia', 'Después de la primera venta no se pueden cambiar la fecha del sorteo, la cantidad de cifras, el precio ni el método.'],
+      ['Entrega del premio', 'Te escribimos por WhatsApp para pedirte la wallet. El envío se publica con su hash y el sistema lo verifica en la blockchain.']
+    ];
+    return { rules: r.map((x, i) => ({ n: String(i + 1), title: x[0], text: x[1], delay: (i * 0.06) + 's' })) };
+  }
+}
+</script>
+</body>
+</html>

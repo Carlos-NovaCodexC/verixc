@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>VERIXC — Pago de la orden</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#60A5FA;text-decoration:none}a:hover{color:#93C5FD}
+@keyframes vxUp{from{opacity:0;transform:translateY(10px)}}
+@keyframes vxRing{from{stroke-dashoffset:0}}
+@keyframes vxDraw{from{stroke-dashoffset:30}}
+.vx-up{animation:vxUp .5s cubic-bezier(.2,.7,.2,1) both}
+.vx-ring{animation:vxRing 2s ease-out both}
+.vx-check{stroke-dasharray:30;animation:vxDraw .5s ease-out both}
+@media (prefers-reduced-motion: reduce){.vx-up,.vx-ring,.vx-check{animation:none}}
+</style>
+</helmet>
+<div style="width:390px;height:1320px;box-sizing:border-box;background:#0B1120;color:#F8FAFC;font-family:Inter,system-ui,sans-serif;overflow:hidden">
+<header style="height:60px;padding:0 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid rgba(255,255,255,0.08)">
+<a href="EventoMovil.dc.html" aria-label="Volver" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:#F8FAFC"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"></path></svg></a>
+<div style="flex:1;font-weight:600">Orden #784</div>
+<span style="font-size:12px;font-weight:600;color:#F59E0B;background:rgba(245,158,11,0.12);padding:5px 10px;border-radius:999px">Reservada</span>
+</header>
+
+<section class="vx-up" style="margin:16px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:16px;display:flex;align-items:center;gap:16px">
+<div style="position:relative;width:76px;height:76px;flex:0 0 76px">
+<svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="33" fill="none" stroke="#1E293B" stroke-width="6"></circle><circle class="vx-ring" cx="38" cy="38" r="33" fill="none" stroke="#06B6D4" stroke-width="6" stroke-linecap="round" stroke-dasharray="207" stroke-dashoffset="20" transform="rotate(-90 38 38)"></circle></svg>
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:'JetBrains Mono',monospace;font-weight:600;font-size:16px">14:32</div>
+</div>
+<div><div style="font-weight:600">Tus números están apartados</div><div style="font-size:13px;color:#CBD5E1;line-height:1.45;margin-top:4px">Paga antes de que termine el tiempo. Si no, vuelven a estar disponibles.</div></div>
+</section>
+
+<section style="margin:0 16px 16px;display:flex;gap:8px;flex-wrap:wrap">
+<span style="font-family:'JetBrains Mono',monospace;font-weight:600;background:linear-gradient(135deg,#2563EB,#0E7490);padding:8px 14px;border-radius:10px">427</span>
+<span style="font-family:'JetBrains Mono',monospace;font-weight:600;background:linear-gradient(135deg,#2563EB,#0E7490);padding:8px 14px;border-radius:10px">433</span>
+<span style="margin-left:auto;align-self:center;font-size:13px;color:#CBD5E1">Evento Navidad</span>
+</section>
+
+<section class="vx-up" style="animation-delay:.1s;margin:0 16px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:18px">
+<div role="tablist" aria-label="Moneda" style="display:flex;background:#0B1120;border-radius:12px;padding:4px;margin-bottom:16px">
+<sc-for list="{{coins}}" as="c" hint-placeholder-count="2">
+<button role="tab" aria-selected="{{c.on}}" onClick="{{c.pick}}" style="flex:1;height:40px;border:none;border-radius:9px;font:600 14px Inter;color:#F8FAFC;background:{{c.bg}}">{{c.label}}</button>
+</sc-for>
+</div>
+<div style="font-size:12px;color:#94A3B8">ENVÍA EXACTAMENTE</div>
+<div style="display:flex;align-items:center;justify-content:space-between;margin:4px 0 16px"><span style="font-size:30px;font-weight:800">4,00 {{coin}}</span><button style="height:36px;padding:0 12px;border-radius:10px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#CBD5E1;font:500 12px Inter">Copiar monto</button></div>
+<div style="display:flex;gap:14px;align-items:center">
+<div role="img" aria-label="Código QR de la wallet receptora" style="flex:0 0 132px;height:132px;background:#F8FAFC;border-radius:12px;padding:8px;box-sizing:border-box;display:grid;grid-template-columns:repeat(21,minmax(0,1fr))">
+<sc-for list="{{qr}}" as="q" hint-placeholder-count="441"><div style="background:{{q.c}}"></div></sc-for>
+</div>
+<div style="min-width:0"><div style="font-size:12px;color:#94A3B8">RED</div><div style="font-weight:600;margin-bottom:10px">BNB Smart Chain (BEP20)</div><div style="font-size:12px;color:#94A3B8">WALLET RECEPTORA</div><div style="font-family:'JetBrains Mono',monospace;font-size:12px;word-break:break-all;line-height:1.5">0xA17c9e…F43D0b</div><button style="margin-top:8px;height:36px;padding:0 12px;border-radius:10px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#CBD5E1;font:500 12px Inter">Copiar dirección</button></div>
+</div>
+<div style="display:flex;gap:8px;margin-top:16px">
+<a href="#" style="flex:1;height:46px;border-radius:12px;background:#0B1120;border:1px solid rgba(96,165,250,0.4);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#F8FAFC">Abrir Trust Wallet</a>
+<a href="#" style="flex:1;height:46px;border-radius:12px;background:#0B1120;border:1px solid rgba(96,165,250,0.4);display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;color:#F8FAFC">Abrir MetaMask</a>
+</div>
+<div style="margin-top:14px;font-size:12px;line-height:1.5;color:#F59E0B;background:rgba(245,158,11,0.08);border-radius:10px;padding:10px 12px">Solo red BSC. Si envías por otra red el pago no se puede recuperar.</div>
+</section>
+
+<section class="vx-up" style="animation-delay:.2s;margin:16px;background:#111827;border:1px solid rgba(255,255,255,0.08);border-radius:18px;padding:18px">
+<sc-if value="{{notSent}}" hint-placeholder-val="{{ true }}">
+<label for="hash" style="display:block;font-weight:600;font-size:15px;margin-bottom:6px">Pega el hash de tu transacción</label>
+<div style="font-size:12px;color:#94A3B8;margin-bottom:10px">Lo encuentras en tu wallet, en el detalle del envío.</div>
+<input id="hash" value="0x5d2a9c…7be410" style="width:100%;box-sizing:border-box;height:48px;border-radius:12px;background:#0B1120;border:1px solid rgba(255,255,255,0.12);color:#F8FAFC;padding:0 14px;font:14px 'JetBrains Mono',monospace">
+<button onClick="{{ send }}" style="margin-top:14px;width:100%;height:52px;border:none;border-radius:14px;background:linear-gradient(135deg,#2563EB,#0E7490);color:#fff;font:600 16px Inter;cursor:pointer">Enviar hash</button>
+</sc-if>
+<sc-if value="{{sent}}" hint-placeholder-val="{{ false }}">
+<div style="font-weight:600;font-size:15px;margin-bottom:12px">Validando en la blockchain</div>
+<ul style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
+<sc-for list="{{checks}}" as="k" hint-placeholder-count="5">
+<li style="display:flex;align-items:center;gap:10px;font-size:14px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#22C55E" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10" stroke-opacity=".3"></circle><path class="vx-check" d="M7 12.5l3.2 3.2L17 9" style="animation-delay:{{k.delay}}"></path></svg><span style="color:#CBD5E1">{{k.text}}</span></li>
+</sc-for>
+</ul>
+<div style="margin-top:16px;border-radius:12px;background:rgba(34,197,94,0.1);border:1px solid rgba(34,197,94,0.3);padding:12px 14px;color:#22C55E;font-weight:600">Orden aprobada. ¡Ya participas con el 427 y el 433!</div>
+<a href="#" style="margin-top:12px;display:flex;align-items:center;justify-content:center;height:48px;border-radius:12px;background:#0B1120;border:1px solid rgba(96,165,250,0.4);color:#F8FAFC;font-weight:600;font-size:14px">Guardar enlace de mi orden</a>
+</sc-if>
+</section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1320}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { coin: 'USDT', sent: false }; }
+  renderVals() {
+    const coin = this.state.coin;
+    const qr = [];
+    let seed = 7;
+    const finder = (r, c) => {
+      const inBox = (r0, c0) => r >= r0 && r < r0 + 7 && c >= c0 && c < c0 + 7;
+      const box = inBox(0, 0) ? [0, 0] : inBox(0, 14) ? [0, 14] : inBox(14, 0) ? [14, 0] : null;
+      if (!box) return null;
+      const y = r - box[0], x = c - box[1];
+      return (y === 0 || y === 6 || x === 0 || x === 6 || (y >= 2 && y <= 4 && x >= 2 && x <= 4));
+    };
+    for (let r = 0; r < 21; r++) for (let c = 0; c < 21; c++) {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      const f = finder(r, c);
+      const on = f === null ? (seed % 7) < 3 : f;
+      qr.push({ c: on ? '#0B1120' : '#F8FAFC' });
+    }
+    return {
+      coin,
+      qr,
+      coins: ['USDT', 'USDC'].map((k) => ({ label: k, on: String(coin === k), bg: coin === k ? 'linear-gradient(135deg,#2563EB,#0E7490)' : 'transparent', pick: () => this.setState({ coin: k }) })),
+      notSent: !this.state.sent,
+      sent: this.state.sent,
+      send: () => this.setState({ sent: true }),
+      checks: [
+        { text: 'La transacción existe', delay: '0s' },
+        { text: 'Bloque finalizado en BSC', delay: '.3s' },
+        { text: 'Llegó a la wallet correcta', delay: '.6s' },
+        { text: 'Token ' + coin + ' y monto exacto', delay: '.9s' },
+        { text: 'Hash no usado antes', delay: '1.2s' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
