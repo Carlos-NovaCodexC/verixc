@@ -36,7 +36,7 @@ export function PublicCatalogScreen() {
               <CardHeader>
                 <CardTitle>{campaign.name}</CardTitle>
                 <Badge variant="neutral">
-                  {campaign.currency} · {copy.campaigns.eventCountLabel(campaign.eventCount)}
+                  {copy.common2.currencyNames[campaign.currency] ?? campaign.currency} · {copy.campaigns.eventCountLabel(campaign.eventCount)}
                 </Badge>
               </CardHeader>
             </Card>

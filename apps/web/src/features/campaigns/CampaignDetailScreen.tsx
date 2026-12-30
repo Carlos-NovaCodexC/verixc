@@ -68,7 +68,7 @@ interface PrizeDeliveryWinner {
   delivery: { destinationWallet: string; deliveryTxHash: string; deliveredAt: string } | null;
 }
 
-const NEXT_CAMPAIGN_STATUS: Record<CampaignStatus, { status: CampaignStatus; label: string }[]> = {
+const getNextCampaignStatus = (): Record<CampaignStatus, { status: CampaignStatus; label: string }[]> => ({
   BORRADOR: [
     { status: "ACTIVA", label: copy.campaigns.activate },
     { status: "CANCELADA", label: copy.campaigns.cancel },
@@ -79,9 +79,9 @@ const NEXT_CAMPAIGN_STATUS: Record<CampaignStatus, { status: CampaignStatus; lab
   ],
   FINALIZADA: [],
   CANCELADA: [],
-};
+});
 
-const NEXT_EVENT_STATUS: Record<EventStatus, { status: EventStatus; label: string }[]> = {
+const getNextEventStatus = (): Record<EventStatus, { status: EventStatus; label: string }[]> => ({
   BORRADOR: [
     { status: "ACTIVA", label: copy.events.activate },
     { status: "CANCELADA", label: copy.events.cancel },
@@ -92,7 +92,7 @@ const NEXT_EVENT_STATUS: Record<EventStatus, { status: EventStatus; label: strin
   ],
   FINALIZADA: [],
   CANCELADA: [],
-};
+});
 
 function EventDrawSection({ campaignId, event }: { campaignId: string; event: EventSummary }) {
   const queryClient = useQueryClient();
@@ -417,11 +417,11 @@ export function CampaignDetailScreen() {
             <div>
               <CardTitle>{campaign.name}</CardTitle>
               <Badge variant={CAMPAIGN_STATUS_BADGE_VARIANT[campaign.status] ?? "neutral"} className="mt-1">
-                {campaign.status}
+                {copy.common2.statusNames[campaign.status] ?? campaign.status}
               </Badge>
             </div>
             <div className="flex gap-2">
-              {NEXT_CAMPAIGN_STATUS[campaign.status].map(({ status, label }) => (
+              {getNextCampaignStatus()[campaign.status].map(({ status, label }) => (
                 <Button key={status} variant="secondary" size="sm" onClick={() => changeCampaignStatusMutation.mutate(status)}>
                   {label}
                 </Button>
@@ -450,13 +450,13 @@ export function CampaignDetailScreen() {
                 <Link to={`/campaigns/${id}/events/${event.id}/edit`} className="text-text-primary hover:text-brand-primary">
                   {event.name}
                 </Link>
-                <Badge variant={EVENT_STATUS_BADGE_VARIANT[event.status] ?? "neutral"}>{event.status}</Badge>
+                <Badge variant={EVENT_STATUS_BADGE_VARIANT[event.status] ?? "neutral"}>{copy.common2.statusNames[event.status] ?? event.status}</Badge>
               </div>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button asChild variant="secondary" size="sm">
                   <Link to={`/campaigns/${id}/events/${event.id}/orders`}>{copy.orders.viewOrdersLink}</Link>
                 </Button>
-                {NEXT_EVENT_STATUS[event.status].map(({ status, label }) => (
+                {getNextEventStatus()[event.status].map(({ status, label }) => (
                   <Button
                     key={status}
                     variant="secondary"

@@ -6,7 +6,7 @@ import { copy } from "../../shared/copy";
 import { AppShell } from "../../shared/components/AppShell";
 import { Badge } from "../../shared/components/ui/badge";
 import { Button } from "../../shared/components/ui/button";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../shared/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, STACK_TABLE_CLASS } from "../../shared/components/ui/table";
 
 type OrderStatus =
   | "RESERVADA" | "PAGO_EN_VERIFICACION" | "APROBADA" | "RECHAZADA" | "EXPIRADA" | "CANCELADA" | "REQUIERE_REVISION" | "EXCLUIDA_DEVOLUCION";
@@ -82,12 +82,12 @@ export function OrdersListScreen() {
       </div>
       {exportError && <p role="alert" className="mb-4 text-sm text-danger">{copy.orders.exportError}</p>}
 
-      <Table>
+      <Table className={STACK_TABLE_CLASS}>
         <TableHeader>
           <TableRow>
             <TableHead>{copy.orders.publicNameLabel}</TableHead>
             <TableHead>{copy.orders.whatsappLabel}</TableHead>
-            <TableHead>Estado</TableHead>
+            <TableHead>{copy.common2.statusLabel}</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>

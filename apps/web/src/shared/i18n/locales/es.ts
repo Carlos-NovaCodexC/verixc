@@ -184,6 +184,14 @@ export const es = {
     prizesColumn: "Premios",
     noCampaigns: "Todavía no hay campañas.",
   },
+  common2: {
+    statusLabel: "Estado",
+    currencyLabel: "Moneda",
+    eventsLabel: "Eventos",
+    statusNames: { BORRADOR: "Borrador", ACTIVA: "Activa", FINALIZADA: "Finalizada", CANCELADA: "Cancelada" } as Record<string, string>,
+    currencyNames: { USDT_BEP20: "USDT (BEP20)", USDC_BEP20: "USDC (BEP20)" } as Record<string, string>,
+    selectionMethodNames: { BLOCKCHAIN: "Blockchain verificable", LOTTERY: "Lotería oficial" } as Record<string, string>,
+  },
   campaigns: {
     listTitle: "Campañas",
     createButton: "Crear campaña",

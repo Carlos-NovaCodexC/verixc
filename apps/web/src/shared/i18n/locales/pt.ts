@@ -186,6 +186,14 @@ export const pt: Copy = {
     prizesColumn: "Prêmios",
     noCampaigns: "Ainda não há campanhas.",
   },
+  common2: {
+    statusLabel: "Status",
+    currencyLabel: "Moeda",
+    eventsLabel: "Eventos",
+    statusNames: { BORRADOR: "Rascunho", ACTIVA: "Ativa", FINALIZADA: "Finalizada", CANCELADA: "Cancelada" } as Record<string, string>,
+    currencyNames: { USDT_BEP20: "USDT (BEP20)", USDC_BEP20: "USDC (BEP20)" } as Record<string, string>,
+    selectionMethodNames: { BLOCKCHAIN: "Blockchain verificável", LOTTERY: "Loteria oficial" } as Record<string, string>,
+  },
   campaigns: {
     listTitle: "Campanhas",
     createButton: "Criar campanha",

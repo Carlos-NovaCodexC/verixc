@@ -47,12 +47,12 @@ describe("CampaignsListScreen", () => {
 
   it("muestra el botón Eliminar solo en campañas BORRADOR, y lo omite en otras", async () => {
     (apiFetch as unknown as ReturnType<typeof vi.fn>).mockResolvedValue([
-      { id: "c1", name: "Borrador", status: "BORRADOR", currency: "USDT_BEP20", eventCount: 0 },
-      { id: "c2", name: "Activa", status: "ACTIVA", currency: "USDT_BEP20", eventCount: 0 },
+      { id: "c1", name: "Camp A", status: "BORRADOR", currency: "USDT_BEP20", eventCount: 0 },
+      { id: "c2", name: "Camp B", status: "ACTIVA", currency: "USDT_BEP20", eventCount: 0 },
     ]);
     renderScreen();
 
-    await waitFor(() => expect(screen.getByText("Borrador")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Camp A")).toBeInTheDocument());
     const deleteButtons = screen.getAllByRole("button", { name: /eliminar/i });
     expect(deleteButtons).toHaveLength(1);
   });
@@ -60,13 +60,13 @@ describe("CampaignsListScreen", () => {
   it("elimina una campaña BORRADOR tras confirmar", async () => {
     vi.spyOn(window, "confirm").mockReturnValue(true);
     (apiFetch as unknown as ReturnType<typeof vi.fn>)
-      .mockResolvedValueOnce([{ id: "c1", name: "Borrador", status: "BORRADOR", currency: "USDT_BEP20", eventCount: 0 }])
+      .mockResolvedValueOnce([{ id: "c1", name: "Camp A", status: "BORRADOR", currency: "USDT_BEP20", eventCount: 0 }])
       .mockResolvedValueOnce(undefined)
       .mockResolvedValueOnce([]);
     renderScreen();
     const user = userEvent.setup();
 
-    await waitFor(() => expect(screen.getByText("Borrador")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Camp A")).toBeInTheDocument());
     await user.click(screen.getByRole("button", { name: /eliminar/i }));
 
     await waitFor(() =>

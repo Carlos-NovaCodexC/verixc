@@ -67,7 +67,7 @@ export const en: Copy = {
     desktopAriaLabel: "Desktop navigation",
     home: "Home",
     myOrders: "My orders",
-    consult: "Look up",
+    consult: "Check",
     rules: "Rules",
   },
   adminNav: {
@@ -185,6 +185,14 @@ export const en: Copy = {
     drawsColumn: "Draws",
     prizesColumn: "Prizes",
     noCampaigns: "There are no campaigns yet.",
+  },
+  common2: {
+    statusLabel: "Status",
+    currencyLabel: "Currency",
+    eventsLabel: "Events",
+    statusNames: { BORRADOR: "Draft", ACTIVA: "Active", FINALIZADA: "Finished", CANCELADA: "Cancelled" } as Record<string, string>,
+    currencyNames: { USDT_BEP20: "USDT (BEP20)", USDC_BEP20: "USDC (BEP20)" } as Record<string, string>,
+    selectionMethodNames: { BLOCKCHAIN: "Verifiable blockchain", LOTTERY: "Official lottery" } as Record<string, string>,
   },
   campaigns: {
     listTitle: "Campaigns",

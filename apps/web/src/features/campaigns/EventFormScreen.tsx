@@ -248,8 +248,8 @@ export function EventFormScreen() {
             onChange={(e) => setSelectionMethod(e.target.value as SelectionMethod)}
             className={cn(NATIVE_SELECT_CLASSNAME)}
           >
-            <option value="BLOCKCHAIN">Blockchain verificable</option>
-            <option value="LOTTERY">Lotería oficial</option>
+            <option value="BLOCKCHAIN">{copy.common2.selectionMethodNames.BLOCKCHAIN}</option>
+            <option value="LOTTERY">{copy.common2.selectionMethodNames.LOTTERY}</option>
           </select>
         </div>
         {selectionMethod === "LOTTERY" && (
